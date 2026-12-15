@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Patika",
+    "slug": "patika",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.patika.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Patika, yakınındaki rotaları göstermek ve yürüyüşünü kaydetmek için konumunu kullanır."
+        }
+      ]
+    ],
+    "scheme": "patika"
+  }
+}
