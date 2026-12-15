@@ -1,6 +1,6 @@
-using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using Patika.Application.Abstractions;
+using Patika.Application.Common;
 using Patika.Domain.Entities;
 
 namespace Patika.Application.Trails;
@@ -12,12 +12,12 @@ public interface ITrailService
     Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default);
+    Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default);
 }
 
 public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUser) : ITrailService
 {
-    // SRID 4326 = GPS koordinat sistemi. X = boylam, Y = enlem, Z = irtifa.
-    private static readonly GeometryFactory Geo = NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
+    private static readonly GeometryFactory Geo = Geography.Factory;
 
     public async Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default)
     {
@@ -43,7 +43,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
             EstimatedMinutes = metrics.EstimatedMinutes,
             Path = Geo.CreateLineString(coordinates),
             HasElevation = elevations is not null,
-            StartPoint = Geo.CreatePoint(new Coordinate(points[0].Longitude, points[0].Latitude)),
+            StartPoint = Geography.Point(points[0].Latitude, points[0].Longitude),
             IsPublic = request.IsPublic,
             CreatedAt = DateTime.UtcNow
         };
@@ -65,6 +65,9 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
     public Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default) =>
         trails.ListByOwnerAsync(currentUser.UserId, query.Normalize(), ct);
+
+    public Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default) =>
+        trails.SearchNearbyAsync(query.Normalize(), ct);
 
     /// <summary>
     /// GPS bazen bir noktanın irtifasını vermez. O noktaya en yakın bilinen irtifayı

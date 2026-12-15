@@ -14,7 +14,8 @@ public sealed record TrailSummaryResponse(
     double StartLongitude,
     bool IsPublic,
     string? OwnerUserName,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    double? DistanceFromYouMeters = null); // sadece "yakınımdakiler" aramasında dolu
 
 /// <summary>Sayfalı liste: "1. sayfa, 20'şer, toplam 134 rota".</summary>
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)

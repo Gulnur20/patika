@@ -29,3 +29,9 @@ GET {{api}}/api/trails?page=1&pageSize=20
 
 ### Benim rotalarım (gizliler dahil)
 GET {{api}}/api/trails/mine
+
+### ⭐ Yakınımdaki rotalar: 10 km içinde, 3-7 km uzunlukta, kolay
+GET {{api}}/api/trails/nearby?lat=37.2153&lon=28.3636&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
+
+### Birden çok zorluk: kolay veya orta
+GET {{api}}/api/trails/nearby?lat=37.2153&lon=28.3636&radiusKm=20&difficulty=Easy&difficulty=Moderate

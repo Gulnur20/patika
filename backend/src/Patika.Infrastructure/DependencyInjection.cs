@@ -17,7 +17,9 @@ public static class DependencyInjection
         services.AddDbContext<PatikaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>
                     {
-                        npgsql.UseNetTopologySuite(); // Point, LineString tiplerini PostGIS'e çevirir
+                        // Point, LineString tiplerini PostGIS'e çevirir. geographyAsDefault: sorgudaki
+                        // noktalar da "geography" sayılsın, böylece mesafeler derece değil METRE olur.
+                        npgsql.UseNetTopologySuite(geographyAsDefault: true);
                         npgsql.MigrationsAssembly(typeof(PatikaDbContext).Assembly.FullName);
                     })
                    .UseSnakeCaseNamingConvention()); // UserName -> user_name (PostgreSQL geleneği)

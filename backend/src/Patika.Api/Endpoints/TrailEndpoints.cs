@@ -1,4 +1,5 @@
 using Patika.Application.Trails;
+using Patika.Domain.Enums;
 
 namespace Patika.Api.Endpoints;
 
@@ -19,6 +20,30 @@ public static class TrailEndpoints
             Results.Ok(await trails.ListMineAsync(new TrailListQuery(page ?? 1, pageSize ?? 20), ct)))
         .WithName("ListMyTrails")
         .Produces<PagedResult<TrailSummaryResponse>>();
+
+        // ⭐ Yakınımdaki rotalar:
+        // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
+        // difficulty birden çok verilebilir: &difficulty=Easy&difficulty=Moderate
+        group.MapGet("/nearby", async (
+            double? lat, double? lon, double? radiusKm, double? minLengthKm, double? maxLengthKm,
+            Difficulty[]? difficulty, int? page, int? pageSize,
+            ITrailService trails, CancellationToken ct) =>
+        {
+            var query = new TrailNearbyQuery(
+                lat, lon,
+                radiusKm ?? TrailNearbyQuery.DefaultRadiusKm,
+                minLengthKm, maxLengthKm,
+                difficulty, page ?? 1, pageSize ?? 20);
+
+            var errors = TrailNearbyQueryValidator.Validate(query);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            return Results.Ok(await trails.SearchNearbyAsync(query, ct));
+        })
+        .WithName("SearchNearbyTrails")
+        .Produces<PagedResult<TrailSummaryResponse>>()
+        .ProducesValidationProblem();
 
         // Telefon yürüyüş bitince GPS noktalarını buraya gönderir.
         group.MapPost("/", async (CreateTrailRequest request, ITrailService trails, CancellationToken ct) =>
