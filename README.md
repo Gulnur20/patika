@@ -88,19 +88,6 @@ npx expo start                              # QR kodu Expo Go ile okut
 
 > Expo Go'da kayıt sadece uygulama açıkken çalışır. Ekran kapalıyken kayıt için uygulamanın kendi kurulumu (development build) gerekir.
 
-## Yol haritası
-
-- [x] Rota kaydetme API'si ve mesafe/yokuş/süre hesabı
-- [x] Rota listeleme, GeoJSON çıktısı
-- [x] Yakındaki rotalar araması (PostGIS)
-- [x] Mobil uygulama: harita ve canlı GPS kaydı
-- [ ] Uygulamayı API'ye bağlama
-- [ ] Kayıt ve giriş (JWT)
-- [ ] Geçmiş yürüyüşler ve istatistikler
-- [ ] OpenStreetMap'ten hazır patikaların aktarılması
-- [ ] Fotoğraf, yorum ve “Bu rotayı yürü”
-- [ ] Yayına alma
-
 ---
 
 Harita verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları · Harita görünümü © [OpenTopoMap](https://opentopomap.org) (CC-BY-SA)
