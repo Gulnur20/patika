@@ -1,0 +1,36 @@
+using Patika.Domain.Enums;
+
+namespace Patika.Application.Trails;
+
+/// <summary>Listelerde gösterilen kısa rota bilgisi. Haritadaki çizgi (yüzlerce nokta) burada YOK, liste hafif kalsın.</summary>
+public sealed record TrailSummaryResponse(
+    Guid Id,
+    string Title,
+    Difficulty Difficulty,
+    double DistanceMeters,
+    double ElevationGainMeters,
+    int EstimatedMinutes,
+    double StartLatitude,
+    double StartLongitude,
+    bool IsPublic,
+    string? OwnerUserName,
+    DateTime CreatedAt);
+
+/// <summary>Sayfalı liste: "1. sayfa, 20'şer, toplam 134 rota".</summary>
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)
+{
+    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
+}
+
+/// <summary>Listeleme isteği. Adım 5'te buraya konum ve mesafe filtreleri eklenecek.</summary>
+public sealed record TrailListQuery(int Page = 1, int PageSize = 20)
+{
+    public const int MaxPageSize = 50;
+
+    /// <summary>Saçma değerleri (sayfa 0, sayfa boyutu 10.000) makul sınırlara çeker.</summary>
+    public TrailListQuery Normalize() => this with
+    {
+        Page = Math.Max(1, Page),
+        PageSize = Math.Clamp(PageSize, 1, MaxPageSize)
+    };
+}

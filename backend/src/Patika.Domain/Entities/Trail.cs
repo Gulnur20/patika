@@ -30,6 +30,12 @@ public class Trail
     /// <summary>Rotanın tamamı: art arda dizilmiş GPS noktaları (çizgi).</summary>
     public required LineString Path { get; set; }
 
+    /// <summary>
+    /// Noktalarda irtifa bilgisi var mı? Yoksa Path'teki Z değerleri anlamsız (0) ve
+    /// haritaya gönderilmez. (PostGIS'te "bilinmiyor" anlamında NaN tutmak mesafe hesabını bozuyor.)
+    /// </summary>
+    public bool HasElevation { get; set; }
+
     /// <summary>Başlangıç noktası. "Yakınımdaki rotalar" araması bunu kullanır.</summary>
     public required Point StartPoint { get; set; }
 

@@ -9,6 +9,9 @@ public interface ITrailService
 {
     Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default);
     Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default);
+    Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default);
+    Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default);
 }
 
 public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUser) : ITrailService
@@ -21,8 +24,9 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var points = request.Points;
         var metrics = TrailMetricsCalculator.Calculate(points);
 
+        var elevations = FillMissingElevations(points);
         var coordinates = points
-            .Select(p => new CoordinateZ(p.Longitude, p.Latitude, p.Elevation ?? 0))
+            .Select((p, i) => new CoordinateZ(p.Longitude, p.Latitude, elevations?[i] ?? 0))
             .ToArray<Coordinate>();
 
         var trail = new Trail
@@ -38,6 +42,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
             DurationSeconds = metrics.DurationSeconds,
             EstimatedMinutes = metrics.EstimatedMinutes,
             Path = Geo.CreateLineString(coordinates),
+            HasElevation = elevations is not null,
             StartPoint = Geo.CreatePoint(new Coordinate(points[0].Longitude, points[0].Latitude)),
             IsPublic = request.IsPublic,
             CreatedAt = DateTime.UtcNow
@@ -49,7 +54,38 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         return ToResponse(saved ?? trail);
     }
 
-    public async Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        await GetVisibleAsync(id, ct) is { } trail ? ToResponse(trail) : null;
+
+    public async Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default) =>
+        await GetVisibleAsync(id, ct) is { } trail ? TrailGeoJsonMapper.ToFeature(trail) : null;
+
+    public Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default) =>
+        trails.ListPublicAsync(query.Normalize(), ct);
+
+    public Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default) =>
+        trails.ListByOwnerAsync(currentUser.UserId, query.Normalize(), ct);
+
+    /// <summary>
+    /// GPS bazen bir noktanın irtifasını vermez. O noktaya en yakın bilinen irtifayı
+    /// (önce geriye, yoksa ileriye bakarak) koyarız. Hiçbir noktada irtifa yoksa null döner.
+    /// </summary>
+    public static double[]? FillMissingElevations(IReadOnlyList<TrackPointDto> points)
+    {
+        var firstKnown = points.FirstOrDefault(p => p.Elevation.HasValue)?.Elevation;
+        if (firstKnown is null) return null;
+
+        var result = new double[points.Count];
+        var last = firstKnown.Value; // baştaki boşlukları ilk bilinen değerle doldur
+        for (var i = 0; i < points.Count; i++)
+        {
+            last = points[i].Elevation ?? last;
+            result[i] = last;
+        }
+        return result;
+    }
+
+    private async Task<Trail?> GetVisibleAsync(Guid id, CancellationToken ct)
     {
         var trail = await trails.GetByIdAsync(id, ct);
 
@@ -57,7 +93,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         if (trail is null || (!trail.IsPublic && trail.UserId != currentUser.UserId))
             return null;
 
-        return ToResponse(trail);
+        return trail;
     }
 
     private static TrailDetailsResponse ToResponse(Trail t) => new(

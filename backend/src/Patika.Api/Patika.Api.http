@@ -20,3 +20,12 @@ Content-Type: application/json
 
 ### Rota detayı (id'yi üstteki cevaptan kopyala)
 GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000
+
+### Haritada çizilecek yol (GeoJSON)
+GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/path
+
+### Herkese açık rotalar (sayfalı, en yeni önce)
+GET {{api}}/api/trails?page=1&pageSize=20
+
+### Benim rotalarım (gizliler dahil)
+GET {{api}}/api/trails/mine

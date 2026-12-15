@@ -62,6 +62,10 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("estimated_minutes");
 
+                    b.Property<bool>("HasElevation")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_elevation");
+
                     b.Property<bool>("IsPublic")
                         .HasColumnType("boolean")
                         .HasColumnName("is_public");

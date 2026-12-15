@@ -1,3 +1,4 @@
+using Patika.Application.Trails;
 using Patika.Domain.Entities;
 
 namespace Patika.Application.Abstractions;
@@ -10,4 +11,10 @@ public interface ITrailRepository
 {
     Task AddAsync(Trail trail, CancellationToken ct = default);
     Task<Trail?> GetByIdAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Herkese açık rotalar, en yeniden eskiye.</summary>
+    Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default);
+
+    /// <summary>Bir kullanıcının gizliler dahil tüm rotaları, en yeniden eskiye.</summary>
+    Task<PagedResult<TrailSummaryResponse>> ListByOwnerAsync(Guid userId, TrailListQuery query, CancellationToken ct = default);
 }
