@@ -3,6 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native';
 
 import { colors } from '@/lib/theme';
+// Arka plan konum görevinin uygulama açılır açılmaz tanımlanması gerekiyor.
+import '@/features/recording/tracker';
 
 // Alt menü (tab bar): Keşfet · Kaydet · Geçmiş
 const icon = (emoji: string) =>

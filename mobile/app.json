@@ -22,7 +22,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Patika, yakınındaki rotaları göstermek ve yürüyüşünü kaydetmek için konumunu kullanır."
+          "locationWhenInUsePermission": "Patika, yakınındaki rotaları göstermek ve yürüyüşünü kaydetmek için konumunu kullanır.",
+          "locationAlwaysAndWhenInUsePermission": "Patika, telefon cebindeyken ve ekran kapalıyken de yürüyüşünü kaydedebilmek için konumunu kullanır.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ]
     ],
