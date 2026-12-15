@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Patika.Api/Patika.Api.csproj" />
+    <Project Path="src/Patika.Application/Patika.Application.csproj" />
+    <Project Path="src/Patika.Domain/Patika.Domain.csproj" />
+    <Project Path="src/Patika.Infrastructure/Patika.Infrastructure.csproj" />
+  </Folder>
+</Solution>

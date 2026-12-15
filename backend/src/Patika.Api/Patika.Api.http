@@ -1,0 +1,2 @@
+GET http://localhost:5083/health
+Accept: application/json
