@@ -4,11 +4,18 @@ import MapView, { UrlTile, type Region } from 'react-native-maps';
 
 import { colors } from '@/lib/theme';
 
-// OpenStreetMap harita kareleri (tile). Ücretsiz, API anahtarı gerektirmez.
-// Kullanım koşulu: haritada "© OpenStreetMap" yazısı görünmeli (aşağıda var).
-// Not: Yayına çıkarken çok kullanıcı olursa MapTiler gibi bir tile sağlayıcıya geçmeliyiz;
-// OSM'nin kendi sunucuları yoğun ticari kullanım için değil.
-const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Harita kareleri (tile): OpenTopoMap. OpenStreetMap verisinden üretilir; eş yükselti
+// eğrileri ve patikalar gösterdiği için yürüyüşe çok uygun. Ücretsiz, API anahtarı yok.
+//
+// Neden tile.openstreetmap.org değil? OSM'nin gönüllü sunucuları, kendini tanıtmayan
+// Android isteklerini engelliyor ve haritada "403 Access blocked" kareleri gösteriyor.
+// react-native-maps istek kimliğini (User-Agent) değiştirmeye izin vermiyor.
+//
+// Kullanım koşulu: haritada kaynak yazısı görünmeli (aşağıda var).
+// Yayına çıkarken MapTiler gibi anahtarlı bir sağlayıcıya geçmeliyiz; bu sunucular
+// gönüllülerce işletiliyor ve yoğun kullanım için değil.
+const TILE_URL = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
+const TILE_MAX_ZOOM = 17; // OpenTopoMap 17'den yakın kare üretmiyor; ötesini büyüterek gösteriyoruz.
 
 type Props = {
   initialRegion: Region;
@@ -33,12 +40,19 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         rotateEnabled={false}
         toolbarEnabled={false}
       >
-        <UrlTile urlTemplate={OSM_TILES} maximumZ={19} shouldReplaceMapContent />
+        <UrlTile
+          urlTemplate={TILE_URL}
+          maximumNativeZ={TILE_MAX_ZOOM}
+          maximumZ={19}
+          shouldReplaceMapContent
+        />
         {children}
       </MapView>
 
       <View style={styles.attribution} pointerEvents="none">
-        <Text style={styles.attributionText}>© OpenStreetMap katkıcıları</Text>
+        <Text style={styles.attributionText}>
+          Harita verisi © OpenStreetMap katkıcıları, SRTM · Görünüm © OpenTopoMap (CC-BY-SA)
+        </Text>
       </View>
     </View>
   );
