@@ -49,18 +49,3 @@ export function summarize(points: TrackPoint[], startedAt: string | null, endAt:
 
   return { distanceMeters: distance, elevationGainMeters: elevationGain(elevations), durationSeconds };
 }
-
-/** 850 → "850 m", 6240 → "6,24 km" */
-export function formatDistance(meters: number) {
-  if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(2).replace('.', ',')} km`;
-}
-
-/** 4805 → "1:20:05", 125 → "2:05" */
-export function formatDuration(totalSeconds: number) {
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
-}

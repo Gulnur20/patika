@@ -1,79 +1,285 @@
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type MapView from 'react-native-maps';
+import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OsmMap } from '@/components/OsmMap';
-import { useCurrentLocation } from '@/lib/useCurrentLocation';
+import { distanceMeters } from '@/features/recording/metrics';
+import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
+import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
+import { formatDistance, formatMinutes } from '@/lib/format';
 import { colors } from '@/lib/theme';
+import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
 // Konum izni verilmezse haritayı Muğla merkezde açıyoruz.
-const MUGLA = { latitude: 37.2153, longitude: 28.3636 };
-const ZOOM = { latitudeDelta: 0.08, longitudeDelta: 0.08 }; // ~8-9 km'lik alan
+const MUGLA: Coords = { latitude: 37.2153, longitude: 28.3636 };
+const ZOOM = { latitudeDelta: 0.18, longitudeDelta: 0.18 }; // ~20 km'lik alan
+const RADIUS_KM = 10;
+
+type Search =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'done'; trails: TrailSummary[]; total: number };
+
+/** Hangi arama için gelen sonuç olduğunu bilmek için cevabı arama anahtarıyla saklıyoruz. */
+type SearchResult = { key: string; search: Search };
 
 export default function ExploreScreen() {
   const location = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ trailId?: string }>();
 
-  // Konum bulununca haritayı oraya kaydır.
+  const [chosenCenter, setChosenCenter] = useState<Coords | null>(null); // "Bu bölgede ara" ile seçilen
+  const [mapCenter, setMapCenter] = useState<Coords | null>(null); // haritanın şu an gösterdiği yer
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [selected, setSelected] = useState<TrailSummary | null>(null);
+  const [path, setPath] = useState<TrailFeature | null>(null);
+
+  // Aramanın merkezi: kullanıcı başka bölge seçtiyse orası, yoksa konumu, izin yoksa Muğla.
+  const center: Coords | null =
+    chosenCenter ??
+    (location.status === 'ready' ? location.coords : location.status === 'loading' ? null : MUGLA);
+
+  // Konum bulununca haritayı oraya kaydır (kullanıcı başka bölge seçmediyse).
   useEffect(() => {
-    if (location.status === 'ready') {
+    if (location.status === 'ready' && !chosenCenter) {
       mapRef.current?.animateToRegion({ ...location.coords, ...ZOOM }, 600);
     }
-  }, [location]);
+  }, [location, chosenCenter]);
+
+  // Sekmeye her dönüldüğünde listeyi tazele (ör. yeni rota kaydedildiyse).
+  useFocusEffect(useCallback(() => setReloadKey((k) => k + 1), []));
+
+  // Arama: merkez, filtre veya tazeleme değişince. Sonuç gelene kadar "aranıyor" gösterilir.
+  const searchKey = center ? `${center.latitude},${center.longitude}|${difficulty}|${reloadKey}` : null;
+  const search: Search = useMemo(
+    () => (result && result.key === searchKey ? result.search : { status: 'loading' }),
+    [result, searchKey],
+  );
+
+  useEffect(() => {
+    if (!center || !searchKey) return;
+    let cancelled = false;
+    api
+      .searchNearby({ ...center, radiusKm: RADIUS_KM, difficulties: difficulty ? [difficulty] : undefined, pageSize: 50 })
+      .then((r) => {
+        if (!cancelled) setResult({ key: searchKey, search: { status: 'done', trails: r.items, total: r.totalCount } });
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setResult({ key: searchKey, search: { status: 'error', message: e.message } });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // searchKey; merkez, filtre ve tazeleme sayacını zaten içeriyor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchKey]);
+
+  // Kaydet ekranından yeni kaydedilen rotayla gelindiyse o rotayı bir kez seç.
+  const shownTrailId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!params.trailId || params.trailId === shownTrailId.current || search.status !== 'done') return;
+    const trail = search.trails.find((t) => t.id === params.trailId);
+    if (trail) {
+      shownTrailId.current = trail.id;
+      void select(trail);
+    }
+  }, [params.trailId, search]);
+
+  async function select(trail: TrailSummary) {
+    setSelected(trail);
+    setPath(null);
+    try {
+      const feature = await api.getTrailPath(trail.id);
+      setPath(feature);
+      const [west, south, east, north] = feature.bbox;
+      mapRef.current?.fitToCoordinates(
+        [
+          { latitude: south, longitude: west },
+          { latitude: north, longitude: east },
+        ],
+        { edgePadding: { top: 220, right: 50, bottom: 260, left: 50 }, animated: true },
+      );
+    } catch {
+      // Çizgi gelmese de kart bilgileri gösterilmeye devam eder.
+    }
+  }
+
+  function clearSelection() {
+    setSelected(null);
+    setPath(null);
+  }
+
+  // GeoJSON [boylam, enlem] → haritanın beklediği { latitude, longitude }
+  const line = useMemo(
+    () => path?.geometry.coordinates.map(([lon, lat]) => ({ latitude: lat, longitude: lon })) ?? [],
+    [path],
+  );
+
+  // Harita aramanın merkezinden epey kaydırıldıysa "Bu bölgede ara" düğmesini göster.
+  const movedAway = center && mapCenter && distanceMeters(center, mapCenter) > (RADIUS_KM * 1000) / 3;
 
   return (
     <View style={styles.container}>
-      <OsmMap ref={mapRef} initialRegion={{ ...MUGLA, ...ZOOM }} />
+      <OsmMap
+        ref={mapRef}
+        initialRegion={{ ...MUGLA, ...ZOOM }}
+        onRegionChangeComplete={(r: Region) => setMapCenter({ latitude: r.latitude, longitude: r.longitude })}
+        onPress={clearSelection}
+      >
+        {search.status === 'done' &&
+          search.trails.map((t) => (
+            <Marker
+              key={t.id}
+              coordinate={{ latitude: t.startLatitude, longitude: t.startLongitude }}
+              pinColor={difficultyColor[t.difficulty]}
+              onPress={(e) => {
+                e.stopPropagation();
+                void select(t);
+              }}
+            />
+          ))}
+        {line.length > 1 && <Polyline coordinates={line} strokeColor={colors.primaryDark} strokeWidth={5} />}
+      </OsmMap>
 
-      <View style={[styles.card, { top: insets.top + 12 }]}>
-        <Text style={styles.title}>Patika 🥾</Text>
-        <StatusLine location={location} />
+      <View style={[styles.top, { top: insets.top + 12 }]}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Patika 🥾</Text>
+          <SearchStatus search={search} onRetry={() => setReloadKey((k) => k + 1)} />
+        </View>
+
+        <View style={styles.chips}>
+          <Chip label="Tümü" active={difficulty === null} onPress={() => setDifficulty(null)} />
+          {DIFFICULTIES.map((d) => (
+            <Chip key={d} label={difficultyLabel[d]} active={difficulty === d} onPress={() => setDifficulty(d)} />
+          ))}
+        </View>
+
+        {movedAway && (
+          <Pressable style={styles.searchHere} onPress={() => mapCenter && setChosenCenter(mapCenter)}>
+            <Text style={styles.searchHereText}>🔍 Bu bölgede ara</Text>
+          </Pressable>
+        )}
+      </View>
+
+      {selected && <TrailCard trail={selected} onClose={clearSelection} />}
+    </View>
+  );
+}
+
+function SearchStatus({ search, onRetry }: { search: Search; onRetry: () => void }) {
+  if (search.status === 'loading') {
+    return (
+      <View style={styles.row}>
+        <ActivityIndicator size="small" color={colors.primary} />
+        <Text style={styles.subtitle}>  Yakındaki rotalar aranıyor…</Text>
+      </View>
+    );
+  }
+  if (search.status === 'error') {
+    return (
+      <Pressable onPress={onRetry}>
+        <Text style={[styles.subtitle, { color: colors.warning }]}>{search.message}</Text>
+        <Text style={[styles.subtitle, { color: colors.primary, fontWeight: '600' }]}>Tekrar dene</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <Text style={styles.subtitle}>
+      {search.total === 0
+        ? `${RADIUS_KM} km içinde rota yok. İlk rotayı sen kaydet! 🥾`
+        : `${RADIUS_KM} km içinde ${search.total} rota bulundu`}
+    </Text>
+  );
+}
+
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function TrailCard({ trail, onClose }: { trail: TrailSummary; onClose: () => void }) {
+  return (
+    <View style={styles.trailCard}>
+      <View style={styles.row}>
+        <Text style={styles.trailTitle} numberOfLines={2}>
+          {trail.title}
+        </Text>
+        <Pressable onPress={onClose} hitSlop={12}>
+          <Text style={styles.close}>✕</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.subtitle}>
+        <Text style={{ color: difficultyColor[trail.difficulty], fontWeight: '700' }}>
+          {difficultyLabel[trail.difficulty]}
+        </Text>
+        {trail.ownerUserName ? ` · ${trail.ownerUserName}` : ''}
+        {trail.distanceFromYouMeters != null ? ` · ${formatDistance(trail.distanceFromYouMeters)} uzakta` : ''}
+      </Text>
+      <View style={styles.stats}>
+        <Stat label="Uzunluk" value={formatDistance(trail.distanceMeters)} />
+        <Stat label="Yokuş" value={`${Math.round(trail.elevationGainMeters)} m`} />
+        <Stat label="Tahmini süre" value={formatMinutes(trail.estimatedMinutes)} />
       </View>
     </View>
   );
 }
 
-function StatusLine({ location }: { location: ReturnType<typeof useCurrentLocation> }) {
-  switch (location.status) {
-    case 'loading':
-      return (
-        <View style={styles.row}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.subtitle}>  Konumun bulunuyor…</Text>
-        </View>
-      );
-    case 'denied':
-      return (
-        <Text style={[styles.subtitle, { color: colors.warning }]}>
-          Konum izni verilmedi. Yakındaki rotaları görmek için ayarlardan izin verebilirsin.
-        </Text>
-      );
-    case 'error':
-      return <Text style={[styles.subtitle, { color: colors.warning }]}>Konum alınamadı: {location.message}</Text>;
-    case 'ready':
-      return (
-        <Text style={styles.subtitle}>
-          Buradasın: {location.coords.latitude.toFixed(4)}, {location.coords.longitude.toFixed(4)}
-        </Text>
-      );
-  }
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
 }
+
+const shadow = { elevation: 4 }; // Android gölgesi
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  card: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    elevation: 4, // Android gölgesi
-  },
+  top: { position: 'absolute', left: 12, right: 12, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, ...shadow },
   row: { flexDirection: 'row', alignItems: 'center' },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 14, color: colors.muted, marginTop: 4 },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, ...shadow },
+  chipActive: { backgroundColor: colors.primary },
+  chipText: { fontSize: 14, color: colors.text, fontWeight: '600' },
+  chipTextActive: { color: '#fff' },
+  searchHere: {
+    alignSelf: 'center',
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    ...shadow,
+  },
+  searchHereText: { fontSize: 14, fontWeight: '600', color: colors.primaryDark },
+  trailCard: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 16,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 16,
+    gap: 6,
+    elevation: 6,
+  },
+  trailTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: colors.text },
+  close: { fontSize: 18, color: colors.muted, paddingLeft: 12 },
+  stats: { flexDirection: 'row', marginTop: 8 },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
+  statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
 });

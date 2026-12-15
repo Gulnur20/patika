@@ -20,11 +20,13 @@ const TILE_MAX_ZOOM = 17; // OpenTopoMap 17'den yakın kare üretmiyor; ötesini
 type Props = {
   initialRegion: Region;
   showsUserLocation?: boolean;
+  onRegionChangeComplete?: (region: Region) => void;
+  onPress?: () => void;
   children?: ReactNode;
 };
 
 export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
-  { initialRegion, showsUserLocation = true, children },
+  { initialRegion, showsUserLocation = true, onRegionChangeComplete, onPress, children },
   ref,
 ) {
   return (
@@ -39,6 +41,8 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         showsMyLocationButton
         rotateEnabled={false}
         toolbarEnabled={false}
+        onRegionChangeComplete={onRegionChangeComplete}
+        onPress={onPress}
       >
         <UrlTile
           urlTemplate={TILE_URL}

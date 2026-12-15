@@ -1,10 +1,21 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import type MapView from 'react-native-maps';
 import { Polyline } from 'react-native-maps';
 
 import { OsmMap } from '@/components/OsmMap';
-import { formatDistance, formatDuration, summarize } from '@/features/recording/metrics';
+import { summarize } from '@/features/recording/metrics';
 import { recording, useRecording } from '@/features/recording/store';
 import {
   isExpoGo,
@@ -13,6 +24,9 @@ import {
   stopTracking,
   type TrackingMode,
 } from '@/features/recording/tracker';
+import { api } from '@/lib/api';
+import { difficultyLabel } from '@/lib/difficulty';
+import { formatDistance, formatDuration } from '@/lib/format';
 import { colors } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
 
@@ -26,6 +40,8 @@ export default function RecordScreen() {
   const [mode, setMode] = useState<TrackingMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const [title, setTitle] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
 
   // Uygulama kapanıp açıldıysa ve yarım kayıt varsa, dinlemeye kaldığı yerden devam et.
   useEffect(() => {
@@ -93,6 +109,40 @@ export default function RecordScreen() {
     ]);
   }
 
+  async function onSave() {
+    if (rec.points.length < 2) {
+      Alert.alert('Rota çok kısa', 'Kaydetmek için biraz daha yürümek gerekiyor (en az 2 GPS noktası).');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const saved = await api.createTrail({
+        title: title.trim() || defaultTitle(rec.startedAt),
+        isPublic,
+        points: rec.points.map(({ latitude, longitude, elevation, time }) => ({ latitude, longitude, elevation, time })),
+      });
+
+      // Sunucuya ulaştı: telefondaki geçici kaydı temizle.
+      await recording.discard();
+      setTitle('');
+
+      Alert.alert(
+        'Rota kaydedildi 🎉',
+        `${formatDistance(saved.distanceMeters)} · ${Math.round(saved.elevationGainMeters)} m yokuş · ${difficultyLabel[saved.difficulty]}`,
+        [
+          { text: 'Tamam', style: 'cancel' },
+          { text: 'Haritada göster', onPress: () => router.navigate({ pathname: '/', params: { trailId: saved.id } }) },
+        ],
+      );
+    } catch (e) {
+      // Kayıt telefonda duruyor; kullanıcı internet gelince tekrar deneyebilir.
+      Alert.alert('Kaydedilemedi', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function onDiscard() {
     Alert.alert('Kaydı sil?', 'Bu yürüyüş kalıcı olarak silinecek.', [
       { text: 'Vazgeç', style: 'cancel' },
@@ -101,7 +151,7 @@ export default function RecordScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
       <OsmMap ref={mapRef} initialRegion={{ ...MUGLA, ...CLOSE_ZOOM }}>
         {line.length > 1 && <Polyline coordinates={line} strokeColor={colors.primary} strokeWidth={5} />}
       </OsmMap>
@@ -131,7 +181,7 @@ export default function RecordScreen() {
 
         {rec.status === 'idle' && (
           <>
-            <Text style={styles.hint}>Yürüyüşe hazır mısın? Başlat'a bas, telefonu cebine koy.</Text>
+            <Text style={styles.hint}>Yürüyüşe hazır mısın? Başlat’a bas, telefonu cebine koy.</Text>
             <BigButton label="Başlat" color={colors.primary} onPress={onStart} busy={busy} />
           </>
         )}
@@ -143,16 +193,34 @@ export default function RecordScreen() {
         {rec.status === 'finished' && (
           <>
             <Text style={styles.done}>🎉 Tebrikler, yürüyüş bitti!</Text>
-            <View style={styles.row}>
-              <BigButton label="Sil" color={colors.muted} onPress={onDiscard} style={{ flex: 1 }} />
-              <BigButton label="Kaydet" color={colors.primary} disabled style={{ flex: 2 }} />
+            <TextInput
+              style={styles.input}
+              value={title}
+              onChangeText={setTitle}
+              placeholder={defaultTitle(rec.startedAt)}
+              placeholderTextColor={colors.muted}
+              maxLength={120}
+              returnKeyType="done"
+            />
+            <View style={[styles.row, styles.switchRow]}>
+              <Text style={styles.switchLabel}>{isPublic ? '🌍 Herkes görebilir' : '🔒 Sadece ben'}</Text>
+              <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.primary }} />
             </View>
-            <Text style={styles.meta}>Rotayı kaydetme ve paylaşma çok yakında.</Text>
+            <View style={styles.row}>
+              <BigButton label="Sil" color={colors.muted} onPress={onDiscard} disabled={busy} style={{ flex: 1 }} />
+              <BigButton label="Kaydet" color={colors.primary} onPress={onSave} busy={busy} style={{ flex: 2 }} />
+            </View>
           </>
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
+}
+
+/** "15 Aralık yürüyüşü" */
+function defaultTitle(startedAt: string | null) {
+  const date = startedAt ? new Date(startedAt) : new Date();
+  return `${date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} yürüyüşü`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -210,6 +278,17 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 13, color: colors.muted, marginTop: 2 },
   meta: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10 },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+  },
+  switchRow: { alignItems: 'center', justifyContent: 'space-between' },
+  switchLabel: { fontSize: 15, color: colors.text },
   button: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
 });
