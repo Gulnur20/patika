@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Patika.Application.Abstractions;
 using Patika.Infrastructure.Persistence;
+using Patika.Infrastructure.Repositories;
 
 namespace Patika.Infrastructure;
 
@@ -19,6 +21,8 @@ public static class DependencyInjection
                         npgsql.MigrationsAssembly(typeof(PatikaDbContext).Assembly.FullName);
                     })
                    .UseSnakeCaseNamingConvention()); // UserName -> user_name (PostgreSQL geleneği)
+
+        services.AddScoped<ITrailRepository, TrailRepository>();
 
         return services;
     }

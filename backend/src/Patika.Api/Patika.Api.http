@@ -1,2 +1,22 @@
-GET http://localhost:5083/health
-Accept: application/json
+@api = http://localhost:5083
+
+### API ve veritabanı ayakta mı?
+GET {{api}}/health
+
+### Yeni rota kaydet (telefonun göndereceği istek)
+POST {{api}}/api/trails
+Content-Type: application/json
+
+{
+  "title": "Gökova sahil yürüyüşü",
+  "description": "Manzarası çok güzel",
+  "isPublic": true,
+  "points": [
+    { "latitude": 37.2153, "longitude": 28.3636, "elevation": 10, "time": "2026-12-13T10:00:00+03:00" },
+    { "latitude": 37.2157, "longitude": 28.3641, "elevation": 14, "time": "2026-12-13T10:01:00+03:00" },
+    { "latitude": 37.2162, "longitude": 28.3649, "elevation": 20, "time": "2026-12-13T10:02:00+03:00" }
+  ]
+}
+
+### Rota detayı (id'yi üstteki cevaptan kopyala)
+GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000

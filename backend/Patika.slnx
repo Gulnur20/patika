@@ -5,4 +5,7 @@
     <Project Path="src/Patika.Domain/Patika.Domain.csproj" />
     <Project Path="src/Patika.Infrastructure/Patika.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Patika.Application.Tests/Patika.Application.Tests.csproj" />
+  </Folder>
 </Solution>

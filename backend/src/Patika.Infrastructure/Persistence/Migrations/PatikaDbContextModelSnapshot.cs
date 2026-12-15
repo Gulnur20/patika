@@ -50,13 +50,17 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("distance_meters");
 
-                    b.Property<int>("DurationSeconds")
+                    b.Property<int?>("DurationSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("duration_seconds");
 
                     b.Property<double>("ElevationGainMeters")
                         .HasColumnType("double precision")
                         .HasColumnName("elevation_gain_meters");
+
+                    b.Property<int>("EstimatedMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("estimated_minutes");
 
                     b.Property<bool>("IsPublic")
                         .HasColumnType("boolean")

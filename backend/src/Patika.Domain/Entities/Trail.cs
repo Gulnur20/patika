@@ -20,7 +20,12 @@ public class Trail
     // Bu değerleri kullanıcı girmiyor, sunucu noktalardan kendisi hesaplıyor (Adım 3).
     public double DistanceMeters { get; set; }
     public double ElevationGainMeters { get; set; }
-    public int DurationSeconds { get; set; }
+
+    /// <summary>Gerçekte ne kadar sürdüğü. Saat bilgisi olmayan rotalarda (ör. OpenStreetMap) boş.</summary>
+    public int? DurationSeconds { get; set; }
+
+    /// <summary>Ortalama bir yürüyüşçünün ne kadar sürede bitireceği (Naismith kuralı).</summary>
+    public int EstimatedMinutes { get; set; }
 
     /// <summary>Rotanın tamamı: art arda dizilmiş GPS noktaları (çizgi).</summary>
     public required LineString Path { get; set; }
