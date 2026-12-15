@@ -1,7 +1,13 @@
+using Patika.Infrastructure;
+using Patika.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // OpenAPI: API'nin "kullanım kılavuzu"nu (/openapi/v1.json) otomatik üretir.
 builder.Services.AddOpenApi();
+
+// Veritabanı bağlantısı (PostgreSQL + PostGIS).
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
@@ -17,7 +23,13 @@ else
 }
 
 // Sağlık kontrolü: "API ayakta mı?" sorusunun cevabı.
-app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "Patika" }))
-   .WithName("Health");
+// Veritabanına da ulaşabiliyorsa "ok", ulaşamıyorsa 503 döner.
+app.MapGet("/health", async (PatikaDbContext db) =>
+{
+    var dbOk = await db.Database.CanConnectAsync();
+    var body = new { status = dbOk ? "ok" : "degraded", app = "Patika", database = dbOk ? "ok" : "unreachable" };
+    return dbOk ? Results.Ok(body) : Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable);
+})
+.WithName("Health");
 
 app.Run();
