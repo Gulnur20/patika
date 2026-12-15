@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Editör / yapay zekâ araç ayarları (kişisel)
+.claude/
