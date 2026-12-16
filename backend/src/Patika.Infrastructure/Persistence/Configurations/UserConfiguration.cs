@@ -11,11 +11,14 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(u => u.Id);
 
         builder.Property(u => u.UserName).HasMaxLength(50).IsRequired();
+        builder.Property(u => u.NormalizedUserName).HasMaxLength(50).IsRequired();
         builder.Property(u => u.Email).HasMaxLength(256).IsRequired();
+        builder.Property(u => u.NormalizedEmail).HasMaxLength(256).IsRequired();
         builder.Property(u => u.PasswordHash).IsRequired();
 
-        // Aynı kullanıcı adı veya e-postayla ikinci kayıt açılamasın.
-        builder.HasIndex(u => u.UserName).IsUnique();
-        builder.HasIndex(u => u.Email).IsUnique();
+        // Aynı kullanıcı adı veya e-postayla ikinci hesap açılamasın; büyük/küçük harf fark etmez.
+        // (Servis de kontrol ediyor ama aynı anda gelen iki isteğe karşı son savunma veritabanı.)
+        builder.HasIndex(u => u.NormalizedUserName).IsUnique();
+        builder.HasIndex(u => u.NormalizedEmail).IsUnique();
     }
 }

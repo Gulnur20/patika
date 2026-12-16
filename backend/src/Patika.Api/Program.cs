@@ -1,9 +1,14 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Patika.Api.Endpoints;
 using Patika.Api.Services;
 using Patika.Application;
 using Patika.Application.Abstractions;
 using Patika.Infrastructure;
+using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,8 +23,39 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// GEÇİCİ: Adım 9'da JWT ile gerçek kullanıcıya geçeceğiz.
-builder.Services.AddScoped<ICurrentUser, DemoCurrentUser>();
+// ─── Kimlik doğrulama (JWT) ─────────────────────────────────────────────────────
+// Her istekte "Authorization: Bearer <token>" başlığına bakılır; imza, süre,
+// kimin ürettiği (issuer) ve kimin için (audience) kontrol edilir.
+var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false; // "sub" adını "sub" olarak bırak, uzun Microsoft adlarına çevirme
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = JwtTokenService.CreateSigningKey(jwt),
+            NameClaimType = JwtRegisteredClaimNames.UniqueName,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+// ─── İstek sınırı ──────────────────────────────────────────────────────────────
+// Kayıt/giriş için her IP adresine dakikada belli sayıda deneme hakkı.
+var authPermitPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPermitPerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(AuthEndpoints.RateLimitPolicy, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
 
 var app = builder.Build();
 
@@ -27,7 +63,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Geliştirmede: migration'ları uygula ve demo kullanıcıyı ekle.
+    // Geliştirmede: veritabanını son migration'a getir.
     using var scope = app.Services.CreateScope();
     await DevDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<PatikaDbContext>());
 }
@@ -38,6 +74,10 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
 // Veritabanına da ulaşabiliyorsa "ok", ulaşamıyorsa 503 döner.
 app.MapGet("/health", async (PatikaDbContext db) =>
 {
@@ -47,6 +87,10 @@ app.MapGet("/health", async (PatikaDbContext db) =>
 })
 .WithName("Health");
 
+app.MapAuthEndpoints();
 app.MapTrailEndpoints();
 
 app.Run();
+
+// Entegrasyon testleri (WebApplicationFactory) bu sınıfa erişebilsin diye.
+public partial class Program;

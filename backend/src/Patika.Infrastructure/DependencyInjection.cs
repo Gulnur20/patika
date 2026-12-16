@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Patika.Application.Abstractions;
+using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
 using Patika.Infrastructure.Repositories;
 
@@ -25,6 +26,16 @@ public static class DependencyInjection
                    .UseSnakeCaseNamingConvention()); // UserName -> user_name (PostgreSQL geleneği)
 
         services.AddScoped<ITrailRepository, TrailRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+
+        // Giriş: şifre özetleme ve JWT üretimi.
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => o.SigningKey.Length >= 32, "Jwt:SigningKey en az 32 karakter olmalı.")
+            .ValidateOnStart(); // anahtar unutulduysa uygulama hiç açılmasın, sonra şaşırmayalım
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
 
         return services;
     }

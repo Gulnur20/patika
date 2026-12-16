@@ -1,10 +1,17 @@
 namespace Patika.Application.Abstractions;
 
-/// <summary>
-/// İsteği gönderen kullanıcı. Şimdilik sabit bir demo kullanıcı;
-/// Adım 9'da (JWT ile giriş) gerçek kullanıcıyı döndürecek.
-/// </summary>
+/// <summary>İsteği gönderen kullanıcı (JWT'den okunur). Giriş yapılmamışsa UserId boştur.</summary>
 public interface ICurrentUser
 {
-    Guid UserId { get; }
+    Guid? UserId { get; }
+}
+
+public static class CurrentUserExtensions
+{
+    /// <summary>
+    /// Giriş gerektiren işlemler için. Bu uç noktalar zaten [Authorize] ile korunduğundan
+    /// buraya giriş yapılmadan gelinmesi bir programlama hatasıdır.
+    /// </summary>
+    public static Guid RequireUserId(this ICurrentUser user) =>
+        user.UserId ?? throw new InvalidOperationException("Bu işlem giriş yapmış bir kullanıcı gerektirir.");
 }

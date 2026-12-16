@@ -18,8 +18,10 @@ public static class TrailEndpoints
         // Benim rotalarım (gizliler dahil): "Geçmiş yürüyüşlerim" ekranı bunu kullanacak.
         group.MapGet("/mine", async (int? page, int? pageSize, ITrailService trails, CancellationToken ct) =>
             Results.Ok(await trails.ListMineAsync(new TrailListQuery(page ?? 1, pageSize ?? 20), ct)))
+        .RequireAuthorization() // giriş yapmadan "benim rotalarım" olmaz → 401
         .WithName("ListMyTrails")
-        .Produces<PagedResult<TrailSummaryResponse>>();
+        .Produces<PagedResult<TrailSummaryResponse>>()
+        .Produces(StatusCodes.Status401Unauthorized);
 
         // ⭐ Yakınımdaki rotalar:
         // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
@@ -55,9 +57,11 @@ public static class TrailEndpoints
             var created = await trails.CreateAsync(request, ct);
             return Results.CreatedAtRoute("GetTrailById", new { id = created.Id }, created);
         })
+        .RequireAuthorization() // rota kaydetmek için giriş gerekli; okumak herkese açık
         .WithName("CreateTrail")
         .Produces<TrailDetailsResponse>(StatusCodes.Status201Created)
-        .ProducesValidationProblem();
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/{id:guid}", async (Guid id, ITrailService trails, CancellationToken ct) =>
             await trails.GetByIdAsync(id, ct) is { } trail

@@ -32,7 +32,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var trail = new Trail
         {
             Id = Guid.NewGuid(),
-            UserId = currentUser.UserId,
+            UserId = currentUser.RequireUserId(),
             Title = request.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             // Kullanıcı zorluk seçmediyse sunucunun önerisini kullan.
@@ -64,7 +64,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         trails.ListPublicAsync(query.Normalize(), ct);
 
     public Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default) =>
-        trails.ListByOwnerAsync(currentUser.UserId, query.Normalize(), ct);
+        trails.ListByOwnerAsync(currentUser.RequireUserId(), query.Normalize(), ct);
 
     public Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default) =>
         trails.SearchNearbyAsync(query.Normalize(), ct);
