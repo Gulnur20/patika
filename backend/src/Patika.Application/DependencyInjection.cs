@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Patika.Application.Auth;
+using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Application.Trails;
 
@@ -12,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<ITrailService, TrailService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IOsmTrailImporter, OsmTrailImporter>();
+        services.AddScoped<IElevationEnricher, ElevationEnricher>();
         return services;
     }
 }

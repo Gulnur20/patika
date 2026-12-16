@@ -12,13 +12,14 @@ using Patika.Infrastructure;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
 
-// "import-osm ..." ile çalıştırılırsa sunucu açılmaz, OSM'den rota aktarılıp çıkılır (bkz. OsmImportCommand).
-var isOsmImport = args is [OsmImportCommand.Name, ..];
+// "import-osm ..." veya "enrich-elevation ..." ile çalıştırılırsa sunucu açılmaz:
+// komut işini yapar ve program kapanır (bkz. Commands klasörü).
+var command = args is [OsmImportCommand.Name or EnrichElevationCommand.Name, ..] ? args[0] : null;
 
-var builder = WebApplication.CreateBuilder(isOsmImport ? [] : args);
+var builder = WebApplication.CreateBuilder(command is null ? args : []);
 
-// Aktarım komutunda her SQL sorgusunun ekrana yazılması özeti boğar: sadece uyarı ve hatalar.
-if (isOsmImport)
+// Komutlarda her SQL sorgusunun ekrana yazılması özeti boğar: sadece uyarı ve hatalar.
+if (command is not null)
     builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["Logging:LogLevel:Default"] = "Warning",
@@ -82,9 +83,11 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await DevDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<PatikaDbContext>());
 }
 
-if (isOsmImport)
+if (command is not null)
 {
-    Environment.ExitCode = await OsmImportCommand.RunAsync(app.Services, args[1..]);
+    Environment.ExitCode = command == OsmImportCommand.Name
+        ? await OsmImportCommand.RunAsync(app.Services, args[1..])
+        : await EnrichElevationCommand.RunAsync(app.Services, args[1..]);
     return;
 }
 

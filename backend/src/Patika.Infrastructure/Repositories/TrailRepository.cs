@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
+using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Application.Trails;
 using Patika.Domain.Entities;
@@ -8,7 +9,7 @@ using Patika.Infrastructure.Persistence;
 
 namespace Patika.Infrastructure.Repositories;
 
-public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsmTrailStore
+public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsmTrailStore, IElevationStore
 {
     public async Task AddAsync(Trail trail, CancellationToken ct = default)
     {
@@ -112,6 +113,20 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
             .Select(t => t.OsmId!.Value)
             .ToListAsync(ct))
         .ToHashSet();
+
+    public async Task<IReadOnlyList<Trail>> GetOsmTrailsWithoutElevationAsync(int limit, CancellationToken ct = default) =>
+        // Takip ediliyor (AsNoTracking yok): değişiklikler UpdateAsync'te kaydedilecek.
+        await db.Trails
+            .Where(t => t.OsmId != null && !t.HasElevation)
+            .OrderBy(t => t.OsmId).ThenBy(t => t.OsmStage)
+            .Take(limit)
+            .ToListAsync(ct);
+
+    public async Task UpdateAsync(Trail trail, CancellationToken ct = default)
+    {
+        db.Trails.Update(trail);
+        await db.SaveChangesAsync(ct);
+    }
 
     public async Task AddRangeAsync(IReadOnlyCollection<Trail> trails, CancellationToken ct = default)
     {

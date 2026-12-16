@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Patika.Application.Abstractions;
+using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Infrastructure.Auth;
+using Patika.Infrastructure.Elevation;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
 using Patika.Infrastructure.Repositories;
@@ -30,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<TrailRepository>();
         services.AddScoped<ITrailRepository>(sp => sp.GetRequiredService<TrailRepository>());
         services.AddScoped<IOsmTrailStore>(sp => sp.GetRequiredService<TrailRepository>());
+        services.AddScoped<IElevationStore>(sp => sp.GetRequiredService<TrailRepository>());
 
         // OpenStreetMap rotalarını Overpass API'den çeken istemci.
         services.Configure<OsmOptions>(configuration.GetSection(OsmOptions.SectionName));
@@ -38,6 +41,14 @@ public static class DependencyInjection
             // Overpass kuralı: istemci kendini tanıtmalı. Kişisel bilgi yok, sadece uygulamanın adı.
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Patika-hiking-route-importer/1.0");
             http.Timeout = TimeSpan.FromMinutes(4); // sorgunun sunucu tarafı sınırı 180 sn
+        });
+
+        // OSM rotalarına irtifa ekleyen yükseklik servisi (OpenTopoData, SRTM 30 m).
+        services.Configure<ElevationOptions>(configuration.GetSection(ElevationOptions.SectionName));
+        services.AddHttpClient<IElevationSource, OpenTopoDataClient>(http =>
+        {
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Patika-elevation/1.0");
+            http.Timeout = TimeSpan.FromSeconds(60);
         });
         services.AddScoped<IUserRepository, UserRepository>();
 

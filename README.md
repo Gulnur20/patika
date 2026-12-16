@@ -17,7 +17,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 
 - **PostGIS ile yakınlık araması:** GiST indeksiyle 100.000 rotada ~10 ms (indekssiz ~415 ms).
 - **Sunucuda rota analizi:** Haversine mesafe, GPS titremesine dayanıklı yokuş hesabı, Naismith süre tahmini, otomatik zorluk.
-- **Gerçek rotalarla başlangıç:** OpenStreetMap rotaları içe aktarılıyor; dağınık parçalar birleştiriliyor, çok günlük parkurlar günlük etaplara bölünüyor.
+- **Gerçek rotalarla başlangıç:** OpenStreetMap rotaları içe aktarılıyor; parçalar birleştiriliyor, uzun parkurlar günlük etaplara bölünüyor, irtifa uydu verisinden (SRTM) ekleniyor.
 - **Güvenlik:** PBKDF2 şifre özeti, JWT, istek sınırı; gizli rotalar sahibine özel. Token telefonda şifreli depoda.
 - **Arka planda kayıt:** Ekran kapalıyken de kayıt sürüyor, uygulama kapansa bile yürüyüş kaybolmuyor.
 - **İstatistikler:** Kullanıcının saat dilimine göre aylık özet ve grafik.
@@ -30,6 +30,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 copy .env.example .env          # şifreleri değiştir
 docker compose up -d --build    # http://localhost:5083/health
 docker compose run --rm api import-osm 36.9,28.0,37.4,28.7   # Muğla çevresindeki rotaları ekle
+docker compose run --rm api enrich-elevation                  # rotalara irtifa ekle
 ```
 
 **Geliştirme:** .NET 10, Node.js 22+, Docker ve telefonda Expo Go gerekir.
@@ -44,4 +45,4 @@ API örnekleri: [`Patika.Api.http`](backend/src/Patika.Api/Patika.Api.http)
 
 ---
 
-Harita verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları · Harita görünümü © [OpenTopoMap](https://opentopomap.org) (CC-BY-SA)
+Harita verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıcıları · Harita görünümü © [OpenTopoMap](https://opentopomap.org) (CC-BY-SA) · Yükseklik: SRTM ([OpenTopoData](https://www.opentopodata.org))
