@@ -16,6 +16,9 @@
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite" Version="10.0.4" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <!-- Linux'ta (Docker, Render) SkiaSharp'ın yerel kütüphanesi; NoDependencies: imaja ek paket (fontconfig) gerekmez. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
 
   <PropertyGroup>

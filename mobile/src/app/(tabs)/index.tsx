@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type MapView from 'react-native-maps';
@@ -7,7 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ElevationChart } from '@/components/ElevationChart';
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
+import { PhotoStrip } from '@/components/PhotoStrip';
 import { TrailSearch } from '@/components/TrailSearch';
+import { useAuth } from '@/features/auth/store';
+import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { shareTrailGpx } from '@/features/trails/shareGpx';
@@ -45,6 +48,11 @@ export default function ExploreScreen() {
   const [path, setPath] = useState<TrailFeature | null>(null);
   const [scrubPoint, setScrubPoint] = useState<ProfilePoint | null>(null); // profilde parmağın olduğu yer
   const [searchOpen, setSearchOpen] = useState(false); // isim aramasının sonuç listesi açık mı
+
+  const session = useAuth();
+  const photos = useTrailPhotos(selected?.id ?? null);
+  // Kendi rotasıysa fotoğraf ekleyip silebilir.
+  const isMine = session.status === 'signedIn' && selected?.ownerUserName === session.user.userName;
 
   // Aramanın merkezi: kullanıcı başka bölge seçtiyse orası, yoksa konumu, izin yoksa Muğla.
   const center: Coords | null =
@@ -115,11 +123,23 @@ export default function ExploreScreen() {
           { latitude: north, longitude: east },
         ],
         // Alttaki kart, yükseklik profili varsa daha uzun: rota kartın arkasında kalmasın.
-        { edgePadding: { top: 220, right: 50, bottom: trail.hasElevation ? 380 : 260, left: 50 }, animated: true },
+        // Fotoğraf şeridi için de ~80 px pay.
+        {
+          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80, left: 50 },
+          animated: true,
+        },
       );
     } catch {
       // Çizgi gelmese de kart bilgileri gösterilmeye devam eder.
     }
+  }
+
+  function openPhoto(index: number) {
+    if (!selected) return;
+    router.push({
+      pathname: '/photos',
+      params: { trailId: selected.id, index: String(index), mine: isMine ? '1' : '0' },
+    });
   }
 
   function clearSelection() {
@@ -161,6 +181,27 @@ export default function ExploreScreen() {
             />
           ))}
         {line.length > 1 && <Polyline coordinates={line} strokeColor={colors.primaryDark} strokeWidth={5} />}
+        {/* Fotoğrafın çekildiği yer (konumu bilinenler). Dokununca tam ekran açılır. */}
+        {photos?.status === 'done' &&
+          photos.photos.map((photo, index) =>
+            photo.latitude != null && photo.longitude != null ? (
+              <Marker
+                key={photo.id}
+                coordinate={{ latitude: photo.latitude, longitude: photo.longitude }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                tracksViewChanges={false}
+                zIndex={5}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  openPhoto(index);
+                }}
+              >
+                <View style={styles.photoMarker}>
+                  <Text style={styles.photoMarkerText}>📷</Text>
+                </View>
+              </Marker>
+            ) : null,
+          )}
         {scrubPoint && (
           <Marker coordinate={scrubPoint} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
             <View style={styles.scrubDot} />
@@ -199,6 +240,9 @@ export default function ExploreScreen() {
           key={selected.id} // başka rotaya geçince profildeki seçim sıfırlansın
           trail={selected}
           profile={profile}
+          photos={photos}
+          isMine={isMine}
+          onOpenPhoto={openPhoto}
           onScrub={setScrubPoint}
           onClose={clearSelection}
         />
@@ -244,11 +288,17 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 function TrailCard({
   trail,
   profile,
+  photos,
+  isMine,
+  onOpenPhoto,
   onScrub,
   onClose,
 }: {
   trail: TrailSummary;
   profile: ElevationProfile | null;
+  photos: PhotosState | null;
+  isMine: boolean;
+  onOpenPhoto: (index: number) => void;
   onScrub: (point: ProfilePoint | null) => void;
   onClose: () => void;
 }) {
@@ -285,6 +335,7 @@ function TrailCard({
           <ElevationChart profile={profile} onScrub={onScrub} />
         </View>
       )}
+      <PhotoStrip trailId={trail.id} state={photos} canAdd={isMine} onOpen={onOpenPhoto} />
     </View>
   );
 }
@@ -379,6 +430,17 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   gpxText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  photoMarker: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoMarkerText: { fontSize: 14 },
   // Haritada profildeki noktayı gösteren işaret (beyaz halkalı, ≥ 8 px).
   scrubDot: {
     width: 16,

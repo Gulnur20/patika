@@ -102,6 +102,23 @@ export type NearbyQuery = {
   pageSize?: number;
 };
 
+/** Rotaya eklenmiş fotoğraf. Konum bilinmiyorsa (ya da rotadan uzaksa) haritada gösterilmez. */
+export type TrailPhoto = {
+  id: string;
+  trailId: string;
+  latitude: number | null;
+  longitude: number | null;
+  takenAt: string | null;
+  width: number;
+  height: number;
+  createdAt: string;
+  imageUrl: string; // ör. /api/photos/{id}: photoSource() ile kullan
+  thumbnailUrl: string;
+};
+
+/** Fotoğrafla birlikte gönderilen, fotoğrafın kendi bilgilerinden (EXIF) okunan değerler. */
+export type PhotoInfo = { latitude?: number; longitude?: number; takenAt?: string };
+
 export type User = { id: string; userName: string; email: string; createdAt: string };
 
 export type AuthResponse = { accessToken: string; expiresAt: string; user: User };
@@ -187,7 +204,8 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
       ...init,
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        // FormData (dosya yükleme) için Content-Type'ı fetch kendisi yazar: içinde parça sınırı (boundary) olmalı.
+        ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init?.headers,
       },
@@ -266,6 +284,27 @@ export const api = {
       60_000,
     ),
 
+  listTrailPhotos: (trailId: string) => request<TrailPhoto[]>(`/api/trails/${trailId}/photos`),
+
+  /** Telefondaki bir JPEG dosyasını rotaya ekler. Yavaş mobil bağlantıda sürebilir: 60 sn bekle. */
+  uploadTrailPhoto(trailId: string, fileUri: string, info: PhotoInfo) {
+    const form = new FormData();
+    // React Native'de dosya, içeriği değil adresiyle (uri) eklenir; yüklemeyi fetch dosyadan okuyarak yapar.
+    form.append('photo', { uri: fileUri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+
+    const params = new URLSearchParams();
+    if (info.latitude != null && info.longitude != null) {
+      params.set('lat', String(info.latitude));
+      params.set('lon', String(info.longitude));
+    }
+    if (info.takenAt) params.set('takenAt', info.takenAt);
+    const query = params.size ? `?${params}` : '';
+
+    return request<TrailPhoto>(`/api/trails/${trailId}/photos${query}`, { method: 'POST', body: form }, 60_000);
+  },
+
+  deletePhoto: (id: string) => request<void>(`/api/photos/${id}`, { method: 'DELETE' }),
+
   listMyTrails: (page = 1, pageSize = 20) =>
     request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),
 
@@ -301,3 +340,12 @@ export const api = {
     return request<PagedResult<TrailSummary>>(`/api/trails/nearby?${params}`);
   },
 };
+
+/**
+ * <Image source={photoSource(photo.thumbnailUrl)} />. Gizli rotanın fotoğrafını sunucu sadece sahibine
+ * verir; resim isteğine de "kimlik kartı" (token) eklenir.
+ */
+export function photoSource(path: string) {
+  const token = authHandlers.getToken();
+  return { uri: `${API_URL}${path}`, headers: token ? { Authorization: `Bearer ${token}` } : undefined };
+}

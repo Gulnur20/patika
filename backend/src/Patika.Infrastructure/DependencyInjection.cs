@@ -7,6 +7,7 @@ using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Elevation;
+using Patika.Infrastructure.Images;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
 using Patika.Infrastructure.Repositories;
@@ -52,6 +53,10 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(60);
         });
         services.AddScoped<IUserRepository, UserRepository>();
+
+        // Rota fotoğrafları: veritabanında saklanır, yüklenirken SkiaSharp ile küçültülür.
+        services.AddScoped<ITrailPhotoRepository, TrailPhotoRepository>();
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
 
         // Giriş: şifre özetleme ve JWT üretimi.
         services.AddOptions<JwtOptions>()

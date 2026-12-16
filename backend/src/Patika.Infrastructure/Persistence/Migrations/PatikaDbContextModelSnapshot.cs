@@ -118,6 +118,68 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("trails", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.TrailPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography (Point, 4326)")
+                        .HasColumnName("location");
+
+                    b.Property<DateTime?>("TakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<Guid>("TrailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trail_id");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trail_photos");
+
+                    b.HasIndex("TrailId")
+                        .HasDatabaseName("ix_trail_photos_trail_id");
+
+                    b.ToTable("trail_photos", (string)null);
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailPhotoImage", b =>
+                {
+                    b.Property<Guid>("PhotoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("photo_id");
+
+                    b.Property<byte[]>("Full")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("full");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("thumbnail");
+
+                    b.HasKey("PhotoId")
+                        .HasName("pk_trail_photo_images");
+
+                    b.ToTable("trail_photo_images", (string)null);
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -182,6 +244,33 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_trails_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailPhoto", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.Trail", "Trail")
+                        .WithMany()
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_photos_trails_trail_id");
+
+                    b.Navigation("Trail");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailPhotoImage", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.TrailPhoto", null)
+                        .WithOne("Image")
+                        .HasForeignKey("Patika.Domain.Entities.TrailPhotoImage", "PhotoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_photo_images_trail_photos_photo_id");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailPhoto", b =>
+                {
+                    b.Navigation("Image");
                 });
 
             modelBuilder.Entity("Patika.Domain.Entities.User", b =>
