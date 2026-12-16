@@ -27,6 +27,13 @@ Content-Type: application/json
 GET {{api}}/api/auth/me
 Authorization: Bearer {{login.response.body.accessToken}}
 
+### Hesabı ve bütün rotaları KALICI olarak sil (şifre tekrar sorulur; DİKKAT: geri alınamaz)
+# DELETE {{api}}/api/auth/me
+# Authorization: Bearer {{login.response.body.accessToken}}
+# Content-Type: application/json
+#
+# { "password": "cok-gizli-sifre" }
+
 ### Yeni rota kaydet (telefonun göndereceği istek; token gerekli)
 POST {{api}}/api/trails
 Authorization: Bearer {{login.response.body.accessToken}}

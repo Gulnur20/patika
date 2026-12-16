@@ -239,6 +239,10 @@ export const api = {
 
   me: () => request<User>('/api/auth/me'),
 
+  /** Hesabı ve bütün rotaları kalıcı olarak siler. Şifre yanlışsa ApiError.fields.password dolu gelir. */
+  deleteAccount: (password: string) =>
+    request<void>('/api/auth/me', { method: 'DELETE', body: JSON.stringify({ password }) }),
+
   createTrail: (body: CreateTrailRequest) =>
     request<TrailDetails>('/api/trails', { method: 'POST', body: JSON.stringify(body) }),
 

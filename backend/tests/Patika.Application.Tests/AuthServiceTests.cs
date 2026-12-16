@@ -17,6 +17,8 @@ public class AuthServiceTests
             Task.FromResult(All.FirstOrDefault(u => u.NormalizedUserName == n || u.NormalizedEmail == n));
         public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.FirstOrDefault(u => u.Id == id));
         public Task AddAsync(User user, CancellationToken ct = default) { All.Add(user); return Task.CompletedTask; }
+        public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.Any(u => u.Id == id));
+        public Task<bool> DeleteAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.RemoveAll(u => u.Id == id) > 0);
     }
 
     private sealed class FakeHasher : IPasswordHasher
@@ -97,6 +99,36 @@ public class AuthServiceTests
         var (auth, _) = Create(currentUserId: null);
 
         Assert.Null(await auth.GetMeAsync());
+    }
+
+    [Fact]
+    public async Task DeleteMe_WithCorrectPassword_RemovesUser()
+    {
+        var id = Guid.NewGuid();
+        var (auth, users) = Create(currentUserId: id);
+        users.All.Add(new User { Id = id, UserName = "g", NormalizedUserName = "G", Email = "g@g.com", NormalizedEmail = "G@G.COM", PasswordHash = "hashed:12345678" });
+
+        Assert.Equal(DeleteAccountResult.Deleted, await auth.DeleteMeAsync(new DeleteAccountRequest("12345678")));
+        Assert.Empty(users.All);
+    }
+
+    [Fact]
+    public async Task DeleteMe_WithWrongPassword_KeepsUser()
+    {
+        var id = Guid.NewGuid();
+        var (auth, users) = Create(currentUserId: id);
+        users.All.Add(new User { Id = id, UserName = "g", NormalizedUserName = "G", Email = "g@g.com", NormalizedEmail = "G@G.COM", PasswordHash = "hashed:12345678" });
+
+        Assert.Equal(DeleteAccountResult.WrongPassword, await auth.DeleteMeAsync(new DeleteAccountRequest("yanlis-sifre")));
+        Assert.Single(users.All);
+    }
+
+    [Fact]
+    public async Task DeleteMe_NotSignedIn_IsNotFound()
+    {
+        var (auth, _) = Create(currentUserId: null);
+
+        Assert.Equal(DeleteAccountResult.NotFound, await auth.DeleteMeAsync(new DeleteAccountRequest("12345678")));
     }
 }
 

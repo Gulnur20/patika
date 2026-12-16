@@ -110,6 +110,12 @@ export const auth = {
   },
 
   signOut,
+
+  /** Sunucuda hesap silinince telefondaki oturum da silinir. */
+  async deleteAccount(password: string) {
+    await api.deleteAccount(password);
+    await signOut();
+  },
 };
 
 /** React bileşenlerinde: const session = useAuth(); */

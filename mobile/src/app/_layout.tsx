@@ -21,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: 'Hesap', presentation: 'modal' }} />
         <Stack.Screen name="edit-trail" options={{ title: 'Rotayı düzenle', presentation: 'modal' }} />
+        <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil', presentation: 'modal' }} />
       </Stack>
     </>
   );

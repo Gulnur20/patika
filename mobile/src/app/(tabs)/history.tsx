@@ -110,7 +110,7 @@ export default function HistoryScreen() {
         ) : undefined
       }
       ListFooterComponent={
-        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : undefined
+        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <DeleteAccountLink />
       }
     />
   );
@@ -153,6 +153,17 @@ function ImportGpxButton({ onImported }: { onImported: () => void }) {
           <Text style={styles.hint}>Başka uygulamada kaydettiğin yürüyüşleri getir</Text>
         </>
       )}
+    </Pressable>
+  );
+}
+
+/** Listenin en altında, göze batmadan: yanlışlıkla basılmasın diye "Çıkış yap"ın yanında değil. */
+function DeleteAccountLink() {
+  const session = useAuth();
+  if (session.status !== 'signedIn') return null;
+  return (
+    <Pressable onPress={() => router.push('/delete-account')} style={styles.deleteAccount} hitSlop={8}>
+      <Text style={styles.deleteAccountText}>Hesabımı sil</Text>
     </Pressable>
   );
 }
@@ -291,6 +302,8 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   signOut: { fontSize: 15, fontWeight: '600', color: colors.danger },
+  deleteAccount: { alignSelf: 'center', marginTop: 24, marginBottom: 8, padding: 8 },
+  deleteAccountText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   signIn: { backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
   signInText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   hero: { fontSize: 28, fontWeight: '800', color: colors.text, marginVertical: 2 },

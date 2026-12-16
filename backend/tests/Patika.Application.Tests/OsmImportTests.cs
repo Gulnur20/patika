@@ -200,6 +200,8 @@ public class OsmTrailImporterTests
             Task.FromResult(All.FirstOrDefault(u => u.NormalizedUserName == n || u.NormalizedEmail == n));
         public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.FirstOrDefault(u => u.Id == id));
         public Task AddAsync(User user, CancellationToken ct = default) { All.Add(user); return Task.CompletedTask; }
+        public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.Any(u => u.Id == id));
+        public Task<bool> DeleteAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.RemoveAll(u => u.Id == id) > 0);
     }
 
     private sealed class FakeHasher : IPasswordHasher

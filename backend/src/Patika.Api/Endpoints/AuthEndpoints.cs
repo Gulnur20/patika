@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Patika.Application.Auth;
 
 namespace Patika.Api.Endpoints;
@@ -52,6 +53,23 @@ public static class AuthEndpoints
         .RequireAuthorization()
         .WithName("Me")
         .Produces<UserResponse>()
+        .Produces(StatusCodes.Status401Unauthorized);
+
+        // Hesabı ve bütün rotaları kalıcı olarak siler (Google Play de bunu uygulama içinden ister).
+        // Şifre sorulduğu için istek sınırı burada da var: şifre tahmini için kullanılamasın.
+        group.MapDelete("/me", async ([FromBody] DeleteAccountRequest request, IAuthService auth, CancellationToken ct) =>
+            await auth.DeleteMeAsync(request, ct) switch
+            {
+                DeleteAccountResult.Deleted => Results.NoContent(),
+                DeleteAccountResult.WrongPassword => Results.ValidationProblem(
+                    new Dictionary<string, string[]> { ["password"] = ["Şifre hatalı."] }),
+                _ => Results.Unauthorized()
+            })
+        .RequireAuthorization()
+        .RequireRateLimiting(RateLimitPolicy)
+        .WithName("DeleteMe")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
         return app;

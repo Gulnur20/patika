@@ -18,7 +18,12 @@ public interface IAuthService
     Task<AuthResponse?> LoginAsync(LoginRequest request, CancellationToken ct = default);
 
     Task<UserResponse?> GetMeAsync(CancellationToken ct = default);
+
+    /// <summary>Giriş yapmış kullanıcının hesabını ve bütün rotalarını kalıcı olarak siler.</summary>
+    Task<DeleteAccountResult> DeleteMeAsync(DeleteAccountRequest request, CancellationToken ct = default);
 }
+
+public enum DeleteAccountResult { Deleted, WrongPassword, NotFound }
 
 public sealed class AuthService(
     IUserRepository users,
@@ -72,6 +77,17 @@ public sealed class AuthService(
         currentUser.UserId is { } id && await users.GetByIdAsync(id, ct) is { } user
             ? ToResponse(user)
             : null;
+
+    public async Task<DeleteAccountResult> DeleteMeAsync(DeleteAccountRequest request, CancellationToken ct = default)
+    {
+        if (currentUser.UserId is not { } id || await users.GetByIdAsync(id, ct) is not { } user)
+            return DeleteAccountResult.NotFound;
+
+        if (!hasher.Verify(user.PasswordHash, request.Password ?? ""))
+            return DeleteAccountResult.WrongPassword;
+
+        return await users.DeleteAsync(id, ct) ? DeleteAccountResult.Deleted : DeleteAccountResult.NotFound;
+    }
 
     private AuthResponse CreateResponse(User user)
     {

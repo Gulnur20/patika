@@ -26,5 +26,9 @@ public interface IUserRepository
     Task<User?> FindByLoginAsync(string normalizedLogin, CancellationToken ct = default);
 
     Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<bool> ExistsAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(User user, CancellationToken ct = default);
+
+    /// <summary>Kullanıcıyı ve (veritabanındaki cascade ile) bütün rotalarını siler. Silindiyse true.</summary>
+    Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
 }
