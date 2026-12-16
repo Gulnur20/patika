@@ -13,6 +13,13 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
         // Veritabanında PostGIS eklentisinin açık olmasını garanti eder.
         modelBuilder.HasPostgresExtension("postgis");
 
+        // İsimle arama: pg_trgm = benzerlik (üç harflik parçalar), unaccent = aksan kaldırma (ğ→g, ş→s).
+        modelBuilder.HasPostgresExtension("pg_trgm");
+        modelBuilder.HasPostgresExtension("unaccent");
+        modelBuilder.HasDbFunction(typeof(PatikaDbFunctions).GetMethod(nameof(PatikaDbFunctions.SearchKey))!)
+            .HasName(PatikaDbFunctions.SearchKeySqlName)
+            .HasSchema("public");
+
         // Configurations klasöründeki tüm tablo ayarlarını otomatik yükler.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PatikaDbContext).Assembly);
     }

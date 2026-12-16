@@ -16,6 +16,7 @@ public interface ITrailService
     Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default);
+    Task<PagedResult<TrailSummaryResponse>> SearchByNameAsync(TrailNameSearchQuery query, CancellationToken ct = default);
 
     /// <summary>"Bu ay 42 km yürüdün": giriş yapan kullanıcının istatistikleri, kendi saat dilimine göre.</summary>
     Task<TrailStatsResponse> GetMyStatsAsync(TimeZoneInfo timeZone, CancellationToken ct = default);
@@ -89,6 +90,9 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
     public Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default) =>
         trails.SearchNearbyAsync(query.Normalize(), ct);
+
+    public Task<PagedResult<TrailSummaryResponse>> SearchByNameAsync(TrailNameSearchQuery query, CancellationToken ct = default) =>
+        trails.SearchByNameAsync(query.Normalize(), ct);
 
     public async Task<TrailStatsResponse> GetMyStatsAsync(TimeZoneInfo timeZone, CancellationToken ct = default)
     {

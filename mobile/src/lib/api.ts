@@ -234,6 +234,16 @@ export const api = {
 
   deleteTrail: (id: string) => request<void>(`/api/trails/${id}`, { method: 'DELETE' }),
 
+  /** İsimle arama. Konum verilirse aynı derecede eşleşenlerden yakın olan önce, uzaklığıyla. */
+  searchByName(text: string, near?: { latitude: number; longitude: number }, pageSize = 8) {
+    const params = new URLSearchParams({ q: text, pageSize: String(pageSize) });
+    if (near) {
+      params.set('lat', String(near.latitude));
+      params.set('lon', String(near.longitude));
+    }
+    return request<PagedResult<TrailSummary>>(`/api/trails/search?${params}`);
+  },
+
   searchNearby(q: NearbyQuery) {
     const params = new URLSearchParams({ lat: String(q.latitude), lon: String(q.longitude) });
     if (q.radiusKm) params.set('radiusKm', String(q.radiusKm));

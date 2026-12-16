@@ -76,6 +76,66 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
     }
 
+    public async Task<PagedResult<TrailSummaryResponse>> SearchByNameAsync(TrailNameSearchQuery query, CancellationToken ct = default)
+    {
+        var here = query.HasLocation ? Geography.Point(query.Latitude!.Value, query.Longitude!.Value) : null;
+
+        // Her kelime ayrı aranır ve hepsi eşleşmeli: "gökova 14" → adında "gokova" VE "14" geçen rota,
+        // kelimeler yan yana olmasa da ("Gökova Körfezi (14/25)"). Tek harfler (ör. "-") atlanır, rakamlar değil.
+        var words = query.Q!.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(w => w.Length >= 2 || w.All(char.IsDigit)) // "karia 3": etap numarası tek haneli olabilir
+            .Take(5)
+            .DefaultIfEmpty(query.Q!);
+
+        var source = db.Trails.Where(t => t.IsPublic);
+        foreach (var word in words)
+        {
+            // LIKE'ın joker karakterleri (% _ \) kullanıcının yazısında düz harf sayılsın.
+            var escaped = word.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
+            // İki yoldan eşleşme (ikisi de rota adının anahtarı üzerindeki trigram GIN indeksini kullanır):
+            //  1) LIKE '%karı%'   → kelime, adın bir parçası ("karı" → "Karia Yolu")
+            //  2) kelime <% ad     → küçük yazım hataları ("karya" → "Karia"): pg_trgm kelime benzerliği
+            // Arama metni de veritabanında aynı fonksiyonla sadeleşir: C#'ta ayrı bir kural yazıp
+            // PostgreSQL'inkiyle tutarsız olma riski yok.
+            source = source.Where(t =>
+                EF.Functions.Like(PatikaDbFunctions.SearchKey(t.Title), "%" + PatikaDbFunctions.SearchKey(escaped) + "%")
+                || EF.Functions.TrigramsAreWordSimilar(PatikaDbFunctions.SearchKey(word), PatikaDbFunctions.SearchKey(t.Title)));
+        }
+
+        var total = await source.CountAsync(ct);
+
+        var rows = await source
+            .AsNoTracking()
+            .Select(t => new
+            {
+                t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
+                OwnerUserName = t.User!.UserName,
+                // 0..1: 1 = aranan kelime adın içinde aynen geçiyor
+                Score = EF.Functions.TrigramsWordSimilarity(PatikaDbFunctions.SearchKey(query.Q!), PatikaDbFunctions.SearchKey(t.Title)),
+                DistanceFromYou = here == null ? (double?)null : t.StartPoint.Distance(here)
+            })
+            .OrderByDescending(r => r.Score)
+            .ThenBy(r => r.DistanceFromYou) // konum yoksa hepsi null: etkisiz
+            .ThenBy(r => r.Title)
+            .ThenBy(r => r.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(ct);
+
+        var items = rows
+            .Select(r => new TrailSummaryResponse(
+                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.HasElevation, r.EstimatedMinutes, r.DurationSeconds,
+                StartLatitude: r.StartPoint.Y,
+                StartLongitude: r.StartPoint.X,
+                r.IsPublic, r.OwnerUserName, r.CreatedAt,
+                DistanceFromYouMeters: r.DistanceFromYou is { } d ? Math.Round(d) : null))
+            .ToList();
+
+        return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
+    }
+
     public async Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default)
     {
         var mine = db.Trails.Where(t => t.UserId == userId);

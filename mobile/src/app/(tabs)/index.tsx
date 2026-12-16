@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ElevationChart } from '@/components/ElevationChart';
 import { OsmMap } from '@/components/OsmMap';
+import { TrailSearch } from '@/components/TrailSearch';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { shareTrailGpx } from '@/features/trails/shareGpx';
@@ -171,6 +172,9 @@ export default function ExploreScreen() {
           <Text style={styles.title}>Patika 🥾</Text>
           <SearchStatus search={search} onRetry={() => setReloadKey((k) => k + 1)} />
         </View>
+
+        {/* İsimle arama: sonuca dokununca rota seçilir ve harita ona gider (uzakta olsa bile). */}
+        <TrailSearch near={center} onPick={(t) => void select(t)} />
 
         <View style={styles.chips}>
           <Chip label="Tümü" active={difficulty === null} onPress={() => setDifficulty(null)} />

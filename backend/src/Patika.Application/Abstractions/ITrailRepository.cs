@@ -18,6 +18,9 @@ public interface ITrailRepository
     /// <summary>Bir kullanıcının gizliler dahil tüm rotaları, en yeniden eskiye.</summary>
     Task<PagedResult<TrailSummaryResponse>> ListByOwnerAsync(Guid userId, TrailListQuery query, CancellationToken ct = default);
 
+    /// <summary>Adında aranan kelime geçen (ya da ona çok benzeyen) herkese açık rotalar, en iyi eşleşen önce.</summary>
+    Task<PagedResult<TrailSummaryResponse>> SearchByNameAsync(TrailNameSearchQuery query, CancellationToken ct = default);
+
     /// <summary>Konuma yakın herkese açık rotalar, en yakından uzağa. Sorgu önceden doğrulanmış olmalı.</summary>
     Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default);
 

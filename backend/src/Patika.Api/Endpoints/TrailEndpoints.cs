@@ -65,6 +65,22 @@ public static class TrailEndpoints
         .Produces<PagedResult<TrailSummaryResponse>>()
         .ProducesValidationProblem();
 
+        // İsimle arama: /api/trails/search?q=karia&lat=37.21&lon=28.36
+        // Türkçe karakter fark etmez ("mugla" → "Muğla"), küçük yazım hataları tolere edilir ("karya" → "Karia").
+        group.MapGet("/search", async (string? q, double? lat, double? lon, int? page, int? pageSize,
+            ITrailService trails, CancellationToken ct) =>
+        {
+            var query = new TrailNameSearchQuery(q, lat, lon, page ?? 1, pageSize ?? 20);
+            var errors = TrailNameSearchQueryValidator.Validate(query);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            return Results.Ok(await trails.SearchByNameAsync(query, ct));
+        })
+        .WithName("SearchTrailsByName")
+        .Produces<PagedResult<TrailSummaryResponse>>()
+        .ProducesValidationProblem();
+
         // Telefon yürüyüş bitince GPS noktalarını buraya gönderir.
         group.MapPost("/", async (CreateTrailRequest request, ITrailService trails, CancellationToken ct) =>
         {

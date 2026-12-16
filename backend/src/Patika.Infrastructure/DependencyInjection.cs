@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Patika.Application.Abstractions;
 using Patika.Application.Elevation;
 using Patika.Application.Osm;
@@ -16,8 +17,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Patika")
-            ?? throw new InvalidOperationException("'Patika' bağlantı cümlesi (connection string) bulunamadı.");
+        var connectionString = WithSearchSettings(configuration.GetConnectionString("Patika")
+            ?? throw new InvalidOperationException("'Patika' bağlantı cümlesi (connection string) bulunamadı."));
 
         services.AddDbContext<PatikaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>
@@ -62,5 +63,20 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// İsimle aramada "benzer kelime" eşiği. PostgreSQL'in varsayılanı 0.6; kısa kelimelerde tek harflik
+    /// hatayı kaçırıyor ("karya" → "Karia" tam 0.5). 0.5'te farklı kelimeler ("likya") hâlâ eşleşmiyor.
+    /// </summary>
+    public const double WordSimilarityThreshold = 0.5;
+
+    /// <summary>Her bağlantı açılırken pg_trgm eşiğini ayarlar (bağlantı havuzundaki her bağlantıda geçerli).</summary>
+    private static string WithSearchSettings(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var threshold = WordSimilarityThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        builder.Options = $"{builder.Options} -c pg_trgm.word_similarity_threshold={threshold}".Trim();
+        return builder.ConnectionString;
     }
 }

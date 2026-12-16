@@ -16,6 +16,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 ## Öne çıkanlar
 
 - **PostGIS ile yakınlık araması:** GiST indeksiyle 100.000 rotada ~10 ms (indekssiz ~415 ms).
+- **İsimle arama:** pg_trgm + unaccent; "mugla" → "Muğla", "karya" → "Karia". Trigram GIN indeksiyle 100.000 rotada ~1 ms (indekssiz ~1 sn).
 - **Sunucuda rota analizi:** Haversine mesafe, GPS titremesine dayanıklı yokuş hesabı, Naismith süre tahmini, otomatik zorluk.
 - **Gerçek rotalarla başlangıç:** OpenStreetMap rotaları içe aktarılıyor; parçalar birleştiriliyor, uzun parkurlar günlük etaplara bölünüyor, irtifa uydu verisinden (SRTM) ekleniyor.
 - **Güvenlik:** PBKDF2 şifre özeti, JWT, istek sınırı; gizli rotalar sahibine özel. Token telefonda şifreli depoda.
