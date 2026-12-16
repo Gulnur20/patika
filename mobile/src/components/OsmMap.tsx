@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import MapView, { UrlTile, type Region } from 'react-native-maps';
+import { StyleSheet, Text, View } from 'react-native';
+import MapView, { UrlTile, type MapStyleElement, type Region } from 'react-native-maps';
 
 import { colors } from '@/lib/theme';
 
@@ -16,6 +16,12 @@ import { colors } from '@/lib/theme';
 // gönüllülerce işletiliyor ve yoğun kullanım için değil.
 const TILE_URL = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
 const TILE_MAX_ZOOM = 17; // OpenTopoMap 17'den yakın kare üretmiyor; ötesini büyüterek gösteriyoruz.
+
+// Haritanın kendisi Google Maps; biz üstüne OpenTopoMap karelerini seriyoruz. Google'ın yer adları
+// ve yol tabelaları karelerin ÜSTÜNDE çizildiği için aynı köy adı iki kez görünüyordu.
+// mapType="none" bunu çözmedi (yeni harita motorunda yazılar kalıyor, stil de uygulanmıyor).
+// Çözüm: normal Google haritası + her şeyi görünmez yapan stil. Geriye sadece bizim kareler kalır.
+const HIDE_GOOGLE_MAP: MapStyleElement[] = [{ stylers: [{ visibility: 'off' }] }];
 
 type Props = {
   initialRegion: Region;
@@ -35,8 +41,10 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         ref={ref}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
-        // Android'de alttaki Google haritasını kapatıp sadece OSM karelerini gösteriyoruz.
-        mapType={Platform.OS === 'android' ? 'none' : 'standard'}
+        mapType="standard"
+        customMapStyle={HIDE_GOOGLE_MAP}
+        showsBuildings={false}
+        showsIndoors={false}
         showsUserLocation={showsUserLocation}
         showsMyLocationButton
         rotateEnabled={false}
@@ -53,24 +61,30 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         {children}
       </MapView>
 
+      {/* Kaynak yazısı her zaman görünmeli (lisans koşulu): ekranlar alttaki kartlarını
+          bunun üstünde tutar (MAP_ATTRIBUTION_HEIGHT). */}
       <View style={styles.attribution} pointerEvents="none">
-        <Text style={styles.attributionText}>
-          Harita verisi © OpenStreetMap katkıcıları, SRTM · Görünüm © OpenTopoMap (CC-BY-SA)
+        <Text style={styles.attributionText} numberOfLines={1}>
+          © OpenStreetMap · SRTM · OpenTopoMap (CC-BY-SA)
         </Text>
       </View>
     </View>
   );
 });
 
+/** Alttaki kartlar haritanın altından en az bu kadar yukarıda durmalı ki kaynak yazısı görünsün. */
+export const MAP_ATTRIBUTION_HEIGHT = 24;
+
 const styles = StyleSheet.create({
-  attribution: {
-    position: 'absolute',
-    right: 4,
-    bottom: 4,
+  // Sağda: sol alttaki Google logosu da görünür kalmalı (Google'ın kullanım koşulu).
+  attribution: { position: 'absolute', right: 4, bottom: 4 },
+  attributionText: {
+    fontSize: 10,
+    color: colors.muted,
     backgroundColor: 'rgba(255,255,255,0.8)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
+    overflow: 'hidden', // Android'de köşe yuvarlaması metinde ancak böyle görünür
   },
-  attributionText: { fontSize: 10, color: colors.muted },
 });

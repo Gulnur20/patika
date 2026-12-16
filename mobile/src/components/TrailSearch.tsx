@@ -21,9 +21,12 @@ type Result =
 export function TrailSearch({
   near,
   onPick,
+  onOpenChange,
 }: {
   near: { latitude: number; longitude: number } | null;
   onPick: (trail: TrailSummary) => void;
+  /** Sonuç listesi açılınca/kapanınca: ekran, listenin altında kalacak düğmeleri gizleyebilsin. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [text, setText] = useState('');
   const [result, setResult] = useState<Result | null>(null);
@@ -32,6 +35,10 @@ export function TrailSearch({
   const active = query.length >= MIN_CHARS;
   const lat = near?.latitude;
   const lon = near?.longitude;
+
+  useEffect(() => {
+    onOpenChange?.(active);
+  }, [active, onOpenChange]);
 
   useEffect(() => {
     if (!active) return;

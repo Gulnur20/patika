@@ -29,16 +29,17 @@ Harita kareleri OpenTopoMap'ten gelir ama Android'deki harita bileşeni Google M
 
 1. [console.cloud.google.com](https://console.cloud.google.com) → yeni proje → **Maps SDK for Android**'i etkinleştir.
 2. **Credentials → API key** oluştur. Mobil harita kullanımı ücretsiz ama Google kart bilgisi ister.
-3. Anahtarı kısıtla: Android uygulaması `com.patika.app` + SHA-1 (`eas credentials` gösterir).
+3. Anahtarı kısıtla: Android uygulaması `com.patika.app` + SHA-1 (`npx eas-cli@latest credentials` gösterir).
 
 ## 4. APK (EAS Build)
 
 ```powershell
-npm install -g eas-cli
-cd mobile; eas login; eas init
-eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://patika-api.onrender.com --visibility plaintext
-eas env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <anahtar> --visibility sensitive
-eas build --platform android --profile preview
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://patika-api.onrender.com --visibility plaintext
+npx eas-cli@latest env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <anahtar> --visibility sensitive
+npx eas-cli@latest build --platform android --profile preview
 ```
 
 Derleme bitince verilen bağlantıdan APK telefona indirilip kurulur. Değişkenlerden biri eksikse derleme baştan durur.

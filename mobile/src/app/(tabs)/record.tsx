@@ -14,7 +14,7 @@ import {
 import type MapView from 'react-native-maps';
 import { Polyline } from 'react-native-maps';
 
-import { OsmMap } from '@/components/OsmMap';
+import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { useAuth } from '@/features/auth/store';
 import { summarize } from '@/features/recording/metrics';
 import { recording, useRecording } from '@/features/recording/store';
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 16,
+    bottom: MAP_ATTRIBUTION_HEIGHT + 4, // haritanın kaynak yazısı altta görünür kalsın
     backgroundColor: colors.card,
     borderRadius: 16,
     padding: 16,

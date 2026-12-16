@@ -6,7 +6,7 @@ import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ElevationChart } from '@/components/ElevationChart';
-import { OsmMap } from '@/components/OsmMap';
+import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { TrailSearch } from '@/components/TrailSearch';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
@@ -44,6 +44,7 @@ export default function ExploreScreen() {
   const [selected, setSelected] = useState<TrailSummary | null>(null);
   const [path, setPath] = useState<TrailFeature | null>(null);
   const [scrubPoint, setScrubPoint] = useState<ProfilePoint | null>(null); // profilde parmağın olduğu yer
+  const [searchOpen, setSearchOpen] = useState(false); // isim aramasının sonuç listesi açık mı
 
   // Aramanın merkezi: kullanıcı başka bölge seçtiyse orası, yoksa konumu, izin yoksa Muğla.
   const center: Coords | null =
@@ -174,16 +175,19 @@ export default function ExploreScreen() {
         </View>
 
         {/* İsimle arama: sonuca dokununca rota seçilir ve harita ona gider (uzakta olsa bile). */}
-        <TrailSearch near={center} onPick={(t) => void select(t)} />
+        <TrailSearch near={center} onPick={(t) => void select(t)} onOpenChange={setSearchOpen} />
 
-        <View style={styles.chips}>
-          <Chip label="Tümü" active={difficulty === null} onPress={() => setDifficulty(null)} />
-          {DIFFICULTIES.map((d) => (
-            <Chip key={d} label={difficultyLabel[d]} active={difficulty === d} onPress={() => setDifficulty(d)} />
-          ))}
-        </View>
+        {/* Arama listesi açıkken bunlar listenin altına itilip yarım görünüyordu. */}
+        {!searchOpen && (
+          <View style={styles.chips}>
+            <Chip label="Tümü" active={difficulty === null} onPress={() => setDifficulty(null)} />
+            {DIFFICULTIES.map((d) => (
+              <Chip key={d} label={difficultyLabel[d]} active={difficulty === d} onPress={() => setDifficulty(d)} />
+            ))}
+          </View>
+        )}
 
-        {movedAway && (
+        {movedAway && !searchOpen && (
           <Pressable style={styles.searchHere} onPress={() => mapCenter && setChosenCenter(mapCenter)}>
             <Text style={styles.searchHereText}>🔍 Bu bölgede ara</Text>
           </Pressable>
@@ -350,7 +354,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 16,
+    bottom: MAP_ATTRIBUTION_HEIGHT + 4, // haritanın kaynak yazısı altta görünür kalsın
     backgroundColor: colors.card,
     borderRadius: 16,
     padding: 16,
