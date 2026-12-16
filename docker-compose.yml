@@ -1,0 +1,44 @@
+# Patika: veritabanı + API tek komutla.
+#
+#   cp .env.example .env      # şifreleri doldur
+#   docker compose up -d --build
+#   curl http://localhost:5083/health
+#
+# Haritayı OpenStreetMap rotalarıyla doldurmak için:
+#   docker compose run --rm api import-osm 36.9,28.0,37.4,28.7
+
+name: patika # yoksa ad klasörden türetilir ("yürüyüş" → "yry")
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: patikadb
+      POSTGRES_USER: patika
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasında POSTGRES_PASSWORD gerekli}
+    volumes:
+      - pgdata:/var/lib/postgresql/data # konteyner silinse de veriler kalsın
+    # Port dışarı açılmıyor: veritabanına sadece API ulaşır.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patika -d patikadb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy # veritabanı hazır olmadan API başlamasın
+    environment:
+      # GSS Encryption Mode=Disable: Kerberos kullanmıyoruz; yoksa Npgsql kütüphanesini arayıp uyarı basar.
+      ConnectionStrings__Patika: Host=db;Port=5432;Database=patikadb;Username=patika;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?.env dosyasında JWT_SIGNING_KEY gerekli (en az 32 karakter)}
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "5083:8080" # telefon uygulaması geliştirmedeki gibi :5083'e bağlanır
+    restart: unless-stopped
+
+volumes:
+  pgdata:

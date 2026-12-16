@@ -1,0 +1,6 @@
+# Docker'a gönderilmeyecekler: derleme çıktıları ve testler imajda gereksiz.
+**/bin/
+**/obj/
+tests/
+**/*.http
+**/appsettings.Development.json

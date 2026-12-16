@@ -1,5 +1,7 @@
 # Patika 🥾
 
+[![CI](https://github.com/Gulnur20/patika/actions/workflows/ci.yml/badge.svg)](https://github.com/Gulnur20/patika/actions/workflows/ci.yml)
+
 Yürüyüş rotalarını kaydeden, haritada gösteren ve **konuma göre yakındaki rotaları bulan** bir Android uygulaması.
 
 - **Kaydet:** “Başlat”a bas, yürü, “Bitir”e bas. Uygulama yolu GPS ile kaydeder; mesafeyi, yokuşu ve süreyi hesaplar.
@@ -15,6 +17,7 @@ Yürüyüş rotalarını kaydeden, haritada gösteren ve **konuma göre yakında
 | Veritabanı | PostgreSQL 16 + **PostGIS 3.4**, EF Core 10 + NetTopologySuite |
 | Kimlik doğrulama | JWT (HS256), PBKDF2 şifre özeti, istek sınırı (rate limiting); mobilde token `expo-secure-store` ile şifreli depoda |
 | Test | xUnit, WebApplicationFactory + Testcontainers (Docker'da geçici PostGIS) |
+| Altyapı | Docker (çok aşamalı imaj), Docker Compose, GitHub Actions (her push'ta test + lint + imaj) |
 | Harita | OpenTopoMap (OpenStreetMap verisi) |
 
 ## Öne çıkanlar
@@ -89,7 +92,21 @@ mobile/
 
 ## Çalıştırma
 
-**Gerekenler:** .NET 10 SDK, Node.js 20+, Docker Desktop, telefonda Expo Go
+### En kısa yol: Docker ile (veritabanı + API)
+
+Sadece Docker Desktop gerekir; .NET kurmaya gerek yok.
+
+```powershell
+copy .env.example .env                       # içindeki şifre ve JWT anahtarını değiştir
+docker compose up -d --build                 # http://localhost:5083/health
+docker compose run --rm api import-osm 36.9,28.0,37.4,28.7   # haritayı gerçek rotalarla doldur
+```
+
+API imajı çok aşamalı derleniyor (SDK ile derle → sadece çalışma zamanı içeren küçük imaj), root olmayan kullanıcıyla çalışıyor, veritabanı dışarıya port açmıyor ve şifreler sadece `.env`'den okunuyor (eksikse compose başlamıyor).
+
+### Geliştirme ortamı
+
+**Gerekenler:** .NET 10 SDK, Node.js 22+, Docker Desktop, telefonda Expo Go
 
 ```powershell
 # 1) Veritabanı

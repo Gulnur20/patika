@@ -72,10 +72,12 @@ builder.Services.AddRateLimiter(o =>
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
-{
     app.MapOpenApi();
 
-    // Geliştirmede: veritabanını son migration'a getir.
+// Geliştirmede ve Docker'da (Database__MigrateOnStartup=true): veritabanını son migration'a getir.
+// Gerçek yayında bunu ayrı ve kontrollü bir adımda yapmak daha güvenli, o yüzden varsayılan kapalı.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
     using var scope = app.Services.CreateScope();
     await DevDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<PatikaDbContext>());
 }
