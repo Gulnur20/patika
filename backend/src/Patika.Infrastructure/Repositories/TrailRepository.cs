@@ -148,7 +148,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
                 g.Sum(t => t.DistanceMeters),
                 g.Sum(t => t.ElevationGainMeters),
                 g.Sum(t => (long?)t.DurationSeconds) ?? 0))
-            .FirstOrDefaultAsync(ct) ?? PeriodStats.Empty;
+            .SingleOrDefaultAsync(ct) ?? PeriodStats.Empty; // tek grup var (ya da rota yoksa hiç yok)
 
         // Aylık grafik için son birkaç ayın sadece 4 sütunu.
         var recent = await mine
