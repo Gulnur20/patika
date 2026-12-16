@@ -41,6 +41,15 @@ export default function HistoryScreen() {
     );
   }
 
+  /** Basılı tutunca: düzenle ya da sil. */
+  function showActions(trail: TrailSummary) {
+    Alert.alert(trail.title, undefined, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Sil', style: 'destructive', onPress: () => confirmDelete(trail) },
+      { text: 'Düzenle', onPress: () => router.push({ pathname: '/edit-trail', params: { id: trail.id } }) },
+    ]);
+  }
+
   function confirmDelete(trail: TrailSummary) {
     Alert.alert('Rotayı sil?', `“${trail.title}” kalıcı olarak silinecek.`, [
       { text: 'Vazgeç', style: 'cancel' },
@@ -60,7 +69,7 @@ export default function HistoryScreen() {
       data={history.trails}
       keyExtractor={(t) => t.id}
       renderItem={({ item }) => (
-        <TrailRow trail={item} onPress={() => showTrailOnMap(item.id)} onLongPress={() => confirmDelete(item)} />
+        <TrailRow trail={item} onPress={() => showTrailOnMap(item.id)} onLongPress={() => showActions(item)} />
       )}
       refreshControl={
         <RefreshControl
@@ -85,7 +94,7 @@ export default function HistoryScreen() {
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
-              <Text style={styles.hint}>Haritada görmek için dokun, silmek için basılı tut</Text>
+              <Text style={styles.hint}>Haritada görmek için dokun, düzenlemek ya da silmek için basılı tut</Text>
             </View>
           )}
         </>

@@ -84,6 +84,14 @@ export type CreateTrailRequest = {
   points: { latitude: number; longitude: number; elevation: number | null; time: string }[];
 };
 
+/** PUT /api/trails/{id}: hepsi gönderilir (açıklama boşsa silinir). */
+export type UpdateTrailRequest = {
+  title: string;
+  description: string | null;
+  difficulty: Difficulty;
+  isPublic: boolean;
+};
+
 export type NearbyQuery = {
   latitude: number;
   longitude: number;
@@ -219,6 +227,10 @@ export const api = {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
   },
+
+  /** Ad, açıklama, zorluk ve gizlilik değişir; çizgi ve ölçümler aynı kalır. Sadece sahibi. */
+  updateTrail: (id: string, body: UpdateTrailRequest) =>
+    request<TrailDetails>(`/api/trails/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 
   deleteTrail: (id: string) => request<void>(`/api/trails/${id}`, { method: 'DELETE' }),
 

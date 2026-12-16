@@ -52,6 +52,18 @@ GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/path
 ### GPX dosyası (başka uygulamalarda açmak için)
 GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/gpx
 
+### Rotayı düzenle (sadece sahibi; çizgi değişmez)
+PUT {{api}}/api/trails/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Yeni ad",
+  "description": "Su yok, erken çık.",
+  "difficulty": "Moderate",
+  "isPublic": false
+}
+
 ### GPX içe aktar (önce yukarıdaki "login" isteğini çalıştır; varsayılan gizli)
 POST {{api}}/api/trails/import/gpx?fileName=ornek.gpx
 Authorization: Bearer {{login.response.body.accessToken}}

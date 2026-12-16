@@ -27,6 +27,9 @@ public interface ITrailRepository
     /// </summary>
     Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
+    /// <summary>Rotanın adını, açıklamasını, zorluğunu ve gizliliğini değiştirir; sadece sahibi o kullanıcıysa. Değiştiyse true.</summary>
+    Task<bool> UpdateOwnedDetailsAsync(Guid id, Guid userId, TrailDetailsUpdate update, CancellationToken ct = default);
+
     /// <summary>Rotayı siler ama sadece sahibi o kullanıcıysa. Silindiyse true.</summary>
     Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default);
 }

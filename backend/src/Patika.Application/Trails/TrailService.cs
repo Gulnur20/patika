@@ -23,6 +23,9 @@ public interface ITrailService
     /// <summary>Kendi rotasını siler. Rota yoksa ya da başkasınınsa false.</summary>
     Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>Kendi rotasının adını, açıklamasını, zorluğunu, gizliliğini değiştirir. Rota yoksa ya da başkasınınsa null.</summary>
+    Task<TrailDetailsResponse?> UpdateMineAsync(Guid id, UpdateTrailRequest request, CancellationToken ct = default);
+
     /// <summary>Başka bir uygulamanın GPX dosyasını giriş yapan kullanıcının rotası olarak kaydeder.</summary>
     Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default);
 }
@@ -97,6 +100,20 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
     public Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default) =>
         trails.DeleteOwnedAsync(id, currentUser.RequireUserId(), ct);
+
+    public async Task<TrailDetailsResponse?> UpdateMineAsync(Guid id, UpdateTrailRequest request, CancellationToken ct = default)
+    {
+        var update = new TrailDetailsUpdate(
+            request.Title.Trim(),
+            string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            request.Difficulty,
+            request.IsPublic);
+
+        if (!await trails.UpdateOwnedDetailsAsync(id, currentUser.RequireUserId(), update, ct))
+            return null;
+
+        return await trails.GetByIdAsync(id, ct) is { } trail ? ToResponse(trail) : null;
+    }
 
     public async Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default)
     {

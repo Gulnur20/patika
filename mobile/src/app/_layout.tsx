@@ -12,7 +12,7 @@ void auth.ensureLoaded();
 // Giriş ekranı doğrudan açılsa bile altında sekmeler olsun (geri tuşu boşa düşmesin).
 export const unstable_settings = { anchor: '(tabs)' };
 
-// Kök: sekmeler + üstte açılan giriş ekranı.
+// Kök: sekmeler + üstte açılan giriş ve rota düzenleme ekranları.
 export default function RootLayout() {
   return (
     <>
@@ -20,6 +20,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTitleStyle: { color: colors.text } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: 'Hesap', presentation: 'modal' }} />
+        <Stack.Screen name="edit-trail" options={{ title: 'Rotayı düzenle', presentation: 'modal' }} />
       </Stack>
     </>
   );

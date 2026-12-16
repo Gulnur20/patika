@@ -112,6 +112,25 @@ public static class TrailEndpoints
         .Produces<TrailDetailsResponse>()
         .Produces(StatusCodes.Status404NotFound);
 
+        // Rotanın adını, açıklamasını, zorluğunu ve gizliliğini değiştir. Çizgi (GPS noktaları) değişmez.
+        // Başkasının rotası için 404: silmedeki gibi, "var ama senin değil" demiyoruz.
+        group.MapPut("/{id:guid}", async (Guid id, UpdateTrailRequest request, ITrailService trails, CancellationToken ct) =>
+        {
+            var errors = CreateTrailValidator.ValidateUpdate(request);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            return await trails.UpdateMineAsync(id, request, ct) is { } updated
+                ? Results.Ok(updated)
+                : Results.NotFound();
+        })
+        .RequireAuthorization()
+        .WithName("UpdateTrail")
+        .Produces<TrailDetailsResponse>()
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // Sadece sahibi silebilir. Başkasının rotası için de 404: "var ama senin değil" bile demiyoruz.
         group.MapDelete("/{id:guid}", async (Guid id, ITrailService trails, CancellationToken ct) =>
             await trails.DeleteMineAsync(id, ct) ? Results.NoContent() : Results.NotFound())

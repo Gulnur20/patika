@@ -107,6 +107,16 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         // Sahiplik kontrolü sorgunun içinde: "DELETE ... WHERE id = @id AND user_id = @userId".
         await db.Trails.Where(t => t.Id == id && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;
 
+    public async Task<bool> UpdateOwnedDetailsAsync(Guid id, Guid userId, TrailDetailsUpdate update, CancellationToken ct = default) =>
+        // Tek sorgu: "UPDATE trails SET ... WHERE id = @id AND user_id = @userId". Rotayı önce okumaya gerek yok.
+        await db.Trails
+            .Where(t => t.Id == id && t.UserId == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.Title, update.Title)
+                .SetProperty(t => t.Description, update.Description)
+                .SetProperty(t => t.Difficulty, update.Difficulty)
+                .SetProperty(t => t.IsPublic, update.IsPublic), ct) > 0;
+
     public async Task<HashSet<long>> GetExistingOsmIdsAsync(IReadOnlyCollection<long> osmIds, CancellationToken ct = default) =>
         (await db.Trails
             .Where(t => t.OsmId != null && osmIds.Contains(t.OsmId.Value)) // → WHERE osm_id = ANY(@ids)

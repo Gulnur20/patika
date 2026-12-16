@@ -41,3 +41,13 @@ public sealed record TrailDetailsResponse(
     bool IsPublic,
     string? OwnerUserName,
     DateTime CreatedAt);
+
+/// <summary>PUT /api/trails/{id}: kullanıcının değiştirebildiği alanların hepsi (gönderilmeyen alan boşaltılır).</summary>
+public sealed record UpdateTrailRequest(
+    string Title,
+    string? Description,
+    Difficulty Difficulty,
+    bool IsPublic);
+
+/// <summary>Doğrulanmış ve temizlenmiş (Trim) değerler: veritabanına aynen yazılır.</summary>
+public sealed record TrailDetailsUpdate(string Title, string? Description, Difficulty Difficulty, bool IsPublic);
