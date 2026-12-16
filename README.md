@@ -13,7 +13,8 @@ Yürüyüş rotalarını kaydeden, haritada gösteren ve **konuma göre yakında
 | Mobil | React Native (Expo SDK 58), TypeScript, Expo Router, react-native-maps, expo-location |
 | API | ASP.NET Core (.NET 10, Minimal API), Clean Architecture |
 | Veritabanı | PostgreSQL 16 + **PostGIS 3.4**, EF Core 10 + NetTopologySuite |
-| Test | xUnit |
+| Kimlik doğrulama | JWT (HS256), PBKDF2 şifre özeti, istek sınırı (rate limiting); mobilde token `expo-secure-store` ile şifreli depoda |
+| Test | xUnit, WebApplicationFactory + Testcontainers (Docker'da geçici PostGIS) |
 | Harita | OpenTopoMap (OpenStreetMap verisi) |
 
 ## Öne çıkanlar
@@ -32,6 +33,8 @@ Yürüyüş rotalarını kaydeden, haritada gösteren ve **konuma göre yakında
 
 hesaplanıyor ve zorluk otomatik öneriliyor. Hepsi birim testleriyle kapsanıyor.
 
+**Güvenli giriş:** Şifreler asla düz metin saklanmıyor (ASP.NET Core Identity'nin PBKDF2 özetleyicisi, rastgele tuz). Giriş başarılı olunca 30 gün geçerli, imzalı bir JWT veriliyor; rota kaydetmek ve "benim rotalarım" giriş istiyor, haritada keşif herkese açık. Gizli rotalar sahibi dışında kimseye görünmüyor (yabancıya 404). Kayıt/girişte IP başına dakikada 10 deneme sınırı var. Kullanıcı adı ve e-posta büyük/küçük harf duyarsız benzersiz. Bunların hepsi gerçek bir PostGIS'e karşı çalışan entegrasyon testleriyle doğrulanıyor.
+
 **Arka planda kayıt:** Uygulama, ekran kapalıyken de kayda devam edebilmek için Android ön plan servisi (bildirimli) kullanıyor. Kayıt her noktada telefona da yazıldığı için uygulama kapansa bile yürüyüş kaybolmuyor.
 
 ## Proje yapısı
@@ -44,9 +47,11 @@ backend/
     Patika.Infrastructure/  EF Core + PostGIS, repository'ler, migration'lar
     Patika.Api/             HTTP uç noktaları
   tests/
-    Patika.Application.Tests/
+    Patika.Application.Tests/   Birim testleri
+    Patika.Api.Tests/           Entegrasyon testleri (HTTP + gerçek veritabanı)
 mobile/
-  src/app/                  Ekranlar (Keşfet, Kaydet, Geçmiş)
+  src/app/                  Ekranlar: (tabs)/ Keşfet, Kaydet, Geçmiş · login (giriş/kayıt)
+  src/features/auth/        Oturum: token saklama, giriş/çıkış
   src/features/recording/   GPS kaydı, arka plan görevi, canlı hesaplar
   src/components/           Harita vb.
 ```
@@ -56,14 +61,17 @@ mobile/
 | Metot | Adres | Açıklama |
 |---|---|---|
 | `GET` | `/health` | API ve veritabanı durumu |
-| `POST` | `/api/trails` | GPS noktalarından yeni rota oluştur |
+| `POST` | `/api/auth/register` | Kayıt ol, token al |
+| `POST` | `/api/auth/login` | Kullanıcı adı ya da e-postayla giriş |
+| `GET` | `/api/auth/me` 🔒 | Giriş yapan kullanıcı |
+| `POST` | `/api/trails` 🔒 | GPS noktalarından yeni rota oluştur |
 | `GET` | `/api/trails` | Herkese açık rotalar (sayfalı) |
-| `GET` | `/api/trails/mine` | Kullanıcının rotaları |
+| `GET` | `/api/trails/mine` 🔒 | Kullanıcının rotaları (gizliler dahil) |
 | `GET` | `/api/trails/{id}` | Rota detayı |
 | `GET` | `/api/trails/{id}/path` | Rotanın yolu (GeoJSON) |
 | `GET` | `/api/trails/nearby?lat=&lon=&radiusKm=&minLengthKm=&maxLengthKm=&difficulty=` | Yakındaki rotalar |
 
-Örnek istekler: [`backend/src/Patika.Api/Patika.Api.http`](backend/src/Patika.Api/Patika.Api.http)
+🔒 = `Authorization: Bearer <token>` başlığı gerekir. Örnek istekler: [`backend/src/Patika.Api/Patika.Api.http`](backend/src/Patika.Api/Patika.Api.http)
 
 ## Çalıştırma
 
@@ -77,7 +85,7 @@ docker run --name patika-db -e POSTGRES_USER=patika -e POSTGRES_PASSWORD=patika1
 cd backend
 dotnet run --project src/Patika.Api        # http://localhost:5083/health
 
-# 3) Testler
+# 3) Testler (entegrasyon testleri için Docker açık olmalı)
 dotnet test
 
 # 4) Mobil uygulama
@@ -86,6 +94,8 @@ npm install
 npx expo start                              # QR kodu Expo Go ile okut
 ```
 
+> Gerçek sunucuda JWT imza anahtarı `Jwt__SigningKey` ortam değişkeniyle verilmeli (en az 32 karakter); verilmezse API açılmaz. Geliştirme anahtarı sadece `appsettings.Development.json`'da.
+>
 > Expo Go'da kayıt sadece uygulama açıkken çalışır. Ekran kapalıyken kayıt için uygulamanın kendi kurulumu (development build) gerekir.
 
 ---

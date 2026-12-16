@@ -8,4 +8,5 @@ export const colors = {
   muted: '#6B776B',
   border: '#E2E6DF',
   warning: '#B26A00',
+  danger: '#C62828',
 };

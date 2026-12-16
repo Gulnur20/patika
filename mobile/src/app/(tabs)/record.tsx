@@ -15,6 +15,7 @@ import type MapView from 'react-native-maps';
 import { Polyline } from 'react-native-maps';
 
 import { OsmMap } from '@/components/OsmMap';
+import { useAuth } from '@/features/auth/store';
 import { summarize } from '@/features/recording/metrics';
 import { recording, useRecording } from '@/features/recording/store';
 import {
@@ -35,6 +36,8 @@ const CLOSE_ZOOM = { latitudeDelta: 0.01, longitudeDelta: 0.01 }; // ~1 km'lik a
 
 export default function RecordScreen() {
   const rec = useRecording();
+  const session = useAuth();
+  const signedIn = session.status === 'signedIn';
   const here = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
   const [mode, setMode] = useState<TrackingMode | null>(null);
@@ -115,6 +118,13 @@ export default function RecordScreen() {
       return;
     }
 
+    // Rota bir hesaba bağlanarak kaydedilir. Yürüyüş telefonda saklı durduğu için
+    // giriş ekranına gidip dönünce hiçbir şey kaybolmaz.
+    if (!signedIn) {
+      router.push('/login');
+      return;
+    }
+
     setBusy(true);
     try {
       const saved = await api.createTrail({
@@ -187,7 +197,7 @@ export default function RecordScreen() {
         )}
 
         {rec.status === 'recording' && (
-          <BigButton label="Bitir" color="#C62828" onPress={onFinish} busy={busy} />
+          <BigButton label="Bitir" color={colors.danger} onPress={onFinish} busy={busy} />
         )}
 
         {rec.status === 'finished' && (
@@ -208,8 +218,15 @@ export default function RecordScreen() {
             </View>
             <View style={styles.row}>
               <BigButton label="Sil" color={colors.muted} onPress={onDiscard} disabled={busy} style={{ flex: 1 }} />
-              <BigButton label="Kaydet" color={colors.primary} onPress={onSave} busy={busy} style={{ flex: 2 }} />
+              <BigButton
+                label={signedIn ? 'Kaydet' : 'Giriş yap ve kaydet'}
+                color={colors.primary}
+                onPress={onSave}
+                busy={busy}
+                style={{ flex: 2 }}
+              />
             </View>
+            {!signedIn && <Text style={styles.meta}>Rotan bu telefonda saklı, giriş yapınca kaydedebilirsin.</Text>}
           </>
         )}
       </View>

@@ -3,8 +3,33 @@
 ### API ve veritabanı ayakta mı?
 GET {{api}}/health
 
-### Yeni rota kaydet (telefonun göndereceği istek)
+### Kayıt ol (aynı adla ikinci kez çalıştırırsan 409 döner)
+POST {{api}}/api/auth/register
+Content-Type: application/json
+
+{
+  "userName": "gezgin",
+  "email": "gezgin@ornek.com",
+  "password": "cok-gizli-sifre"
+}
+
+### Giriş yap: cevaptaki token aşağıdaki isteklerde kullanılır
+# @name login
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "gezgin",
+  "password": "cok-gizli-sifre"
+}
+
+### Ben kimim? (token gerekli)
+GET {{api}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Yeni rota kaydet (telefonun göndereceği istek; token gerekli)
 POST {{api}}/api/trails
+Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 {
@@ -27,8 +52,9 @@ GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/path
 ### Herkese açık rotalar (sayfalı, en yeni önce)
 GET {{api}}/api/trails?page=1&pageSize=20
 
-### Benim rotalarım (gizliler dahil)
+### Benim rotalarım (gizliler dahil; token gerekli)
 GET {{api}}/api/trails/mine
+Authorization: Bearer {{login.response.body.accessToken}}
 
 ### ⭐ Yakınımdaki rotalar: 10 km içinde, 3-7 km uzunlukta, kolay
 GET {{api}}/api/trails/nearby?lat=37.2153&lon=28.3636&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy

@@ -75,14 +75,29 @@ export type NearbyQuery = {
   pageSize?: number;
 };
 
+export type User = { id: string; userName: string; email: string; createdAt: string };
+
+export type AuthResponse = { accessToken: string; expiresAt: string; user: User };
+
 // ─── Hata ───────────────────────────────────────────────────────────────────────
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number | null, // null = sunucuya hiç ulaşılamadı
+    /** Alan bazlı hatalar, ör. { password: ["Şifre en az 8 karakter olmalı."] } */
+    readonly fields: Record<string, string[]> = {},
   ) {
     super(message);
   }
+}
+
+// ─── Oturum ─────────────────────────────────────────────────────────────────────
+// Token'ı auth store'u tutar; burası sadece sorar. (İki dosya birbirini import etmesin diye.)
+type AuthHandlers = { getToken: () => string | null; onUnauthorized: (rejectedToken: string) => void };
+let authHandlers: AuthHandlers = { getToken: () => null, onUnauthorized: () => {} };
+
+export function setAuthHandlers(handlers: AuthHandlers) {
+  authHandlers = handlers;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -91,11 +106,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
+  // Giriş yapılmışsa her isteğe "kimlik kartını" ekle: Authorization: Bearer <token>
+  const token = authHandlers.getToken();
+
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...init?.headers },
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
       signal: controller.signal,
     });
   } catch {
@@ -106,21 +129,38 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (res.ok) return (await res.json()) as T;
 
+  // Token gönderdik ama sunucu kabul etmedi: süresi dolmuş ya da geçersiz → çıkış yap.
+  if (res.status === 401 && token) {
+    authHandlers.onUnauthorized(token);
+    throw new ApiError('Oturumun sona erdi, lütfen tekrar giriş yap.', 401);
+  }
+
   // ASP.NET doğrulama hataları: { errors: { title: ["Rota adı boş olamaz."] } }
   let message = `Sunucu hatası (${res.status})`;
+  let fields: Record<string, string[]> = {};
   try {
     const body = await res.json();
-    const details = body?.errors ? Object.values(body.errors as Record<string, string[]>).flat() : [];
+    fields = (body?.errors as Record<string, string[]> | undefined) ?? {};
+    const details = Object.values(fields).flat();
     if (details.length) message = details.join('\n');
     else if (body?.title) message = body.title;
   } catch {
     // gövde JSON değil, genel mesajla devam
   }
-  throw new ApiError(message, res.status);
+  if (res.status === 429) message = 'Çok fazla deneme yaptın, bir dakika sonra tekrar dene.';
+  throw new ApiError(message, res.status, fields);
 }
 
 // ─── Uç noktalar ────────────────────────────────────────────────────────────────
 export const api = {
+  register: (body: { userName: string; email: string; password: string }) =>
+    request<AuthResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+
+  login: (body: { login: string; password: string }) =>
+    request<AuthResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+
+  me: () => request<User>('/api/auth/me'),
+
   createTrail: (body: CreateTrailRequest) =>
     request<TrailDetails>('/api/trails', { method: 'POST', body: JSON.stringify(body) }),
 

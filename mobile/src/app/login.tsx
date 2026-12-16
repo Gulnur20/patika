@@ -1,0 +1,191 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
+
+import { auth } from '@/features/auth/store';
+import { ApiError } from '@/lib/api';
+import { colors } from '@/lib/theme';
+
+type Mode = 'login' | 'register';
+
+/** Giriş yap / Kayıt ol. Rota kaydederken ya da Geçmiş sekmesinden açılır. */
+export default function LoginScreen() {
+  const [mode, setMode] = useState<Mode>('login');
+  const [userName, setUserName] = useState('');
+  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const isRegister = mode === 'register';
+
+  function switchMode() {
+    setMode(isRegister ? 'login' : 'register');
+    setError(null);
+    setFieldErrors({});
+  }
+
+  async function onSubmit() {
+    setBusy(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      if (isRegister) await auth.register(userName.trim(), email.trim(), password);
+      else await auth.login(login.trim(), password);
+
+      // Geldiğimiz ekrana dön (ör. "Kaydet"); doğrudan açıldıysa haritaya.
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } catch (e) {
+      if (e instanceof ApiError && Object.keys(e.fields).length > 0) setFieldErrors(e.fields);
+      else setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const canSubmit = password.length > 0 && (isRegister ? userName.trim() && email.trim() : login.trim());
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.emoji}>🥾</Text>
+        <Text style={styles.title}>{isRegister ? 'Patika’ya katıl' : 'Tekrar hoş geldin'}</Text>
+        <Text style={styles.subtitle}>
+          {isRegister
+            ? 'Yürüyüşlerini kaydetmek ve paylaşmak için bir hesap aç.'
+            : 'Yürüyüşlerini kaydetmek için giriş yap.'}
+        </Text>
+
+        {isRegister ? (
+          <>
+            <Field
+              label="Kullanıcı adı"
+              value={userName}
+              onChangeText={setUserName}
+              errors={fieldErrors.userName}
+              autoComplete="username-new"
+              placeholder="ör. gulnur_20"
+            />
+            <Field
+              label="E-posta"
+              value={email}
+              onChangeText={setEmail}
+              errors={fieldErrors.email}
+              autoComplete="email"
+              keyboardType="email-address"
+              placeholder="ornek@mail.com"
+            />
+          </>
+        ) : (
+          <Field
+            label="Kullanıcı adı ya da e-posta"
+            value={login}
+            onChangeText={setLogin}
+            errors={fieldErrors.login}
+            autoComplete="username"
+          />
+        )}
+
+        <Field
+          label="Şifre"
+          value={password}
+          onChangeText={setPassword}
+          errors={fieldErrors.password}
+          secureTextEntry
+          autoComplete={isRegister ? 'new-password' : 'current-password'}
+          placeholder={isRegister ? 'En az 8 karakter' : undefined}
+          returnKeyType="done"
+          onSubmitEditing={() => canSubmit && !busy && onSubmit()}
+        />
+
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <Pressable
+          onPress={onSubmit}
+          disabled={!canSubmit || busy}
+          style={({ pressed }) => [styles.button, { opacity: !canSubmit || busy ? 0.5 : pressed ? 0.85 : 1 }]}
+        >
+          {busy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>{isRegister ? 'Kayıt ol' : 'Giriş yap'}</Text>
+          )}
+        </Pressable>
+
+        <Pressable onPress={switchMode} disabled={busy} style={styles.switch}>
+          <Text style={styles.switchText}>
+            {isRegister ? 'Zaten hesabın var mı? ' : 'Hesabın yok mu? '}
+            <Text style={styles.link}>{isRegister ? 'Giriş yap' : 'Kayıt ol'}</Text>
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Field({ label, errors, ...input }: TextInputProps & { label: string; errors?: string[] }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        style={[styles.input, errors && styles.inputError]}
+        placeholderTextColor={colors.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        {...input}
+      />
+      {errors?.map((e) => (
+        <Text key={e} style={styles.error}>
+          {e}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 24, gap: 14 },
+  emoji: { fontSize: 48, textAlign: 'center', marginTop: 8 },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  subtitle: { fontSize: 15, color: colors.muted, textAlign: 'center', marginBottom: 8 },
+  field: { gap: 6 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: colors.text,
+  },
+  inputError: { borderColor: colors.danger },
+  error: { fontSize: 13, color: colors.danger },
+  button: {
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+  buttonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  switch: { alignItems: 'center', padding: 8 },
+  switchText: { fontSize: 15, color: colors.muted },
+  link: { color: colors.primary, fontWeight: '700' },
+});

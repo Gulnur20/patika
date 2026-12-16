@@ -1,31 +1,26 @@
-import { Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Text } from 'react-native';
 
 import { colors } from '@/lib/theme';
 // Arka plan konum görevinin uygulama açılır açılmaz tanımlanması gerekiyor.
 import '@/features/recording/tracker';
+import { auth } from '@/features/auth/store';
 
-// Alt menü (tab bar): Keşfet · Kaydet · Geçmiş
-const icon = (emoji: string) =>
-  function TabIcon({ focused }: { focused: boolean }) {
-    return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>;
-  };
+// Kayıtlı oturumu (token) telefonun güvenli deposundan erkenden okumaya başla.
+void auth.ensureLoaded();
 
+// Giriş ekranı doğrudan açılsa bile altında sekmeler olsun (geri tuşu boşa düşmesin).
+export const unstable_settings = { anchor: '(tabs)' };
+
+// Kök: sekmeler + üstte açılan giriş ekranı.
 export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Tabs
-        screenOptions={{
-          tabBarActiveTintColor: colors.primary,
-          headerTitleStyle: { color: colors.text },
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: 'Keşfet', headerShown: false, tabBarIcon: icon('🗺️') }} />
-        <Tabs.Screen name="record" options={{ title: 'Kaydet', tabBarIcon: icon('🥾') }} />
-        <Tabs.Screen name="history" options={{ title: 'Geçmiş', tabBarIcon: icon('📊') }} />
-      </Tabs>
+      <Stack screenOptions={{ headerTitleStyle: { color: colors.text } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: 'Hesap', presentation: 'modal' }} />
+      </Stack>
     </>
   );
 }
