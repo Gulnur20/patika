@@ -1,0 +1,74 @@
+# Her push'ta ve pull request'te: backend testleri, mobil kod denetimi ve Docker imajı.
+# Üçü birbirinden bağımsız, aynı anda çalışır.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Aynı dala art arda push edilirse eskisini iptal et, boşa dakika harcanmasın.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (build + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Paketleri indir
+        run: dotnet restore
+
+      - name: Derle
+        run: dotnet build --no-restore -c Release
+
+      # Entegrasyon testleri Testcontainers ile Docker'da geçici bir PostGIS açar;
+      # GitHub'ın Ubuntu makinelerinde Docker hazır geliyor.
+      - name: Testler (birim + Overpass + entegrasyon)
+        run: dotnet test --no-build -c Release --logger "console;verbosity=normal"
+
+  mobile:
+    name: Mobil (tip kontrolü + lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Paketleri kur
+        run: npm ci
+
+      - name: TypeScript tip kontrolü
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+  docker:
+    name: Docker imajı
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: API imajını derle
+        run: docker build -t patika-api ./backend
