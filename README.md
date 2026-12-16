@@ -4,6 +4,12 @@
 
 Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma göre yakındaki rotaları bulan** bir Android uygulaması.
 
+<p align="center">
+  <img src="docs/ekranlar/rota.jpg" width="250" alt="Rota kartı ve yükseklik profili">
+  <img src="docs/ekranlar/arama.jpg" width="250" alt="İsimle rota arama">
+  <img src="docs/ekranlar/harita.jpg" width="250" alt="Yakındaki rotalar">
+</p>
+
 ## Teknolojiler
 
 | | |
