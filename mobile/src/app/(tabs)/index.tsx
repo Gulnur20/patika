@@ -5,8 +5,10 @@ import type MapView from 'react-native-maps';
 import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ElevationChart } from '@/components/ElevationChart';
 import { OsmMap } from '@/components/OsmMap';
 import { distanceMeters } from '@/features/recording/metrics';
+import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
@@ -39,6 +41,7 @@ export default function ExploreScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<TrailSummary | null>(null);
   const [path, setPath] = useState<TrailFeature | null>(null);
+  const [scrubPoint, setScrubPoint] = useState<ProfilePoint | null>(null); // profilde parmağın olduğu yer
 
   // Aramanın merkezi: kullanıcı başka bölge seçtiyse orası, yoksa konumu, izin yoksa Muğla.
   const center: Coords | null =
@@ -98,6 +101,7 @@ export default function ExploreScreen() {
   async function select(trail: TrailSummary) {
     setSelected(trail);
     setPath(null);
+    setScrubPoint(null);
     try {
       const feature = await api.getTrailPath(trail.id);
       setPath(feature);
@@ -107,7 +111,8 @@ export default function ExploreScreen() {
           { latitude: south, longitude: west },
           { latitude: north, longitude: east },
         ],
-        { edgePadding: { top: 220, right: 50, bottom: 260, left: 50 }, animated: true },
+        // Alttaki kart, yükseklik profili varsa daha uzun: rota kartın arkasında kalmasın.
+        { edgePadding: { top: 220, right: 50, bottom: trail.hasElevation ? 380 : 260, left: 50 }, animated: true },
       );
     } catch {
       // Çizgi gelmese de kart bilgileri gösterilmeye devam eder.
@@ -117,6 +122,7 @@ export default function ExploreScreen() {
   function clearSelection() {
     setSelected(null);
     setPath(null);
+    setScrubPoint(null);
   }
 
   // GeoJSON [boylam, enlem] → haritanın beklediği { latitude, longitude }
@@ -124,6 +130,9 @@ export default function ExploreScreen() {
     () => path?.geometry.coordinates.map(([lon, lat]) => ({ latitude: lat, longitude: lon })) ?? [],
     [path],
   );
+
+  // İrtifası olan rotada yükseklik profili (OSM rotaları ve telefonla kaydedilenler).
+  const profile = useMemo(() => (path ? buildElevationProfile(path.geometry.coordinates) : null), [path]);
 
   // Harita aramanın merkezinden epey kaydırıldıysa "Bu bölgede ara" düğmesini göster.
   const movedAway = center && mapCenter && distanceMeters(center, mapCenter) > (RADIUS_KM * 1000) / 3;
@@ -149,6 +158,11 @@ export default function ExploreScreen() {
             />
           ))}
         {line.length > 1 && <Polyline coordinates={line} strokeColor={colors.primaryDark} strokeWidth={5} />}
+        {scrubPoint && (
+          <Marker coordinate={scrubPoint} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
+            <View style={styles.scrubDot} />
+          </Marker>
+        )}
       </OsmMap>
 
       <View style={[styles.top, { top: insets.top + 12 }]}>
@@ -171,7 +185,15 @@ export default function ExploreScreen() {
         )}
       </View>
 
-      {selected && <TrailCard trail={selected} onClose={clearSelection} />}
+      {selected && (
+        <TrailCard
+          key={selected.id} // başka rotaya geçince profildeki seçim sıfırlansın
+          trail={selected}
+          profile={profile}
+          onScrub={setScrubPoint}
+          onClose={clearSelection}
+        />
+      )}
     </View>
   );
 }
@@ -210,7 +232,17 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-function TrailCard({ trail, onClose }: { trail: TrailSummary; onClose: () => void }) {
+function TrailCard({
+  trail,
+  profile,
+  onScrub,
+  onClose,
+}: {
+  trail: TrailSummary;
+  profile: ElevationProfile | null;
+  onScrub: (point: ProfilePoint | null) => void;
+  onClose: () => void;
+}) {
   return (
     <View style={styles.trailCard}>
       <View style={styles.row}>
@@ -238,6 +270,11 @@ function TrailCard({ trail, onClose }: { trail: TrailSummary; onClose: () => voi
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
+      {profile && (
+        <View style={styles.profile}>
+          <ElevationChart profile={profile} onScrub={onScrub} />
+        </View>
+      )}
     </View>
   );
 }
@@ -291,4 +328,14 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  profile: { marginTop: 10 },
+  // Haritada profildeki noktayı gösteren işaret (beyaz halkalı, ≥ 8 px).
+  scrubDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.primaryDark,
+    borderWidth: 3,
+    borderColor: '#fff',
+  },
 });
