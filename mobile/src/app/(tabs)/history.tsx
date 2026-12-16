@@ -8,7 +8,7 @@ import { auth, useAuth } from '@/features/auth/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import type { TrailStats, TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatMinutes } from '@/lib/format';
+import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
 import { colors } from '@/lib/theme';
 
@@ -212,7 +212,8 @@ function TrailRow({ trail, onPress, onLongPress }: { trail: TrailSummary; onPres
           </Text>
         </Text>
         <Text style={styles.rowStats}>
-          {formatDistance(trail.distanceMeters)} · {Math.round(trail.elevationGainMeters)} m yokuş · {duration}
+          {formatDistance(trail.distanceMeters)}
+          {trail.hasElevation ? ` · ${formatElevation(trail)} yokuş` : ''} · {duration}
         </Text>
       </View>
       <Text style={styles.chevron}>›</Text>

@@ -9,6 +9,7 @@ public sealed record TrailSummaryResponse(
     Difficulty Difficulty,
     double DistanceMeters,
     double ElevationGainMeters,
+    bool HasElevation, // false ise yokuş bilinmiyor (ör. OpenStreetMap rotası), 0 diye gösterme
     int EstimatedMinutes,
     int? DurationSeconds, // gerçek süre; saat bilgisi olmayan rotalarda boş
     double StartLatitude,

@@ -23,6 +23,10 @@ public class TrailConfiguration : IEntityTypeConfiguration<Trail>
         builder.HasIndex(t => t.StartPoint).HasMethod("gist");
 
         builder.HasIndex(t => t.UserId);
+
+        // Bir OSM rotasının her etabı en fazla bir kez. (PostgreSQL'de NULL'lar benzersizliği bozmaz,
+        // yani kullanıcı kayıtları etkilenmez.) "Bu rota var mı?" sorgusu da bu indeksi kullanır.
+        builder.HasIndex(t => new { t.OsmId, t.OsmStage }).IsUnique();
         builder.HasOne(t => t.User)
                .WithMany(u => u.Trails)
                .HasForeignKey(t => t.UserId)

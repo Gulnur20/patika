@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Patika.Api.Tests/Patika.Api.Tests.csproj" />
     <Project Path="tests/Patika.Application.Tests/Patika.Application.Tests.csproj" />
+    <Project Path="tests/Patika.Infrastructure.Tests/Patika.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

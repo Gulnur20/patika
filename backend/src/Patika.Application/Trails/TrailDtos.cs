@@ -32,6 +32,7 @@ public sealed record TrailDetailsResponse(
     Difficulty Difficulty,
     double DistanceMeters,
     double ElevationGainMeters,
+    bool HasElevation, // false ise yokuş bilinmiyor (ör. OpenStreetMap rotası), 0 diye gösterme
     int? DurationSeconds,
     int EstimatedMinutes,
     double StartLatitude,

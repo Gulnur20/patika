@@ -70,6 +70,14 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_public");
 
+                    b.Property<long?>("OsmId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("osm_id");
+
+                    b.Property<int?>("OsmStage")
+                        .HasColumnType("integer")
+                        .HasColumnName("osm_stage");
+
                     b.Property<LineString>("Path")
                         .IsRequired()
                         .HasColumnType("geography (LineStringZ, 4326)")
@@ -100,6 +108,10 @@ namespace Patika.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_trails_user_id");
+
+                    b.HasIndex("OsmId", "OsmStage")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trails_osm_id_osm_stage");
 
                     b.ToTable("trails", (string)null);
                 });

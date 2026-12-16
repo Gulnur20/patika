@@ -27,7 +27,7 @@ import {
 } from '@/features/recording/tracker';
 import { api } from '@/lib/api';
 import { difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatDuration } from '@/lib/format';
+import { formatDistance, formatDuration, formatElevation } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
 import { colors } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
@@ -140,7 +140,7 @@ export default function RecordScreen() {
 
       Alert.alert(
         'Rota kaydedildi 🎉',
-        `${formatDistance(saved.distanceMeters)} · ${Math.round(saved.elevationGainMeters)} m yokuş · ${difficultyLabel[saved.difficulty]}`,
+        `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} yokuş · ${difficultyLabel[saved.difficulty]}`,
         [
           { text: 'Tamam', style: 'cancel' },
           { text: 'Haritada göster', onPress: () => showTrailOnMap(saved.id) },

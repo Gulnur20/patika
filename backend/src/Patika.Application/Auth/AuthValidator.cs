@@ -6,6 +6,10 @@ public static partial class AuthValidator
 {
     public const int MinPasswordLength = 8;
 
+    /// <summary>Sistemin kendi kullandığı adlar: OSM'den aktarılan rotaların sahibi gibi.</summary>
+    private static readonly HashSet<string> ReservedUserNames =
+        new([Osm.OsmTrailImporter.OwnerUserName], StringComparer.OrdinalIgnoreCase);
+
     // Harf, rakam, nokta ve alt çizgi; 3-30 karakter. (Türkçe harfler de olur: "gülnur")
     [GeneratedRegex(@"^[\p{L}\p{Nd}._]{3,30}$")]
     private static partial Regex UserNamePattern();
@@ -20,6 +24,8 @@ public static partial class AuthValidator
 
         if (string.IsNullOrWhiteSpace(r.UserName) || !UserNamePattern().IsMatch(r.UserName.Trim()))
             errors["userName"] = ["Kullanıcı adı 3-30 karakter olmalı; sadece harf, rakam, nokta ve alt çizgi içerebilir."];
+        else if (ReservedUserNames.Contains(r.UserName.Trim()))
+            errors["userName"] = ["Bu kullanıcı adı kullanılamaz."];
 
         if (string.IsNullOrWhiteSpace(r.Email) || r.Email.Trim().Length > 256 || !EmailPattern().IsMatch(r.Email.Trim()))
             errors["email"] = ["Geçerli bir e-posta adresi gir."];

@@ -9,7 +9,7 @@ import { OsmMap } from '@/components/OsmMap';
 import { distanceMeters } from '@/features/recording/metrics';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatMinutes } from '@/lib/format';
+import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { colors } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
@@ -231,8 +231,12 @@ function TrailCard({ trail, onClose }: { trail: TrailSummary; onClose: () => voi
       </Text>
       <View style={styles.stats}>
         <Stat label="Uzunluk" value={formatDistance(trail.distanceMeters)} />
-        <Stat label="Yokuş" value={`${Math.round(trail.elevationGainMeters)} m`} />
-        <Stat label="Tahmini süre" value={formatMinutes(trail.estimatedMinutes)} />
+        <Stat label="Yokuş" value={formatElevation(trail)} />
+        {/* İrtifa bilinmiyorsa tahmin sadece mesafeden: yokuşlar hesaba katılmadı. */}
+        <Stat
+          label={trail.hasElevation ? 'Tahmini süre' : 'Süre (yokuş hariç)'}
+          value={formatMinutes(trail.estimatedMinutes)}
+        />
       </View>
     </View>
   );

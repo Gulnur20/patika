@@ -6,6 +6,14 @@ export function formatDistance(meters: number) {
   return `${(meters / 1000).toFixed(2).replace('.', ',')} km`;
 }
 
+/**
+ * 340 → "340 m". İrtifası bilinmeyen rotalarda (ör. OpenStreetMap'ten gelenler) "0 m" yazmak
+ * "dümdüz" gibi anlaşılır, oysa bilmiyoruz: o yüzden "—".
+ */
+export function formatElevation(trail: { elevationGainMeters: number; hasElevation: boolean }) {
+  return trail.hasElevation ? `${Math.round(trail.elevationGainMeters)} m` : '—';
+}
+
 /** 75 → "1 sa 15 dk", 40 → "40 dk" */
 export function formatMinutes(minutes: number) {
   const h = Math.floor(minutes / 60);

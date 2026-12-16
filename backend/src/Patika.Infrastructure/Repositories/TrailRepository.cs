@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
+using Patika.Application.Osm;
 using Patika.Application.Trails;
 using Patika.Domain.Entities;
 using Patika.Infrastructure.Persistence;
 
 namespace Patika.Infrastructure.Repositories;
 
-public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
+public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsmTrailStore
 {
     public async Task AddAsync(Trail trail, CancellationToken ct = default)
     {
@@ -51,7 +52,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
             .AsNoTracking()
             .Select(t => new
             {
-                t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters,
+                t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
                 t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
                 OwnerUserName = t.User!.UserName,
                 DistanceFromYou = t.StartPoint.Distance(here) // → ST_Distance, metre
@@ -64,7 +65,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
 
         var items = rows
             .Select(r => new TrailSummaryResponse(
-                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes, r.DurationSeconds,
+                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.HasElevation, r.EstimatedMinutes, r.DurationSeconds,
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt,
@@ -105,6 +106,19 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
         // Sahiplik kontrolü sorgunun içinde: "DELETE ... WHERE id = @id AND user_id = @userId".
         await db.Trails.Where(t => t.Id == id && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;
 
+    public async Task<HashSet<long>> GetExistingOsmIdsAsync(IReadOnlyCollection<long> osmIds, CancellationToken ct = default) =>
+        (await db.Trails
+            .Where(t => t.OsmId != null && osmIds.Contains(t.OsmId.Value)) // → WHERE osm_id = ANY(@ids)
+            .Select(t => t.OsmId!.Value)
+            .ToListAsync(ct))
+        .ToHashSet();
+
+    public async Task AddRangeAsync(IReadOnlyCollection<Trail> trails, CancellationToken ct = default)
+    {
+        db.Trails.AddRange(trails);
+        await db.SaveChangesAsync(ct); // EF hepsini tek işlemde (transaction) yazar: ya hepsi ya hiçbiri
+    }
+
     private static async Task<PagedResult<TrailSummaryResponse>> ToPageAsync(
         IQueryable<Trail> source, TrailListQuery query, CancellationToken ct)
     {
@@ -129,7 +143,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
             .AsNoTracking()
             .Select(t => new
             {
-                t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters,
+                t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
                 t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
                 OwnerUserName = t.User!.UserName
             })
@@ -137,7 +151,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
 
         return rows
             .Select(r => new TrailSummaryResponse(
-                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes, r.DurationSeconds,
+                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.HasElevation, r.EstimatedMinutes, r.DurationSeconds,
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt))

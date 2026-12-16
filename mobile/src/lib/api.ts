@@ -26,6 +26,7 @@ export type TrailSummary = {
   difficulty: Difficulty;
   distanceMeters: number;
   elevationGainMeters: number;
+  hasElevation: boolean; // false: irtifa bilinmiyor (ör. OpenStreetMap rotası), yokuşu 0 diye gösterme
   estimatedMinutes: number;
   durationSeconds: number | null; // gerçek süre; saat bilgisi yoksa null
   startLatitude: number;

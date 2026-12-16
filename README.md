@@ -35,6 +35,14 @@ hesaplanıyor ve zorluk otomatik öneriliyor. Hepsi birim testleriyle kapsanıyo
 
 **Güvenli giriş:** Şifreler asla düz metin saklanmıyor (ASP.NET Core Identity'nin PBKDF2 özetleyicisi, rastgele tuz). Giriş başarılı olunca 30 gün geçerli, imzalı bir JWT veriliyor; rota kaydetmek ve "benim rotalarım" giriş istiyor, haritada keşif herkese açık. Gizli rotalar sahibi dışında kimseye görünmüyor (yabancıya 404). Kayıt/girişte IP başına dakikada 10 deneme sınırı var. Kullanıcı adı ve e-posta büyük/küçük harf duyarsız benzersiz. Bunların hepsi gerçek bir PostGIS'e karşı çalışan entegrasyon testleriyle doğrulanıyor.
 
+**Gerçek rotalarla başlangıç (OpenStreetMap):** Uygulamayı ilk açan kişi boş bir harita görmesin diye OSM'deki yürüyüş rotaları Overpass API ile içe aktarılıyor. Gerçek OSM verisi dağınık olduğu için:
+- rota parçaları karışık sırada/yönde olsa da uç uca zincirleniyor, 500 m'ye kadar boşluklar köprüleniyor,
+- Türkiye'deki rotaların çoğu çok günlük parkur olduğundan, 20 km'den uzunlar ~10 km'lik **günlük etaplara** bölünüyor; her etap kendi başlangıç noktasıyla "yakınımdaki rotalar"da çıkıyor,
+- zorluk OSM'nin `sac_scale` etiketinden, yoksa mesafeden belirleniyor; OSM'de irtifa olmadığı için yokuş "bilinmiyor" olarak gösteriliyor,
+- aynı rota ikinci kez aktarılmıyor; Overpass yoğunsa üstel bekleyerek yeniden deneniyor.
+
+Örnek: Muğla çevresindeki 3 OSM rotası (Karia Yolu'nun 107 ve 250 km'lik bölümleri dahil) → 37 rota.
+
 **Saat dilimine duyarlı istatistikler:** "Bu ay 12,4 km yürüdün" ve son 6 ayın grafiği, ay sınırı kullanıcının kendi saatine göre hesaplanıyor (İstanbul'da 1 Aralık 00:30'daki yürüyüş, UTC'de hâlâ Kasım olsa da Aralık'a sayılır). Toplamlar veritabanında tek bir `COUNT/SUM` sorgusuyla hesaplanıyor; rotaların çizgileri hiç okunmuyor.
 
 **Arka planda kayıt:** Uygulama, ekran kapalıyken de kayda devam edebilmek için Android ön plan servisi (bildirimli) kullanıyor. Kayıt her noktada telefona da yazıldığı için uygulama kapansa bile yürüyüş kaybolmuyor.
@@ -50,6 +58,7 @@ backend/
     Patika.Api/             HTTP uç noktaları
   tests/
     Patika.Application.Tests/   Birim testleri
+    Patika.Infrastructure.Tests/ Overpass okuma, yeniden deneme
     Patika.Api.Tests/           Entegrasyon testleri (HTTP + gerçek veritabanı)
 mobile/
   src/app/                  Ekranlar: (tabs)/ Keşfet, Kaydet, Geçmiş · login (giriş/kayıt)
@@ -90,10 +99,15 @@ docker run --name patika-db -e POSTGRES_USER=patika -e POSTGRES_PASSWORD=patika1
 cd backend
 dotnet run --project src/Patika.Api        # http://localhost:5083/health
 
-# 3) Testler (entegrasyon testleri için Docker açık olmalı)
+# 3) Haritayı gerçek rotalarla doldur (OpenStreetMap; alan: güney,batı,kuzey,doğu)
+dotnet run --project src/Patika.Api -- import-osm 36.9,28.0,37.4,28.7
+#    Overpass yoğunsa overpass-turbo.eu'dan indirilen JSON ile:
+#    dotnet run --project src/Patika.Api -- import-osm --file overpass.json
+
+# 4) Testler (entegrasyon testleri için Docker açık olmalı)
 dotnet test
 
-# 4) Mobil uygulama
+# 5) Mobil uygulama
 cd ../mobile
 npm install
 npx expo start                              # QR kodu Expo Go ile okut

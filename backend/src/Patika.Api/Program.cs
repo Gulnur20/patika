@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Patika.Api.Commands;
 using Patika.Api.Endpoints;
 using Patika.Api.Services;
 using Patika.Application;
@@ -11,7 +12,18 @@ using Patika.Infrastructure;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
 
-var builder = WebApplication.CreateBuilder(args);
+// "import-osm ..." ile çalıştırılırsa sunucu açılmaz, OSM'den rota aktarılıp çıkılır (bkz. OsmImportCommand).
+var isOsmImport = args is [OsmImportCommand.Name, ..];
+
+var builder = WebApplication.CreateBuilder(isOsmImport ? [] : args);
+
+// Aktarım komutunda her SQL sorgusunun ekrana yazılması özeti boğar: sadece uyarı ve hatalar.
+if (isOsmImport)
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Logging:LogLevel:Default"] = "Warning",
+        ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning"
+    });
 
 // OpenAPI: API'nin "kullanım kılavuzu"nu (/openapi/v1.json) otomatik üretir.
 builder.Services.AddOpenApi();
@@ -67,7 +79,14 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     await DevDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<PatikaDbContext>());
 }
-else
+
+if (isOsmImport)
+{
+    Environment.ExitCode = await OsmImportCommand.RunAsync(app.Services, args[1..]);
+    return;
+}
+
+if (!app.Environment.IsDevelopment())
 {
     // Telefon geliştirme sırasında API'ye düz http ile bağlanacak,
     // bu yüzden https yönlendirmesini sadece yayında açıyoruz.

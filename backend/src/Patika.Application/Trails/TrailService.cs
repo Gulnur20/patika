@@ -123,6 +123,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         t.Difficulty,
         t.DistanceMeters,
         t.ElevationGainMeters,
+        t.HasElevation,
         t.DurationSeconds,
         t.EstimatedMinutes,
         StartLatitude: t.StartPoint.Y,

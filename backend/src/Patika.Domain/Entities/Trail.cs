@@ -40,5 +40,17 @@ public class Trail
     public required Point StartPoint { get; set; }
 
     public bool IsPublic { get; set; } = true;
+
+    /// <summary>
+    /// OpenStreetMap'ten aktarıldıysa oradaki rota (relation) numarası; kullanıcı kaydıysa boş.
+    /// Aynı rotanın ikinci kez aktarılmasını engeller.
+    /// </summary>
+    public long? OsmId { get; set; }
+
+    /// <summary>
+    /// Uzun OSM parkurları (ör. 107 km'lik Karia Yolu bölümü) günlük etaplara bölünür: 1, 2, 3...
+    /// Tek parça aktarılan rotalarda 1. Kullanıcı kayıtlarında boş.
+    /// </summary>
+    public int? OsmStage { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
