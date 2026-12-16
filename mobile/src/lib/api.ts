@@ -129,6 +129,42 @@ export function setAuthHandlers(handlers: AuthHandlers) {
 
 const TIMEOUT_MS = 10_000;
 
+// ─── Uyuyan sunucuyu uyandırma ──────────────────────────────────────────────────
+// Yayındaki ücretsiz sunucu 15 dk istek gelmezse uyur; ilk istekte ~1 dk'da uyanır.
+// O sırada her istek 10 sn'de zaman aşımına düşmesin diye: bir süredir sunucudan haber
+// alınmadıysa önce /health ile (uzun süre tanıyarak) uyandırıp sonra asıl isteği gönderiyoruz.
+// Geliştirmede (bilgisayardaki http API) buna gerek yok.
+const IS_REMOTE = API_URL.startsWith('https://');
+const MAY_BE_ASLEEP_AFTER_MS = 14 * 60_000;
+const WAKE_UP_TIMEOUT_MS = 90_000;
+
+let lastContactAt = 0;
+let wakingUp: Promise<void> | null = null;
+
+function ensureAwake(): Promise<void> {
+  if (!IS_REMOTE || Date.now() - lastContactAt < MAY_BE_ASLEEP_AFTER_MS) return Promise.resolve();
+  wakingUp ??= wakeUp().finally(() => {
+    wakingUp = null; // aynı anda gelen istekler tek uyandırmayı bekler
+  });
+  return wakingUp;
+}
+
+async function wakeUp() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WAKE_UP_TIMEOUT_MS);
+  try {
+    await fetch(`${API_URL}/health`, { signal: controller.signal });
+    lastContactAt = Date.now();
+  } catch {
+    // ulaşılamadı: asıl istek kendi hatasını anlaşılır biçimde verecek
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Uygulama açılır açılmaz uyandırmaya başla; kullanıcı giriş ekranındayken sunucu kalkar.
+void ensureAwake();
+
 /** JSON isteği: cevap gövdesini T olarak döner. */
 async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<T> {
   const res = await send(path, init, timeoutMs);
@@ -138,6 +174,7 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_
 
 /** İsteği gönderir; başarılıysa cevabı olduğu gibi döner, değilse anlaşılır bir ApiError fırlatır. */
 async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
+  await ensureAwake();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -157,11 +194,17 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
       signal: controller.signal,
     });
   } catch {
-    throw new ApiError(`Sunucuya ulaşılamadı (${API_URL}). API çalışıyor mu, telefon ile bilgisayar aynı Wi-Fi'da mı?`, null);
+    throw new ApiError(
+      IS_REMOTE
+        ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.'
+        : `Sunucuya ulaşılamadı (${API_URL}). API çalışıyor mu, telefon ile bilgisayar aynı Wi-Fi'da mı?`,
+      null,
+    );
   } finally {
     clearTimeout(timer);
   }
 
+  lastContactAt = Date.now();
   if (res.ok) return res;
 
   // Token gönderdik ama sunucu kabul etmedi: süresi dolmuş ya da geçersiz → çıkış yap.

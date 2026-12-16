@@ -1,0 +1,46 @@
+# Yayına alma
+
+API **Render**'da (ücretsiz), veritabanı **Neon**'da (ücretsiz, kalıcı), uygulama **EAS Build** ile APK.
+Üç hesap da GitHub ile açılabilir. Google Maps anahtarı için Google Cloud hesabı gerekir.
+
+## 1. Veritabanı (Neon)
+
+1. [neon.tech](https://neon.tech) → yeni proje, bölge **Frankfurt (eu-central-1)**.
+2. **Connect** → "Connection pooling" **kapalı** adresi kopyala: `postgresql://...?sslmode=require`.
+   (Havuzlu adres arama ayarını taşıyamıyor.)
+
+## 2. API (Render)
+
+1. [render.com](https://render.com) → **New → Blueprint** → bu depoyu seç. Ayarlar [`render.yaml`](../render.yaml)'dan gelir.
+2. `ConnectionStrings__Patika` sorulunca Neon adresini yapıştır → **Deploy**.
+3. Açılınca `https://patika-api.onrender.com/health` → `"status":"ok"`. Tablolar ilk açılışta kurulur.
+
+Rotaları bilgisayardan yükle (Docker, `.env` dosyası hazır olmalı):
+
+```powershell
+$neon = "postgresql://..."   # 1. adımdaki adres
+docker compose run --rm -e ConnectionStrings__Patika=$neon api import-osm 36.9,28.0,37.4,28.7
+docker compose run --rm -e ConnectionStrings__Patika=$neon api enrich-elevation --limit 200
+```
+
+## 3. Google Maps anahtarı
+
+Harita kareleri OpenTopoMap'ten gelir ama Android'deki harita bileşeni Google Maps SDK'sıdır ve anahtarsız açılmaz.
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → yeni proje → **Maps SDK for Android**'i etkinleştir.
+2. **Credentials → API key** oluştur. Mobil harita kullanımı ücretsiz ama Google kart bilgisi ister.
+3. Anahtarı kısıtla: Android uygulaması `com.patika.app` + SHA-1 (`eas credentials` gösterir).
+
+## 4. APK (EAS Build)
+
+```powershell
+npm install -g eas-cli
+cd mobile; eas login; eas init
+eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://patika-api.onrender.com --visibility plaintext
+eas env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <anahtar> --visibility sensitive
+eas build --platform android --profile preview
+```
+
+Derleme bitince verilen bağlantıdan APK telefona indirilip kurulur. Değişkenlerden biri eksikse derleme baştan durur.
+
+**Not:** Ücretsiz sunucu 15 dk boşta kalınca uyur. Uygulama açılışta onu uyandırır; ilk yükleme ~1 dk sürebilir.

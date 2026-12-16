@@ -1,0 +1,21 @@
+# Render "Blueprint": API'yi tek tıkla internete açar (adımlar: docs/yayin.md).
+# Veritabanı Render'da değil Neon'da: Render'ın ücretsiz veritabanı 30 günde siliniyor.
+services:
+  - type: web
+    name: patika-api
+    runtime: docker
+    rootDir: backend # Dockerfile burada; sadece backend değişince yeniden kurulur
+    plan: free # 15 dk istek gelmezse uyur, ilk istekte ~1 dk'da uyanır
+    region: frankfurt # Türkiye'ye en yakın bölge
+    healthCheckPath: /health
+    envVars:
+      - key: PORT # Render bu porta yönlendirir; imaj 8080'i dinliyor
+        value: "8080"
+      - key: ConnectionStrings__Patika # Neon'daki "postgresql://..." adresi, panelde sorulur
+        sync: false
+      - key: Jwt__SigningKey # Render rastgele 256 bitlik bir anahtar üretir
+        generateValue: true
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: ForwardedHeaders__Enabled # Render'ın proxy'si gerçek IP'yi bu başlıkla iletir
+        value: "true"

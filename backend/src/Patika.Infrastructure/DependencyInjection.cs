@@ -17,8 +17,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = WithSearchSettings(configuration.GetConnectionString("Patika")
-            ?? throw new InvalidOperationException("'Patika' bağlantı cümlesi (connection string) bulunamadı."));
+        var connectionString = WithSearchSettings(PostgresConnectionString.Normalize(configuration.GetConnectionString("Patika")
+            ?? throw new InvalidOperationException("'Patika' bağlantı cümlesi (connection string) bulunamadı.")));
 
         services.AddDbContext<PatikaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>

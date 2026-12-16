@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Patika.Api.Commands;
@@ -60,17 +61,39 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 // ─── İstek sınırı ──────────────────────────────────────────────────────────────
 // Kayıt/giriş için her IP adresine dakikada belli sayıda deneme hakkı.
-var authPermitPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPermitPerMinute", 10);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy(AuthEndpoints.RateLimitPolicy, http =>
         RateLimitPartition.GetFixedWindowLimiter(
             http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = http.RequestServices.GetRequiredService<IConfiguration>()
+                    .GetValue("RateLimiting:AuthPermitPerMinute", 10),
+                Window = TimeSpan.FromMinutes(1)
+            }));
+});
+
+// ─── Vekil sunucu (proxy) arkasında çalışma ─────────────────────────────────────
+// Render gibi platformlarda istekler önce platformun sunucusuna gelir, o da API'ye iletir.
+// API'ye göre bütün istekler aynı IP'den gelir: istek sınırı herkes için TEK sayaç olur.
+// Gerçek adres "X-Forwarded-For" başlığında. Bu başlığa sadece önümüzde gerçekten bir proxy
+// varken güvenilmeli (yoksa herkes sahte IP yazıp sınırı aşar), o yüzden ayarla açılıyor.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Platformun proxy adresleri önceden bilinmiyor; ForwardLimit=1 ile sadece en sondaki
+    // (platformun eklediği) adres okunur, kullanıcının kendi yazdıkları dikkate alınmaz.
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    o.ForwardLimit = 1;
 });
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+    app.UseForwardedHeaders(); // en başta: sonraki her şey gerçek IP'yi ve https'i görsün
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
