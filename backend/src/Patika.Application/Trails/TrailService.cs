@@ -10,6 +10,9 @@ public interface ITrailService
     Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default);
     Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Rotanın GPX dosyası (başka uygulamalarda açmak için). Görme izni yoksa null.</summary>
+    Task<GpxFile?> GetGpxAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> ListMineAsync(TrailListQuery query, CancellationToken ct = default);
     Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default);
@@ -65,6 +68,9 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
     public async Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default) =>
         await GetVisibleAsync(id, ct) is { } trail ? TrailGeoJsonMapper.ToFeature(trail) : null;
+
+    public async Task<GpxFile?> GetGpxAsync(Guid id, CancellationToken ct = default) =>
+        await GetVisibleAsync(id, ct) is { } trail ? TrailGpxWriter.Write(trail) : null;
 
     public Task<PagedResult<TrailSummaryResponse>> ListPublicAsync(TrailListQuery query, CancellationToken ct = default) =>
         trails.ListPublicAsync(query.Normalize(), ct);

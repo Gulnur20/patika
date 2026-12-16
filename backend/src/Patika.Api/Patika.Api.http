@@ -49,6 +49,9 @@ GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000
 ### Haritada çizilecek yol (GeoJSON)
 GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/path
 
+### GPX dosyası (başka uygulamalarda açmak için)
+GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/gpx
+
 ### Herkese açık rotalar (sayfalı, en yeni önce)
 GET {{api}}/api/trails?page=1&pageSize=20
 

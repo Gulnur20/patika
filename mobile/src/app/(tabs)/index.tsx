@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type MapView from 'react-native-maps';
 import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { ElevationChart } from '@/components/ElevationChart';
 import { OsmMap } from '@/components/OsmMap';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
+import { shareTrailGpx } from '@/features/trails/shareGpx';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
@@ -249,6 +250,7 @@ function TrailCard({
         <Text style={styles.trailTitle} numberOfLines={2}>
           {trail.title}
         </Text>
+        <GpxButton trailId={trail.id} />
         <Pressable onPress={onClose} hitSlop={12}>
           <Text style={styles.close}>✕</Text>
         </Pressable>
@@ -276,6 +278,35 @@ function TrailCard({
         </View>
       )}
     </View>
+  );
+}
+
+/** Rotayı GPX dosyası olarak paylaşır (başka yürüyüş uygulamalarında, GPS cihazlarında açılabilir). */
+function GpxButton({ trailId }: { trailId: string }) {
+  const [busy, setBusy] = useState(false);
+
+  async function share() {
+    setBusy(true);
+    try {
+      await shareTrailGpx(trailId);
+    } catch (e) {
+      Alert.alert('GPX paylaşılamadı', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Pressable
+      onPress={share}
+      disabled={busy}
+      hitSlop={8}
+      style={styles.gpxButton}
+      accessibilityRole="button"
+      accessibilityLabel="Rotayı GPX dosyası olarak paylaş"
+    >
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.gpxText}>GPX ↗</Text>}
+    </Pressable>
   );
 }
 
@@ -329,6 +360,17 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   profile: { marginTop: 10 },
+  gpxButton: {
+    minWidth: 64,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginLeft: 8,
+  },
+  gpxText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   // Haritada profildeki noktayı gösteren işaret (beyaz halkalı, ≥ 8 px).
   scrubDot: {
     width: 16,

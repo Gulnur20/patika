@@ -107,6 +107,15 @@ public static class TrailEndpoints
         .Produces<TrailFeature>(contentType: "application/geo+json")
         .Produces(StatusCodes.Status404NotFound);
 
+        // GPX dosyası: başka yürüyüş uygulamalarında / GPS cihazlarında açmak için. Erişim /path ile aynı.
+        group.MapGet("/{id:guid}/gpx", async (Guid id, ITrailService trails, CancellationToken ct) =>
+            await trails.GetGpxAsync(id, ct) is { } gpx
+                ? Results.File(gpx.Content, GpxFile.ContentType, gpx.FileName)
+                : Results.NotFound())
+        .WithName("GetTrailGpx")
+        .Produces(StatusCodes.Status200OK, contentType: GpxFile.ContentType)
+        .Produces(StatusCodes.Status404NotFound);
+
         return app;
     }
 }

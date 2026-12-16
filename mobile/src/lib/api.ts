@@ -121,7 +121,15 @@ export function setAuthHandlers(handlers: AuthHandlers) {
 
 const TIMEOUT_MS = 10_000;
 
+/** JSON isteği: cevap gövdesini T olarak döner. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await send(path, init);
+  if (res.status === 204) return undefined as T; // "İçerik yok": ör. silme başarılı
+  return (await res.json()) as T;
+}
+
+/** İsteği gönderir; başarılıysa cevabı olduğu gibi döner, değilse anlaşılır bir ApiError fırlatır. */
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -146,8 +154,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     clearTimeout(timer);
   }
 
-  if (res.status === 204) return undefined as T; // "İçerik yok": ör. silme başarılı
-  if (res.ok) return (await res.json()) as T;
+  if (res.ok) return res;
 
   // Token gönderdik ama sunucu kabul etmedi: süresi dolmuş ya da geçersiz → çıkış yap.
   if (res.status === 401 && token) {
@@ -187,6 +194,14 @@ export const api = {
   getTrail: (id: string) => request<TrailDetails>(`/api/trails/${id}`),
 
   getTrailPath: (id: string) => request<TrailFeature>(`/api/trails/${id}/path`),
+
+  /** GPX dosyası (XML metni). Dosya adını sunucu verir: Content-Disposition: attachment; filename=... */
+  async getTrailGpx(id: string): Promise<{ fileName: string; content: string }> {
+    const res = await send(`/api/trails/${id}/gpx`, { headers: { Accept: 'application/gpx+xml' } });
+    const disposition = res.headers.get('content-disposition') ?? '';
+    const fileName = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'rota.gpx';
+    return { fileName, content: await res.text() };
+  },
 
   listMyTrails: (page = 1, pageSize = 20) =>
     request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),
