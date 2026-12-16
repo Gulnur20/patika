@@ -81,6 +81,29 @@ public static class TrailEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Başka uygulamanın GPX dosyasını içe aktar. Gövde: dosyanın kendisi (Content-Type: application/gpx+xml).
+        // /api/trails/import/gpx?isPublic=false&fileName=sabah.gpx — varsayılan gizli: dosyada ev konumu olabilir.
+        group.MapPost("/import/gpx", async (HttpRequest http, bool? isPublic, string? fileName,
+            ITrailService trails, CancellationToken ct) =>
+        {
+            var gpx = await ReadLimitedAsync(http.Body, MaxGpxBytes, ct);
+            if (gpx is null)
+                return Results.Problem($"GPX dosyası en fazla {MaxGpxBytes / 1024 / 1024} MB olabilir.",
+                    statusCode: StatusCodes.Status413PayloadTooLarge);
+
+            var result = await trails.ImportGpxAsync(gpx, isPublic ?? false, fileName, ct);
+            return result.Trail is { } created
+                ? Results.CreatedAtRoute("GetTrailById", new { id = created.Id }, created)
+                : Results.ValidationProblem(result.Errors);
+        })
+        .RequireAuthorization()
+        .Accepts<string>(GpxFile.ContentType)
+        .WithName("ImportGpx")
+        .Produces<TrailDetailsResponse>(StatusCodes.Status201Created)
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status413PayloadTooLarge)
+        .Produces(StatusCodes.Status401Unauthorized);
+
         group.MapGet("/{id:guid}", async (Guid id, ITrailService trails, CancellationToken ct) =>
             await trails.GetByIdAsync(id, ct) is { } trail
                 ? Results.Ok(trail)
@@ -117,5 +140,30 @@ public static class TrailEndpoints
         .Produces(StatusCodes.Status404NotFound);
 
         return app;
+    }
+
+    /// <summary>50.000 noktalı, saatli ve irtifalı bir iz ~8 MB tutar; bol pay bıraktık.</summary>
+    private const int MaxGpxBytes = 20 * 1024 * 1024;
+
+    /// <summary>
+    /// Gövdeyi belleğe okur ama en fazla "limit" bayta kadar: kocaman bir dosya sunucunun
+    /// belleğini dolduramasın. Sınır aşılırsa null.
+    /// </summary>
+    private static async Task<MemoryStream?> ReadLimitedAsync(Stream body, int limit, CancellationToken ct)
+    {
+        var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await body.ReadAsync(chunk, ct)) > 0)
+        {
+            if (buffer.Length + read > limit)
+            {
+                await buffer.DisposeAsync();
+                return null;
+            }
+            buffer.Write(chunk, 0, read);
+        }
+        buffer.Position = 0;
+        return buffer;
     }
 }

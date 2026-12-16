@@ -22,7 +22,13 @@ public interface ITrailService
 
     /// <summary>Kendi rotasını siler. Rota yoksa ya da başkasınınsa false.</summary>
     Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Başka bir uygulamanın GPX dosyasını giriş yapan kullanıcının rotası olarak kaydeder.</summary>
+    Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default);
 }
+
+/// <summary>Başarılıysa Trail dolu; değilse Errors (alan adı → mesajlar).</summary>
+public sealed record GpxImportResult(TrailDetailsResponse? Trail, Dictionary<string, string[]> Errors);
 
 public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUser, TimeProvider clock) : ITrailService
 {
@@ -54,7 +60,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
             HasElevation = elevations is not null,
             StartPoint = Geography.Point(points[0].Latitude, points[0].Longitude),
             IsPublic = request.IsPublic,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = WalkedAtUtc(points, clock.GetUtcNow().UtcDateTime)
         };
 
         await trails.AddAsync(trail, ct);
@@ -91,6 +97,57 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
     public Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default) =>
         trails.DeleteOwnedAsync(id, currentUser.RequireUserId(), ct);
+
+    public async Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default)
+    {
+        ParsedGpx parsed;
+        try
+        {
+            parsed = GpxReader.Read(gpx);
+        }
+        catch (FormatException e)
+        {
+            return new GpxImportResult(null, new() { ["gpx"] = [e.Message] });
+        }
+
+        // Ad: dosyanın içindeki ad, yoksa dosya adı ("sabah-yuruyusu.gpx" → "sabah-yuruyusu").
+        var fromFileName = Path.GetFileNameWithoutExtension(fileName ?? "").Trim();
+        var title = parsed.Name ?? (fromFileName.Length > 0 ? fromFileName : "İçe aktarılan rota");
+        var request = new CreateTrailRequest(
+            Truncate(title, CreateTrailValidator.MaxTitleLength),
+            parsed.Description is { } d ? Truncate(d, CreateTrailValidator.MaxDescriptionLength) : null,
+            Difficulty: null, // sunucu noktalardan önerir
+            isPublic,
+            Thin(parsed.Points, CreateTrailValidator.MaxPoints));
+
+        var errors = CreateTrailValidator.Validate(request);
+        if (errors.Count > 0) return new GpxImportResult(null, errors);
+
+        return new GpxImportResult(await CreateAsync(request, ct), []);
+    }
+
+    /// <summary>
+    /// Rotanın tarihi: yürüyüşün başladığı an (noktalardaki en erken saat). Saat yoksa ya da
+    /// gelecekteyse kayıt anı. Böylece geçen yıl yürünüp bugün içe aktarılan rota "bu ay" sayılmaz.
+    /// </summary>
+    public static DateTime WalkedAtUtc(IReadOnlyList<TrackPointDto> points, DateTime nowUtc)
+    {
+        var start = points.Where(p => p.Time.HasValue).Select(p => p.Time!.Value.UtcDateTime).DefaultIfEmpty(nowUtc).Min();
+        return start <= nowUtc ? start : nowUtc;
+    }
+
+    /// <summary>
+    /// Çok sık kaydedilmiş uzun izlerde (ör. saatlerce saniyede bir nokta) sınırı aşmamak için
+    /// eşit aralıklarla nokta atlar; ilk ve son nokta korunur.
+    /// </summary>
+    public static IReadOnlyList<TrackPointDto> Thin(IReadOnlyList<TrackPointDto> points, int max)
+    {
+        if (points.Count <= max) return points;
+        var step = (double)(points.Count - 1) / (max - 1);
+        return Enumerable.Range(0, max).Select(i => points[(int)Math.Round(i * step)]).ToList();
+    }
+
+    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max].TrimEnd();
 
     /// <summary>
     /// GPS bazen bir noktanın irtifasını vermez. O noktaya en yakın bilinen irtifayı

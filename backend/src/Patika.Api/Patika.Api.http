@@ -52,6 +52,19 @@ GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/path
 ### GPX dosyası (başka uygulamalarda açmak için)
 GET {{api}}/api/trails/00000000-0000-0000-0000-000000000000/gpx
 
+### GPX içe aktar (önce yukarıdaki "login" isteğini çalıştır; varsayılan gizli)
+POST {{api}}/api/trails/import/gpx?fileName=ornek.gpx
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/gpx+xml
+
+<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Örnek GPX</name></metadata>
+  <trk><trkseg>
+    <trkpt lat="37.2153" lon="28.3636"><ele>660</ele><time>2026-06-01T06:00:00Z</time></trkpt>
+    <trkpt lat="37.2253" lon="28.3636"><ele>700</ele><time>2026-06-01T06:20:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
+
 ### Herkese açık rotalar (sayfalı, en yeni önce)
 GET {{api}}/api/trails?page=1&pageSize=20
 

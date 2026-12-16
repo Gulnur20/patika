@@ -8,6 +8,8 @@ public static class CreateTrailValidator
 {
     public const int MinPoints = 2;
     public const int MaxPoints = 50_000; // saniyede 1 noktayla ~14 saatlik yürüyüş
+    public const int MaxTitleLength = 120;
+    public const int MaxDescriptionLength = 2000;
 
     public static Dictionary<string, string[]> Validate(CreateTrailRequest request)
     {
@@ -15,11 +17,11 @@ public static class CreateTrailValidator
 
         if (string.IsNullOrWhiteSpace(request.Title))
             errors["title"] = ["Rota adı boş olamaz."];
-        else if (request.Title.Trim().Length > 120)
-            errors["title"] = ["Rota adı en fazla 120 karakter olabilir."];
+        else if (request.Title.Trim().Length > MaxTitleLength)
+            errors["title"] = [$"Rota adı en fazla {MaxTitleLength} karakter olabilir."];
 
-        if (request.Description is { Length: > 2000 })
-            errors["description"] = ["Açıklama en fazla 2000 karakter olabilir."];
+        if (request.Description is { Length: > MaxDescriptionLength })
+            errors["description"] = [$"Açıklama en fazla {MaxDescriptionLength} karakter olabilir."];
 
         if (request.Difficulty is { } d && !Enum.IsDefined(d))
             errors["difficulty"] = ["Zorluk Easy, Moderate ya da Hard olmalı."];

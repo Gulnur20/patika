@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { ComingSoon } from '@/components/ComingSoon';
 import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
+import { importGpxFromDevice } from '@/features/trails/importGpx';
 import type { TrailStats, TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
@@ -80,6 +81,7 @@ export default function HistoryScreen() {
             </Pressable>
           )}
           {history.stats && <StatsCard stats={history.stats} />}
+          <ImportGpxButton onImported={() => void history.reload()} />
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
@@ -94,7 +96,7 @@ export default function HistoryScreen() {
         ) : history.status === 'ready' ? (
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>🥾</Text>
-            <Text style={styles.emptyText}>Henüz yürüyüş yok. Kaydet sekmesinden ilk yürüyüşünü başlat!</Text>
+            <Text style={styles.emptyText}>Henüz yürüyüş yok. Kaydet sekmesinden ilk yürüyüşünü başlat ya da GPX dosyası ekle!</Text>
           </View>
         ) : undefined
       }
@@ -102,6 +104,47 @@ export default function HistoryScreen() {
         history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : undefined
       }
     />
+  );
+}
+
+/** Başka uygulamada (Wikiloc, Strava, Garmin...) kaydedilmiş bir yürüyüşün GPX dosyasını ekler. */
+function ImportGpxButton({ onImported }: { onImported: () => void }) {
+  const [busy, setBusy] = useState(false);
+
+  async function onPress() {
+    setBusy(true);
+    try {
+      const trail = await importGpxFromDevice();
+      if (!trail) return; // vazgeçildi
+      onImported();
+      Alert.alert('Rota eklendi', `“${trail.title}” · ${formatDistance(trail.distanceMeters)}`, [
+        { text: 'Tamam', style: 'cancel' },
+        { text: 'Haritada göster', onPress: () => showTrailOnMap(trail.id) },
+      ]);
+    } catch (e) {
+      Alert.alert('GPX eklenemedi', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      style={[styles.card, styles.importButton]}
+      accessibilityRole="button"
+      accessibilityLabel="GPX dosyasından yürüyüş ekle"
+    >
+      {busy ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : (
+        <>
+          <Text style={styles.importTitle}>📥 GPX dosyasından ekle</Text>
+          <Text style={styles.hint}>Başka uygulamada kaydettiğin yürüyüşleri getir</Text>
+        </>
+      )}
+    </Pressable>
   );
 }
 
@@ -265,6 +308,8 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, color: colors.warning },
   retry: { fontSize: 14, fontWeight: '700', color: colors.primary, marginTop: 4 },
   loading: { marginTop: 32 },
+  importButton: { alignItems: 'center', minHeight: 64, justifyContent: 'center' },
+  importTitle: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
   empty: { alignItems: 'center', padding: 32 },
   emptyEmoji: { fontSize: 48 },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 22 },

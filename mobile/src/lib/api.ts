@@ -122,16 +122,16 @@ export function setAuthHandlers(handlers: AuthHandlers) {
 const TIMEOUT_MS = 10_000;
 
 /** JSON isteği: cevap gövdesini T olarak döner. */
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await send(path, init);
+async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<T> {
+  const res = await send(path, init, timeoutMs);
   if (res.status === 204) return undefined as T; // "İçerik yok": ör. silme başarılı
   return (await res.json()) as T;
 }
 
 /** İsteği gönderir; başarılıysa cevabı olduğu gibi döner, değilse anlaşılır bir ApiError fırlatır. */
-async function send(path: string, init?: RequestInit): Promise<Response> {
+async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   // Giriş yapılmışsa her isteğe "kimlik kartını" ekle: Authorization: Bearer <token>
   const token = authHandlers.getToken();
@@ -202,6 +202,14 @@ export const api = {
     const fileName = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'rota.gpx';
     return { fileName, content: await res.text() };
   },
+
+  /** Başka uygulamanın GPX dosyasını yükler. Büyük dosya Wi-Fi'da sürebilir: 60 sn bekle. */
+  importGpx: (content: string, options: { isPublic: boolean; fileName: string }) =>
+    request<TrailDetails>(
+      `/api/trails/import/gpx?${new URLSearchParams({ isPublic: String(options.isPublic), fileName: options.fileName })}`,
+      { method: 'POST', body: content, headers: { 'Content-Type': 'application/gpx+xml' } },
+      60_000,
+    ),
 
   listMyTrails: (page = 1, pageSize = 20) =>
     request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),
