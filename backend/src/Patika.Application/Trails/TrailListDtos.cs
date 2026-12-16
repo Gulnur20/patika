@@ -10,6 +10,7 @@ public sealed record TrailSummaryResponse(
     double DistanceMeters,
     double ElevationGainMeters,
     int EstimatedMinutes,
+    int? DurationSeconds, // gerçek süre; saat bilgisi olmayan rotalarda boş
     double StartLatitude,
     double StartLongitude,
     bool IsPublic,

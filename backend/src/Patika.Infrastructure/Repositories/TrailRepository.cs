@@ -52,7 +52,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
             .Select(t => new
             {
                 t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters,
-                t.EstimatedMinutes, t.StartPoint, t.IsPublic, t.CreatedAt,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
                 OwnerUserName = t.User!.UserName,
                 DistanceFromYou = t.StartPoint.Distance(here) // → ST_Distance, metre
             })
@@ -64,7 +64,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
 
         var items = rows
             .Select(r => new TrailSummaryResponse(
-                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes,
+                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes, r.DurationSeconds,
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt,
@@ -74,34 +74,73 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
     }
 
+    public async Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default)
+    {
+        var mine = db.Trails.Where(t => t.UserId == userId);
+
+        // Tüm zamanlar: tek bir SQL sorgusu (COUNT + SUM), rotaların hiçbiri belleğe gelmez.
+        var allTime = await mine
+            .GroupBy(_ => 1)
+            .Select(g => new PeriodStats(
+                g.Count(),
+                g.Sum(t => t.DistanceMeters),
+                g.Sum(t => t.ElevationGainMeters),
+                g.Sum(t => (long?)t.DurationSeconds) ?? 0))
+            .FirstOrDefaultAsync(ct) ?? PeriodStats.Empty;
+
+        // Aylık grafik için son birkaç ayın sadece 4 sütunu.
+        var recent = await mine
+            .AsNoTracking()
+            .Where(t => t.CreatedAt >= sinceUtc)
+            .Select(t => new TrailStatRow(t.CreatedAt, t.DistanceMeters, t.ElevationGainMeters, t.DurationSeconds))
+            .ToListAsync(ct);
+
+        var longest = (await ToSummariesAsync(
+            mine.OrderByDescending(t => t.DistanceMeters).ThenBy(t => t.Id).Take(1), ct)).FirstOrDefault();
+
+        return new OwnerStatsData(allTime, recent, longest);
+    }
+
+    public async Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default) =>
+        // Sahiplik kontrolü sorgunun içinde: "DELETE ... WHERE id = @id AND user_id = @userId".
+        await db.Trails.Where(t => t.Id == id && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;
+
     private static async Task<PagedResult<TrailSummaryResponse>> ToPageAsync(
         IQueryable<Trail> source, TrailListQuery query, CancellationToken ct)
     {
         var total = await source.CountAsync(ct);
 
-        // Sadece listede gereken sütunları çekiyoruz. "path" sütunu (binlerce nokta) hiç okunmuyor.
-        var rows = await source
-            .AsNoTracking()
+        var items = await ToSummariesAsync(source
             .OrderByDescending(t => t.CreatedAt)
             .ThenBy(t => t.Id) // aynı anda oluşturulanlar sayfalar arasında karışmasın
             .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+            .Take(query.PageSize), ct);
+
+        return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
+    }
+
+    /// <summary>
+    /// Sadece listede gereken sütunları çekiyoruz. "path" sütunu (binlerce nokta) hiç okunmuyor.
+    /// Sıralama/sayfalama çağıran tarafından önceden uygulanmış olmalı.
+    /// </summary>
+    private static async Task<List<TrailSummaryResponse>> ToSummariesAsync(IQueryable<Trail> source, CancellationToken ct)
+    {
+        var rows = await source
+            .AsNoTracking()
             .Select(t => new
             {
                 t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters,
-                t.EstimatedMinutes, t.StartPoint, t.IsPublic, t.CreatedAt,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
                 OwnerUserName = t.User!.UserName
             })
             .ToListAsync(ct);
 
-        var items = rows
+        return rows
             .Select(r => new TrailSummaryResponse(
-                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes,
+                r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.EstimatedMinutes, r.DurationSeconds,
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt))
             .ToList();
-
-        return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
     }
 }

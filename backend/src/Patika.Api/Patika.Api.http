@@ -56,6 +56,14 @@ GET {{api}}/api/trails?page=1&pageSize=20
 GET {{api}}/api/trails/mine
 Authorization: Bearer {{login.response.body.accessToken}}
 
+### Benim istatistiklerim: bu ay, son 6 ay, en uzun yürüyüş (token gerekli)
+GET {{api}}/api/trails/mine/stats?tz=Europe/Istanbul
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Kendi rotamı sil (başkasınınsa 404; token gerekli)
+DELETE {{api}}/api/trails/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.accessToken}}
+
 ### ⭐ Yakınımdaki rotalar: 10 km içinde, 3-7 km uzunlukta, kolay
 GET {{api}}/api/trails/nearby?lat=37.2153&lon=28.3636&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
 

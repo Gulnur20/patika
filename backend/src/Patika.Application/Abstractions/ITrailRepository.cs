@@ -20,4 +20,13 @@ public interface ITrailRepository
 
     /// <summary>Konuma yakın herkese açık rotalar, en yakından uzağa. Sorgu önceden doğrulanmış olmalı.</summary>
     Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default);
+
+    /// <summary>
+    /// Kullanıcının tüm zamanlar toplamı ve en uzun rotası (veritabanında hesaplanır),
+    /// ayrıca sinceUtc'den sonraki rotaların hafif satırları (aylık grafik için).
+    /// </summary>
+    Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
+
+    /// <summary>Rotayı siler ama sadece sahibi o kullanıcıysa. Silindiyse true.</summary>
+    Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default);
 }

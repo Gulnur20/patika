@@ -30,7 +30,7 @@ export default function ExploreScreen() {
   const location = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ trailId?: string }>();
+  const params = useLocalSearchParams<{ trailId?: string; at?: string }>();
 
   const [chosenCenter, setChosenCenter] = useState<Coords | null>(null); // "Bu bölgede ara" ile seçilen
   const [mapCenter, setMapCenter] = useState<Coords | null>(null); // haritanın şu an gösterdiği yer
@@ -80,16 +80,20 @@ export default function ExploreScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchKey]);
 
-  // Kaydet ekranından yeni kaydedilen rotayla gelindiyse o rotayı bir kez seç.
-  const shownTrailId = useRef<string | null>(null);
+  // Kaydet ya da Geçmiş ekranından bir rotayla gelindiyse o rotayı bir kez seç.
+  // Rotayı doğrudan id ile çekiyoruz: gizli ya da uzaktaki rotalar yakındaki aramada çıkmaz.
+  // "at" aynı rotaya ikinci kez gelindiğinde de tetiklensin diye.
+  const shownRequest = useRef<string | null>(null);
   useEffect(() => {
-    if (!params.trailId || params.trailId === shownTrailId.current || search.status !== 'done') return;
-    const trail = search.trails.find((t) => t.id === params.trailId);
-    if (trail) {
-      shownTrailId.current = trail.id;
-      void select(trail);
-    }
-  }, [params.trailId, search]);
+    if (!params.trailId) return;
+    const request = `${params.trailId}|${params.at ?? ''}`;
+    if (request === shownRequest.current) return;
+    shownRequest.current = request;
+    api
+      .getTrail(params.trailId)
+      .then((t) => select({ ...t, distanceFromYouMeters: null }))
+      .catch(() => {}); // rota silinmiş olabilir; harita normal açılır
+  }, [params.trailId, params.at]);
 
   async function select(trail: TrailSummary) {
     setSelected(trail);
@@ -222,6 +226,7 @@ function TrailCard({ trail, onClose }: { trail: TrailSummary; onClose: () => voi
           {difficultyLabel[trail.difficulty]}
         </Text>
         {trail.ownerUserName ? ` · ${trail.ownerUserName}` : ''}
+        {trail.isPublic ? '' : ' · 🔒 Gizli'}
         {trail.distanceFromYouMeters != null ? ` · ${formatDistance(trail.distanceFromYouMeters)} uzakta` : ''}
       </Text>
       <View style={styles.stats}>

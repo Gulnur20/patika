@@ -1,0 +1,103 @@
+using System.Net;
+using System.Net.Http.Json;
+using Patika.Application.Trails;
+
+namespace Patika.Api.Tests;
+
+/// <summary>"Geçmiş" ekranının kullandığı uçlar: istatistikler ve silme.</summary>
+[Collection(ApiCollection.Name)]
+public class MyTrailsTests(PatikaApiFactory api)
+{
+    // İki nokta arası 0,01 derece enlem ≈ 1112 m, 10 dakika, 20 m tırmanış.
+    private static CreateTrailRequest Trail(string title, bool isPublic = true, double latStep = 0.01) =>
+        new(title, null, null, isPublic,
+        [
+            new TrackPointDto(37.2153, 28.3636, 10, DateTimeOffset.UtcNow.AddMinutes(-10)),
+            new TrackPointDto(37.2153 + latStep, 28.3636, 30, DateTimeOffset.UtcNow),
+        ]);
+
+    private static async Task<TrailDetailsResponse> CreateAsync(HttpClient client, CreateTrailRequest request)
+    {
+        var res = await client.PostAsJsonAsync("/api/trails", request, PatikaApiFactory.Json);
+        res.EnsureSuccessStatusCode();
+        return (await res.Content.ReadFromJsonAsync<TrailDetailsResponse>(PatikaApiFactory.Json))!;
+    }
+
+    [Fact]
+    public async Task Stats_CountOnlyMyTrails_IncludingPrivate_AndPickLongest()
+    {
+        var (me, _) = await api.CreateUserClientAsync("istatistik");
+        var (other, _) = await api.CreateUserClientAsync("baskasi");
+        await CreateAsync(me, Trail("Kısa"));
+        var longest = await CreateAsync(me, Trail("Uzun gizli", isPublic: false, latStep: 0.03));
+        await CreateAsync(other, Trail("Başkasının"));
+
+        var stats = await me.GetFromJsonAsync<TrailStatsResponse>(
+            "/api/trails/mine/stats?tz=Europe/Istanbul", PatikaApiFactory.Json);
+
+        Assert.Equal(2, stats!.AllTime.TrailCount);
+        Assert.InRange(stats.AllTime.DistanceMeters, 4400, 4500); // ≈ 1112 + 3336
+        Assert.Equal(40, stats.AllTime.ElevationGainMeters);
+        Assert.Equal(1200, stats.AllTime.DurationSeconds);
+        Assert.Equal(stats.AllTime, stats.ThisMonth); // ikisi de bu ay kaydedildi
+        Assert.Equal(6, stats.LastMonths.Count);
+        Assert.Equal(2, stats.LastMonths[^1].TrailCount);
+        Assert.Equal(longest.Id, stats.Longest!.Id);
+        Assert.Equal("Europe/Istanbul", stats.TimeZone);
+    }
+
+    [Fact]
+    public async Task Stats_NewUser_AllZeros()
+    {
+        var (me, _) = await api.CreateUserClientAsync("yeni");
+
+        var stats = await me.GetFromJsonAsync<TrailStatsResponse>("/api/trails/mine/stats", PatikaApiFactory.Json);
+
+        Assert.Equal(PeriodStats.Empty, stats!.AllTime);
+        Assert.Null(stats.Longest);
+        Assert.Equal("UTC", stats.TimeZone);
+    }
+
+    [Fact]
+    public async Task Stats_UnknownTimeZone_Returns400_WithoutLogin_Returns401()
+    {
+        var (me, _) = await api.CreateUserClientAsync("saat");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await me.GetAsync("/api/trails/mine/stats?tz=Mars/Olympus")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/trails/mine/stats")).StatusCode);
+    }
+
+    [Fact]
+    public async Task MineList_IncludesRealDuration()
+    {
+        var (me, _) = await api.CreateUserClientAsync("sure");
+        await CreateAsync(me, Trail("Süreli"));
+
+        var mine = await me.GetFromJsonAsync<PagedResult<TrailSummaryResponse>>("/api/trails/mine", PatikaApiFactory.Json);
+
+        Assert.Equal(600, Assert.Single(mine!.Items).DurationSeconds);
+    }
+
+    [Fact]
+    public async Task Delete_OwnTrail_Returns204_AndItIsGone()
+    {
+        var (me, _) = await api.CreateUserClientAsync("silen");
+        var trail = await CreateAsync(me, Trail("Silinecek"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await me.DeleteAsync($"/api/trails/{trail.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync($"/api/trails/{trail.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await me.DeleteAsync($"/api/trails/{trail.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_SomeoneElsesTrail_Returns404_AndTrailStays()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("sahibi");
+        var (stranger, _) = await api.CreateUserClientAsync("yabanci");
+        var trail = await CreateAsync(owner, Trail("Dokunma"));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/api/trails/{trail.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().DeleteAsync($"/api/trails/{trail.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/trails/{trail.Id}")).StatusCode);
+    }
+}

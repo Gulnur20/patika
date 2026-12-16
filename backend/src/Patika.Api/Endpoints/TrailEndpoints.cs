@@ -23,6 +23,24 @@ public static class TrailEndpoints
         .Produces<PagedResult<TrailSummaryResponse>>()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Benim istatistiklerim: /api/trails/mine/stats?tz=Europe/Istanbul
+        // tz verilmezse UTC. "Bu ay" sınırı kullanıcının saatine göre çizilir.
+        group.MapGet("/mine/stats", async (string? tz, ITrailService trails, CancellationToken ct) =>
+        {
+            if (!TrailStatsCalculator.TryResolveTimeZone(tz, out var timeZone))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["tz"] = ["Saat dilimi tanınmadı. Örnek: Europe/Istanbul"]
+                });
+
+            return Results.Ok(await trails.GetMyStatsAsync(timeZone, ct));
+        })
+        .RequireAuthorization()
+        .WithName("GetMyTrailStats")
+        .Produces<TrailStatsResponse>()
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // ⭐ Yakınımdaki rotalar:
         // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
         // difficulty birden çok verilebilir: &difficulty=Easy&difficulty=Moderate
@@ -70,6 +88,15 @@ public static class TrailEndpoints
         .WithName("GetTrailById")
         .Produces<TrailDetailsResponse>()
         .Produces(StatusCodes.Status404NotFound);
+
+        // Sadece sahibi silebilir. Başkasının rotası için de 404: "var ama senin değil" bile demiyoruz.
+        group.MapDelete("/{id:guid}", async (Guid id, ITrailService trails, CancellationToken ct) =>
+            await trails.DeleteMineAsync(id, ct) ? Results.NoContent() : Results.NotFound())
+        .RequireAuthorization()
+        .WithName("DeleteTrail")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status401Unauthorized);
 
         // Haritada çizilecek yol, GeoJSON formatında.
         group.MapGet("/{id:guid}/path", async (Guid id, ITrailService trails, CancellationToken ct) =>

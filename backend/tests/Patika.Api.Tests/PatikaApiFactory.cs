@@ -16,8 +16,7 @@ namespace Patika.Api.Tests;
 /// </summary>
 public sealed class PatikaApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder()
-        .WithImage("postgis/postgis:16-3.4")
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgis/postgis:16-3.4")
         .WithDatabase("patika_test")
         .WithUsername("patika")
         .WithPassword("patika")

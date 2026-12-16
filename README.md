@@ -35,6 +35,8 @@ hesaplanıyor ve zorluk otomatik öneriliyor. Hepsi birim testleriyle kapsanıyo
 
 **Güvenli giriş:** Şifreler asla düz metin saklanmıyor (ASP.NET Core Identity'nin PBKDF2 özetleyicisi, rastgele tuz). Giriş başarılı olunca 30 gün geçerli, imzalı bir JWT veriliyor; rota kaydetmek ve "benim rotalarım" giriş istiyor, haritada keşif herkese açık. Gizli rotalar sahibi dışında kimseye görünmüyor (yabancıya 404). Kayıt/girişte IP başına dakikada 10 deneme sınırı var. Kullanıcı adı ve e-posta büyük/küçük harf duyarsız benzersiz. Bunların hepsi gerçek bir PostGIS'e karşı çalışan entegrasyon testleriyle doğrulanıyor.
 
+**Saat dilimine duyarlı istatistikler:** "Bu ay 12,4 km yürüdün" ve son 6 ayın grafiği, ay sınırı kullanıcının kendi saatine göre hesaplanıyor (İstanbul'da 1 Aralık 00:30'daki yürüyüş, UTC'de hâlâ Kasım olsa da Aralık'a sayılır). Toplamlar veritabanında tek bir `COUNT/SUM` sorgusuyla hesaplanıyor; rotaların çizgileri hiç okunmuyor.
+
 **Arka planda kayıt:** Uygulama, ekran kapalıyken de kayda devam edebilmek için Android ön plan servisi (bildirimli) kullanıyor. Kayıt her noktada telefona da yazıldığı için uygulama kapansa bile yürüyüş kaybolmuyor.
 
 ## Proje yapısı
@@ -52,6 +54,7 @@ backend/
 mobile/
   src/app/                  Ekranlar: (tabs)/ Keşfet, Kaydet, Geçmiş · login (giriş/kayıt)
   src/features/auth/        Oturum: token saklama, giriş/çıkış
+  src/features/history/     Geçmiş: istatistikler, sayfalı rota listesi
   src/features/recording/   GPS kaydı, arka plan görevi, canlı hesaplar
   src/components/           Harita vb.
 ```
@@ -67,7 +70,9 @@ mobile/
 | `POST` | `/api/trails` 🔒 | GPS noktalarından yeni rota oluştur |
 | `GET` | `/api/trails` | Herkese açık rotalar (sayfalı) |
 | `GET` | `/api/trails/mine` 🔒 | Kullanıcının rotaları (gizliler dahil) |
+| `GET` | `/api/trails/mine/stats?tz=Europe/Istanbul` 🔒 | Bu ay, son 6 ay, tüm zamanlar, en uzun yürüyüş |
 | `GET` | `/api/trails/{id}` | Rota detayı |
+| `DELETE` | `/api/trails/{id}` 🔒 | Kendi rotanı sil (başkasınınsa 404) |
 | `GET` | `/api/trails/{id}/path` | Rotanın yolu (GeoJSON) |
 | `GET` | `/api/trails/nearby?lat=&lon=&radiusKm=&minLengthKm=&maxLengthKm=&difficulty=` | Yakındaki rotalar |
 

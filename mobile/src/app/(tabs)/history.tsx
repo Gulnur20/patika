@@ -1,11 +1,112 @@
-import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { ComingSoon } from '@/components/ComingSoon';
+import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
+import { useMyHistory } from '@/features/history/useMyHistory';
+import type { TrailStats, TrailSummary } from '@/lib/api';
+import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
+import { formatDistance, formatMinutes } from '@/lib/format';
+import { showTrailOnMap } from '@/lib/navigation';
 import { colors } from '@/lib/theme';
 
 export default function HistoryScreen() {
+  const session = useAuth();
+  const userId = session.status === 'signedIn' ? session.user.id : null;
+  const history = useMyHistory(userId);
+
+  // Sekmeye dönüldüğünde tazele (ör. az önce yeni rota kaydedildi). İlk açılışta hook zaten yüklüyor.
+  const firstFocus = useRef(true);
+  const { reload } = history;
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false;
+      else void reload();
+    }, [reload]),
+  );
+
+  if (session.status !== 'signedIn') {
+    return (
+      <View style={styles.container}>
+        <AccountCard />
+        <ComingSoon
+          emoji="📊"
+          title="Geçmiş yürüyüşler"
+          text="Giriş yapınca kaydettiğin yürüyüşler ve “Bu ay 42 km yürüdün” gibi istatistikler burada görünür."
+        />
+      </View>
+    );
+  }
+
+  function confirmDelete(trail: TrailSummary) {
+    Alert.alert('Rotayı sil?', `“${trail.title}” kalıcı olarak silinecek.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: () =>
+          history.remove(trail.id).catch((e: Error) => Alert.alert('Silinemedi', e.message)),
+      },
+    ]);
+  }
+
+  return (
+    <FlatList
+      style={styles.container}
+      contentContainerStyle={styles.listContent}
+      data={history.trails}
+      keyExtractor={(t) => t.id}
+      renderItem={({ item }) => (
+        <TrailRow trail={item} onPress={() => showTrailOnMap(item.id)} onLongPress={() => confirmDelete(item)} />
+      )}
+      refreshControl={
+        <RefreshControl
+          refreshing={history.refreshing}
+          onRefresh={() => void history.reload()}
+          colors={[colors.primary]}
+        />
+      }
+      onEndReached={() => void history.loadMore()}
+      onEndReachedThreshold={0.5}
+      ListHeaderComponent={
+        <>
+          <AccountCard />
+          {history.error && (
+            <Pressable onPress={() => void history.reload()} style={styles.errorBox}>
+              <Text style={styles.errorText}>{history.error}</Text>
+              <Text style={styles.retry}>Tekrar dene</Text>
+            </Pressable>
+          )}
+          {history.stats && <StatsCard stats={history.stats} />}
+          {history.status === 'ready' && history.total > 0 && (
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
+              <Text style={styles.hint}>Haritada görmek için dokun, silmek için basılı tut</Text>
+            </View>
+          )}
+        </>
+      }
+      ListEmptyComponent={
+        history.status === 'loading' ? (
+          <ActivityIndicator style={styles.loading} color={colors.primary} />
+        ) : history.status === 'ready' ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyEmoji}>🥾</Text>
+            <Text style={styles.emptyText}>Henüz yürüyüş yok. Kaydet sekmesinden ilk yürüyüşünü başlat!</Text>
+          </View>
+        ) : undefined
+      }
+      ListFooterComponent={
+        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : undefined
+      }
+    />
+  );
+}
+
+/** Kim giriş yapmış; ya da giriş yap düğmesi. */
+function AccountCard() {
   const session = useAuth();
 
   function onSignOut() {
@@ -16,57 +117,115 @@ export default function HistoryScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      {/* Hesap kartı: kim giriş yapmış, ya da giriş yap düğmesi */}
-      <View style={styles.card}>
-        {session.status === 'signedIn' ? (
-          <>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{session.user.userName[0]?.toLocaleUpperCase('tr-TR')}</Text>
-            </View>
-            <View style={styles.who}>
-              <Text style={styles.name}>{session.user.userName}</Text>
-              <Text style={styles.email}>{session.user.email}</Text>
-            </View>
-            <Pressable onPress={onSignOut} hitSlop={8}>
-              <Text style={styles.signOut}>Çıkış yap</Text>
+    <View style={[styles.card, styles.account]}>
+      {session.status === 'signedIn' ? (
+        <>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{session.user.userName[0]?.toLocaleUpperCase('tr-TR')}</Text>
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.name}>{session.user.userName}</Text>
+            <Text style={styles.muted}>{session.user.email}</Text>
+          </View>
+          <Pressable onPress={onSignOut} hitSlop={8}>
+            <Text style={styles.signOut}>Çıkış yap</Text>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.flex, styles.muted]}>
+            {session.status === 'loading' ? 'Oturum kontrol ediliyor…' : 'Yürüyüşlerini kaydetmek için giriş yap.'}
+          </Text>
+          {session.status === 'signedOut' && (
+            <Pressable onPress={() => router.push('/login')} style={styles.signIn}>
+              <Text style={styles.signInText}>Giriş yap</Text>
             </Pressable>
-          </>
-        ) : (
-          <>
-            <Text style={[styles.who, styles.email]}>
-              {session.status === 'loading' ? 'Oturum kontrol ediliyor…' : 'Yürüyüşlerini kaydetmek için giriş yap.'}
-            </Text>
-            {session.status === 'signedOut' && (
-              <Pressable onPress={() => router.push('/login')} style={styles.signIn}>
-                <Text style={styles.signInText}>Giriş yap</Text>
-              </Pressable>
-            )}
-          </>
-        )}
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** "Bu ay 12,4 km yürüdün" + son 6 ay grafiği + tüm zamanlar. */
+function StatsCard({ stats }: { stats: TrailStats }) {
+  const { thisMonth, allTime, longest } = stats;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.muted}>Bu ay</Text>
+      <Text style={styles.hero}>
+        {thisMonth.trailCount > 0 ? `${formatDistance(thisMonth.distanceMeters)} yürüdün` : 'Henüz yürümedin'}
+      </Text>
+      {thisMonth.trailCount > 0 && (
+        <Text style={styles.muted}>
+          {thisMonth.trailCount} yürüyüş · {Math.round(thisMonth.elevationGainMeters)} m yokuş
+          {thisMonth.durationSeconds > 0 ? ` · ${formatMinutes(thisMonth.durationSeconds / 60)}` : ''}
+        </Text>
+      )}
+
+      <View style={styles.chart}>
+        <MonthlyBars months={stats.lastMonths} />
       </View>
 
-      <ComingSoon
-        emoji="📊"
-        title="Geçmiş yürüyüşler"
-        text="Yakında: kaydettiğin tüm yürüyüşler ve “Bu ay 42 km yürüdün” gibi istatistikler."
-      />
+      <View style={styles.totals}>
+        <Total label="Toplam yürüyüş" value={String(allTime.trailCount)} />
+        <Total label="Toplam mesafe" value={formatDistance(allTime.distanceMeters)} />
+        <Total label="Toplam yokuş" value={`${Math.round(allTime.elevationGainMeters)} m`} />
+      </View>
+      {longest && (
+        <Text style={[styles.muted, styles.longest]} numberOfLines={1}>
+          🏆 En uzun: {longest.title} ({formatDistance(longest.distanceMeters)})
+        </Text>
+      )}
     </View>
+  );
+}
+
+function Total({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.total}>
+      <Text style={styles.totalValue}>{value}</Text>
+      <Text style={styles.totalLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function TrailRow({ trail, onPress, onLongPress }: { trail: TrailSummary; onPress: () => void; onLongPress: () => void }) {
+  const date = new Date(trail.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const duration =
+    trail.durationSeconds != null ? formatMinutes(trail.durationSeconds / 60) : `~${formatMinutes(trail.estimatedMinutes)}`;
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.card, styles.row, pressed && { opacity: 0.85 }]}
+    >
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle} numberOfLines={1}>
+          {trail.isPublic ? '' : '🔒 '}
+          {trail.title}
+        </Text>
+        <Text style={styles.muted}>
+          {date} ·{' '}
+          <Text style={{ color: difficultyColor[trail.difficulty], fontWeight: '700' }}>
+            {difficultyLabel[trail.difficulty]}
+          </Text>
+        </Text>
+        <Text style={styles.rowStats}>
+          {formatDistance(trail.distanceMeters)} · {Math.round(trail.elevationGainMeters)} m yokuş · {duration}
+        </Text>
+      </View>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    margin: 12,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: colors.card,
-    elevation: 2,
-  },
+  listContent: { paddingBottom: 24 },
+  flex: { flex: 1 },
+  card: { marginHorizontal: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.card, elevation: 2 },
+  account: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 44,
     height: 44,
@@ -76,10 +235,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { color: '#fff', fontSize: 20, fontWeight: '700' },
-  who: { flex: 1 },
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
-  email: { fontSize: 14, color: colors.muted },
+  muted: { fontSize: 14, color: colors.muted },
   signOut: { fontSize: 15, fontWeight: '600', color: colors.danger },
   signIn: { backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
   signInText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  hero: { fontSize: 28, fontWeight: '800', color: colors.text, marginVertical: 2 },
+  chart: { marginTop: 12 },
+  totals: {
+    flexDirection: 'row',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  total: { flex: 1, alignItems: 'center' },
+  totalValue: { fontSize: 17, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  totalLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  longest: { marginTop: 10, textAlign: 'center' },
+  sectionHeader: { marginHorizontal: 16, marginTop: 20 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  hint: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  rowStats: { fontSize: 14, color: colors.text, marginTop: 4 },
+  chevron: { fontSize: 26, color: colors.muted, marginLeft: 8 },
+  errorBox: { marginHorizontal: 12, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: '#FFF3E0' },
+  errorText: { fontSize: 14, color: colors.warning },
+  retry: { fontSize: 14, fontWeight: '700', color: colors.primary, marginTop: 4 },
+  loading: { marginTop: 32 },
+  empty: { alignItems: 'center', padding: 32 },
+  emptyEmoji: { fontSize: 48 },
+  emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 22 },
 });

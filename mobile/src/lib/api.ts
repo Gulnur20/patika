@@ -27,6 +27,7 @@ export type TrailSummary = {
   distanceMeters: number;
   elevationGainMeters: number;
   estimatedMinutes: number;
+  durationSeconds: number | null; // gerçek süre; saat bilgisi yoksa null
   startLatitude: number;
   startLongitude: number;
   isPublic: boolean;
@@ -39,6 +40,23 @@ export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
   description: string | null;
   durationSeconds: number | null;
   pointCount: number;
+};
+
+export type PeriodStats = {
+  trailCount: number;
+  distanceMeters: number;
+  elevationGainMeters: number;
+  durationSeconds: number;
+};
+
+export type MonthStats = { year: number; month: number; trailCount: number; distanceMeters: number };
+
+export type TrailStats = {
+  allTime: PeriodStats;
+  thisMonth: PeriodStats;
+  lastMonths: MonthStats[]; // eskiden yeniye, 6 ay
+  longest: TrailSummary | null;
+  timeZone: string;
 };
 
 export type PagedResult<T> = {
@@ -127,6 +145,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     clearTimeout(timer);
   }
 
+  if (res.status === 204) return undefined as T; // "İçerik yok": ör. silme başarılı
   if (res.ok) return (await res.json()) as T;
 
   // Token gönderdik ama sunucu kabul etmedi: süresi dolmuş ya da geçersiz → çıkış yap.
@@ -164,7 +183,20 @@ export const api = {
   createTrail: (body: CreateTrailRequest) =>
     request<TrailDetails>('/api/trails', { method: 'POST', body: JSON.stringify(body) }),
 
+  getTrail: (id: string) => request<TrailDetails>(`/api/trails/${id}`),
+
   getTrailPath: (id: string) => request<TrailFeature>(`/api/trails/${id}/path`),
+
+  listMyTrails: (page = 1, pageSize = 20) =>
+    request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),
+
+  /** Ay sınırları telefonun saat dilimine göre hesaplansın diye onu da gönderiyoruz (ör. Europe/Istanbul). */
+  getMyStats: () => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
+  },
+
+  deleteTrail: (id: string) => request<void>(`/api/trails/${id}`, { method: 'DELETE' }),
 
   searchNearby(q: NearbyQuery) {
     const params = new URLSearchParams({ lat: String(q.latitude), lon: String(q.longitude) });

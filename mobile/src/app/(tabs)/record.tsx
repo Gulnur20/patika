@@ -28,6 +28,7 @@ import {
 import { api } from '@/lib/api';
 import { difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatDuration } from '@/lib/format';
+import { showTrailOnMap } from '@/lib/navigation';
 import { colors } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
 
@@ -142,7 +143,7 @@ export default function RecordScreen() {
         `${formatDistance(saved.distanceMeters)} · ${Math.round(saved.elevationGainMeters)} m yokuş · ${difficultyLabel[saved.difficulty]}`,
         [
           { text: 'Tamam', style: 'cancel' },
-          { text: 'Haritada göster', onPress: () => router.navigate({ pathname: '/', params: { trailId: saved.id } }) },
+          { text: 'Haritada göster', onPress: () => showTrailOnMap(saved.id) },
         ],
       );
     } catch (e) {
