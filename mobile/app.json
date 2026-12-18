@@ -34,7 +34,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Patika, yürüyüş fotoğraflarını rotalarına eklemen için galerine erişir.",
-          "cameraPermission": false,
+          "cameraPermission": "Patika, yürüyüş sırasında çektiğin fotoğrafları rotana eklemek için kamerayı kullanır.",
           "microphonePermission": false
         }
       ]

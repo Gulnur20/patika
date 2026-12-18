@@ -16,6 +16,7 @@ import { Polyline } from 'react-native-maps';
 
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { useAuth } from '@/features/auth/store';
+import { pendingPhotos, type UploadResult, usePendingPhotoCount } from '@/features/photos/pendingPhotos';
 import { summarize } from '@/features/recording/metrics';
 import { recording, useRecording } from '@/features/recording/store';
 import {
@@ -46,10 +47,14 @@ export default function RecordScreen() {
   const [now, setNow] = useState(() => new Date());
   const [title, setTitle] = useState('');
   const [isPublic, setIsPublic] = useState(true);
+  const [capturing, setCapturing] = useState(false);
+  const photoCount = usePendingPhotoCount();
 
   // Uygulama kapanıp açıldıysa ve yarım kayıt varsa, dinlemeye kaldığı yerden devam et.
   useEffect(() => {
     resumeTrackingIfNeeded().then((r) => r?.ok && setMode(r.mode));
+    // Kamera açıkken Android uygulamayı kapattıysa çekilen fotoğrafı kurtar.
+    pendingPhotos.recoverInterruptedCapture().catch((e) => console.warn('Kamera sonucu alınamadı', e));
   }, []);
 
   // Kayıt sürerken süre her saniye artsın.
@@ -134,18 +139,23 @@ export default function RecordScreen() {
         points: rec.points.map(({ latitude, longitude, elevation, time }) => ({ latitude, longitude, elevation, time })),
       });
 
-      // Sunucuya ulaştı: telefondaki geçici kaydı temizle.
+      // Sunucuya ulaştı: yürüyüşte çekilen fotoğrafları rotaya bağla, telefondaki geçici kaydı temizle.
+      await pendingPhotos.assignToTrail(saved.id);
       await recording.discard();
       setTitle('');
 
       Alert.alert(
         'Rota kaydedildi 🎉',
-        `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} yokuş · ${difficultyLabel[saved.difficulty]}`,
+        `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} yokuş · ${difficultyLabel[saved.difficulty]}` +
+          (photoCount > 0 ? `\n\n📷 ${photoCount} fotoğraf yükleniyor.` : ''),
         [
           { text: 'Tamam', style: 'cancel' },
           { text: 'Haritada göster', onPress: () => showTrailOnMap(saved.id) },
         ],
       );
+
+      // Fotoğraflar arka planda yüklenir (rota kartında birer birer belirir); sadece sorun olursa haber ver.
+      if (photoCount > 0) void pendingPhotos.upload().then(reportPhotoUpload);
     } catch (e) {
       // Kayıt telefonda duruyor; kullanıcı internet gelince tekrar deneyebilir.
       Alert.alert('Kaydedilemedi', e instanceof Error ? e.message : String(e));
@@ -155,10 +165,29 @@ export default function RecordScreen() {
   }
 
   function onDiscard() {
-    Alert.alert('Kaydı sil?', 'Bu yürüyüş kalıcı olarak silinecek.', [
+    const photos = photoCount > 0 ? ` Çektiğin ${photoCount} fotoğraf da silinecek.` : '';
+    Alert.alert('Kaydı sil?', `Bu yürüyüş kalıcı olarak silinecek.${photos}`, [
       { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => void recording.discard() },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: async () => {
+          await pendingPhotos.discardUnassigned();
+          await recording.discard();
+        },
+      },
     ]);
+  }
+
+  async function onCapture() {
+    setCapturing(true);
+    try {
+      await pendingPhotos.capture();
+    } catch (e) {
+      Alert.alert('Fotoğraf çekilemedi', e instanceof Error ? e.message : String(e));
+    } finally {
+      setCapturing(false);
+    }
   }
 
   return (
@@ -198,12 +227,24 @@ export default function RecordScreen() {
         )}
 
         {rec.status === 'recording' && (
-          <BigButton label="Bitir" color={colors.danger} onPress={onFinish} busy={busy} />
+          <View style={styles.row}>
+            <BigButton
+              label={photoCount > 0 ? `📷 ${photoCount}` : '📷'}
+              color={colors.primary}
+              onPress={onCapture}
+              busy={capturing}
+              disabled={busy}
+              style={{ flex: 1 }}
+              accessibilityLabel={`Fotoğraf çek${photoCount > 0 ? `, ${photoCount} fotoğraf çekildi` : ''}`}
+            />
+            <BigButton label="Bitir" color={colors.danger} onPress={onFinish} busy={busy} style={{ flex: 2 }} />
+          </View>
         )}
 
         {rec.status === 'finished' && (
           <>
             <Text style={styles.done}>🎉 Tebrikler, yürüyüş bitti!</Text>
+            {photoCount > 0 && <Text style={styles.meta}>📷 {photoCount} fotoğraf rotayla birlikte yüklenecek.</Text>}
             <TextInput
               style={styles.input}
               value={title}
@@ -241,6 +282,14 @@ function defaultTitle(startedAt: string | null) {
   return `${date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} yürüyüşü`;
 }
 
+/** Yüklenemeyen fotoğraf telefonda bekler; uygulama bir sonraki açılışta tekrar dener. */
+function reportPhotoUpload({ failed, dropped }: UploadResult) {
+  const lines: string[] = [];
+  if (failed > 0) lines.push(`${failed} fotoğraf şimdilik yüklenemedi. İnternet gelince uygulama tekrar deneyecek.`);
+  if (dropped > 0) lines.push(`${dropped} fotoğrafı sunucu kabul etmedi (bozuk dosya ya da rotanın fotoğraf sınırı dolu).`);
+  if (lines.length) Alert.alert('Fotoğraflar', lines.join('\n\n'));
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
@@ -257,12 +306,15 @@ function BigButton(props: {
   busy?: boolean;
   disabled?: boolean;
   style?: object;
+  accessibilityLabel?: string;
 }) {
   const inactive = props.busy || props.disabled;
   return (
     <Pressable
       onPress={props.onPress}
       disabled={inactive}
+      accessibilityRole="button"
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: props.color, opacity: inactive ? 0.5 : pressed ? 0.85 : 1 },

@@ -57,7 +57,7 @@ export async function pickAndAddPhotos(
 }
 
 /** En uzun kenarı UPLOAD_MAX_EDGE olan JPEG. Fotoğraf dik çevrilmiş olarak kaydedilir. */
-async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<string> {
+export async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<string> {
   const context = ImageManipulator.manipulate(asset.uri);
   if (Math.max(asset.width, asset.height) > UPLOAD_MAX_EDGE) {
     context.resize(asset.width >= asset.height ? { width: UPLOAD_MAX_EDGE } : { height: UPLOAD_MAX_EDGE });

@@ -5,9 +5,14 @@ import { colors } from '@/lib/theme';
 // Arka plan konum görevinin uygulama açılır açılmaz tanımlanması gerekiyor.
 import '@/features/recording/tracker';
 import { auth } from '@/features/auth/store';
+import { pendingPhotos } from '@/features/photos/pendingPhotos';
 
-// Kayıtlı oturumu (token) telefonun güvenli deposundan erkenden okumaya başla.
-void auth.ensureLoaded();
+// Kayıtlı oturumu (token) telefonun güvenli deposundan erkenden okumaya başla. Sonra, yürüyüşte
+// çekilip internet olmadığı için yüklenemeyen fotoğraflar varsa onları sessizce tekrar dene.
+void auth
+  .ensureLoaded()
+  .then(() => (auth.getState().status === 'signedIn' ? pendingPhotos.upload() : null))
+  .catch((e) => console.warn('Bekleyen fotoğraflar yüklenemedi', e));
 
 // Giriş ekranı doğrudan açılsa bile altında sekmeler olsun (geri tuşu boşa düşmesin).
 export const unstable_settings = { anchor: '(tabs)' };
