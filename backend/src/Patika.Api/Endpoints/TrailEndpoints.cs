@@ -1,4 +1,5 @@
 using Patika.Application.Trails;
+using Patika.Application.Weather;
 using Patika.Domain.Enums;
 
 namespace Patika.Api.Endpoints;
@@ -67,6 +68,23 @@ public static class TrailEndpoints
         .WithName("RemoveFavorite")
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status401Unauthorized);
+
+        // Rotanın başlangıcındaki hava: şimdi + 3 günlük tahmin, gün doğumu/batımı (Open-Meteo).
+        // Hava servisi o an cevap vermezse 503: telefon kartı havasız gösterir.
+        group.MapGet("/{id:guid}/weather", async (Guid id, HttpContext http, ITrailWeatherService weather, CancellationToken ct) =>
+        {
+            var result = await weather.GetForTrailAsync(id, ct);
+            if (!result.TrailFound) return Results.NotFound();
+            if (result.Forecast is null)
+                return Results.Problem("Hava durumu şu an alınamadı.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            http.Response.Headers.CacheControl = "private, max-age=600"; // telefon 10 dk tekrar sormasın
+            return Results.Ok(result.Forecast);
+        })
+        .WithName("GetTrailWeather")
+        .Produces<WeatherForecast>()
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         // ⭐ Yakınımdaki rotalar:
         // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy

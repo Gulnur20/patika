@@ -210,6 +210,15 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
           .Select(t => new TrailAccess(t.UserId, t.IsPublic))
           .FirstOrDefaultAsync(ct);
 
+    public async Task<TrailStart?> GetStartAsync(Guid id, CancellationToken ct = default)
+    {
+        var row = await db.Trails
+            .Where(t => t.Id == id)
+            .Select(t => new { t.UserId, t.IsPublic, t.StartPoint })
+            .FirstOrDefaultAsync(ct);
+        return row is null ? null : new TrailStart(new TrailAccess(row.UserId, row.IsPublic), row.StartPoint.Y, row.StartPoint.X);
+    }
+
     public Task<bool> IsFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default) =>
         db.TrailFavorites.AnyAsync(f => f.TrailId == trailId && f.UserId == userId, ct);
 

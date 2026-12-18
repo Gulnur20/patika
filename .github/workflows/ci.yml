@@ -64,7 +64,7 @@ jobs:
       - name: Lint
         run: npx expo lint
 
-      - name: Birim testleri (rota takibi hesapları)
+      - name: Birim testleri (rota takibi, hava durumu)
         run: npm test
 
   docker:

@@ -4,6 +4,7 @@ using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Application.Photos;
 using Patika.Application.Trails;
+using Patika.Application.Weather;
 
 namespace Patika.Application;
 
@@ -16,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IOsmTrailImporter, OsmTrailImporter>();
         services.AddScoped<IElevationEnricher, ElevationEnricher>();
         services.AddScoped<ITrailPhotoService, TrailPhotoService>();
+        services.AddScoped<ITrailWeatherService, TrailWeatherService>();
         return services;
     }
 }

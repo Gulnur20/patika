@@ -11,6 +11,8 @@ using Patika.Infrastructure.Images;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
 using Patika.Infrastructure.Repositories;
+using Patika.Application.Weather;
+using Patika.Infrastructure.Weather;
 
 namespace Patika.Infrastructure;
 
@@ -51,6 +53,13 @@ public static class DependencyInjection
         {
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Patika-elevation/1.0");
             http.Timeout = TimeSpan.FromSeconds(60);
+        });
+        // Rota kartındaki hava durumu (Open-Meteo, anahtarsız). Sonuçlar bellekte 30 dk saklanır.
+        services.AddMemoryCache();
+        services.AddHttpClient<IWeatherProvider, OpenMeteoClient>(http =>
+        {
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Patika-weather/1.0");
+            http.Timeout = TimeSpan.FromSeconds(10); // gelmezse kart havasız açılır, beklemeye değmez
         });
         services.AddScoped<IUserRepository, UserRepository>();
 

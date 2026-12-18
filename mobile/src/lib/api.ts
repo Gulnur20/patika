@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import type { WeatherForecast } from '@/features/weather/weather';
 import { File } from 'expo-file-system';
 
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
@@ -309,6 +310,9 @@ export const api = {
   },
 
   deletePhoto: (id: string) => request<void>(`/api/photos/${id}`, { method: 'DELETE' }),
+
+  /** Rotanın başlangıcındaki hava (sunucu Open-Meteo'dan alıp 30 dk saklıyor). */
+  getTrailWeather: (trailId: string) => request<WeatherForecast>(`/api/trails/${trailId}/weather`),
 
   /** Favoriler, son eklenen önce. */
   listFavorites: (page = 1, pageSize = 20) =>

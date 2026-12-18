@@ -39,6 +39,9 @@ public interface ITrailRepository
     /// <summary>Rotayı kim görebilir? Rota yoksa null. (Rotanın binlerce noktası okunmaz.)</summary>
     Task<TrailAccess?> GetAccessAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>Rotanın başlangıç noktası ve kimin görebileceği. Rota yoksa null.</summary>
+    Task<TrailStart?> GetStartAsync(Guid id, CancellationToken ct = default);
+
     Task<bool> IsFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default);
 
     /// <summary>Favorilere ekler. Zaten ekliyse bir şey yapmaz (iki kez basmak hata değil).</summary>
@@ -53,3 +56,5 @@ public interface ITrailRepository
     /// </summary>
     Task<PagedResult<TrailSummaryResponse>> ListFavoritesAsync(Guid userId, TrailListQuery query, CancellationToken ct = default);
 }
+
+public sealed record TrailStart(TrailAccess Access, double Latitude, double Longitude);

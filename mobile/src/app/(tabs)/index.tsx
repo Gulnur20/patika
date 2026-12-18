@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ElevationChart } from '@/components/ElevationChart';
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { PhotoStrip } from '@/components/PhotoStrip';
+import { TrailWeather } from '@/components/TrailWeather';
 import { TrailSearch } from '@/components/TrailSearch';
 import { useAuth } from '@/features/auth/store';
 import { favorites, useIsFavorite } from '@/features/favorites/store';
@@ -124,9 +125,9 @@ export default function ExploreScreen() {
           { latitude: north, longitude: east },
         ],
         // Alttaki kart, yükseklik profili varsa daha uzun: rota kartın arkasında kalmasın.
-        // Fotoğraf şeridi için ~80 px, "Bu rotayı yürü" düğmesi için ~50 px pay.
+        // Fotoğraf şeridi için ~80 px, "Bu rotayı yürü" düğmesi için ~50 px, hava durumu için ~70 px pay.
         {
-          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80 + 50, left: 50 },
+          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80 + 50 + 70, left: 50 },
           animated: true,
         },
       );
@@ -332,6 +333,7 @@ function TrailCard({
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
+      <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
       <Pressable
         style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
         onPress={() => router.push({ pathname: '/follow', params: { trailId: trail.id } })}
