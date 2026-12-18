@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,7 +19,7 @@ import { auth, useAuth } from '@/features/auth/store';
 import { favorites, useFavoriteList } from '@/features/favorites/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import { importGpxFromDevice } from '@/features/trails/importGpx';
-import type { TrailStats, TrailSummary } from '@/lib/api';
+import { API_URL, type TrailStats, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
@@ -51,6 +52,7 @@ export default function HistoryScreen() {
           title="Geçmiş yürüyüşler"
           text="Giriş yapınca kaydettiğin yürüyüşler ve “Bu ay 42 km yürüdün” gibi istatistikler burada görünür."
         />
+        <FooterLinks />
       </View>
     );
   }
@@ -128,7 +130,7 @@ export default function HistoryScreen() {
         ) : undefined
       }
       ListFooterComponent={
-        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <DeleteAccountLink />
+        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <FooterLinks />
       }
     />
   );
@@ -222,14 +224,28 @@ function ImportGpxButton({ onImported }: { onImported: () => void }) {
   );
 }
 
-/** Listenin en altında, göze batmadan: yanlışlıkla basılmasın diye "Çıkış yap"ın yanında değil. */
-function DeleteAccountLink() {
+/**
+ * Listenin en altında, göze batmadan: hesap silme yanlışlıkla basılmasın diye "Çıkış yap"ın yanında değil.
+ * Gizlilik politikası sunucudaki web sayfası (Google Play onu uygulamanın içinden de açılabilir istiyor).
+ */
+function FooterLinks() {
   const session = useAuth();
-  if (session.status !== 'signedIn') return null;
   return (
-    <Pressable onPress={() => router.push('/delete-account')} style={styles.deleteAccount} hitSlop={8}>
-      <Text style={styles.deleteAccountText}>Hesabımı sil</Text>
-    </Pressable>
+    <View style={styles.footer}>
+      <Pressable
+        onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
+        style={styles.footerLink}
+        hitSlop={8}
+        accessibilityRole="link"
+      >
+        <Text style={styles.footerLinkText}>Gizlilik politikası</Text>
+      </Pressable>
+      {session.status === 'signedIn' && (
+        <Pressable onPress={() => router.push('/delete-account')} style={styles.footerLink} hitSlop={8}>
+          <Text style={styles.footerLinkText}>Hesabımı sil</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -367,8 +383,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   signOut: { fontSize: 15, fontWeight: '600', color: colors.danger },
-  deleteAccount: { alignSelf: 'center', marginTop: 24, marginBottom: 8, padding: 8 },
-  deleteAccountText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 24, marginBottom: 8 },
+  footerLink: { padding: 8 },
+  footerLinkText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   signIn: { backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
   signInText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   hero: { fontSize: 28, fontWeight: '800', color: colors.text, marginVertical: 2 },

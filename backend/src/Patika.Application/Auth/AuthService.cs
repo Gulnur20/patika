@@ -21,6 +21,12 @@ public interface IAuthService
 
     /// <summary>Giriş yapmış kullanıcının hesabını ve bütün rotalarını kalıcı olarak siler.</summary>
     Task<DeleteAccountResult> DeleteMeAsync(DeleteAccountRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Uygulama olmadan (web sayfasından) hesap silme: kullanıcı adı/e-posta ve şifreyle. Kullanıcı yoksa da
+    /// WrongPassword döner: hangi adların kayıtlı olduğu bu formdan öğrenilemesin.
+    /// </summary>
+    Task<DeleteAccountResult> DeleteWithCredentialsAsync(LoginRequest request, CancellationToken ct = default);
 }
 
 public enum DeleteAccountResult { Deleted, WrongPassword, NotFound }
@@ -87,6 +93,15 @@ public sealed class AuthService(
             return DeleteAccountResult.WrongPassword;
 
         return await users.DeleteAsync(id, ct) ? DeleteAccountResult.Deleted : DeleteAccountResult.NotFound;
+    }
+
+    public async Task<DeleteAccountResult> DeleteWithCredentialsAsync(LoginRequest request, CancellationToken ct = default)
+    {
+        var user = await users.FindByLoginAsync(User.Normalize(request.Login ?? ""), ct);
+        if (user is null || !hasher.Verify(user.PasswordHash, request.Password ?? ""))
+            return DeleteAccountResult.WrongPassword;
+
+        return await users.DeleteAsync(user.Id, ct) ? DeleteAccountResult.Deleted : DeleteAccountResult.NotFound;
     }
 
     private AuthResponse CreateResponse(User user)

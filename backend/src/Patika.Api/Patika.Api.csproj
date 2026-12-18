@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Gizlilik ve hesap silme sayfaları DLL'e gömülür (WebPageEndpoints). -->
+    <EmbeddedResource Include="Web\*.html" LogicalName="Patika.Api.Web.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Patika.Application\Patika.Application.csproj" />
     <ProjectReference Include="..\Patika.Infrastructure\Patika.Infrastructure.csproj" />
   </ItemGroup>

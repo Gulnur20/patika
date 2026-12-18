@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patika · Hesap silme</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px 18px 48px; line-height: 1.6; color: #1f2a1f; background: #f7f8f5; }
+  h1 { font-size: 1.5rem; }
+  label { display: block; font-weight: 600; margin-top: 14px; }
+  input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 1rem; border: 1px solid #c9d1c6; border-radius: 10px; margin-top: 4px; }
+  button { margin-top: 20px; width: 100%; padding: 12px; font-size: 1rem; font-weight: 700; color: #fff; background: #c62828; border: 0; border-radius: 24px; cursor: pointer; }
+  .box { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .muted { color: #5f6b5f; font-size: .95rem; }
+  .ok { color: #2e7d32; font-weight: 700; }
+  .err { color: #c62828; font-weight: 700; }
+  a { color: #2e7d32; }
+</style>
+</head>
+<body>
+<h1>Patika hesabını sil</h1>
+<!--MESAJ-->
+<div class="box">
+  <p>Hesabın silinince <strong>bütün rotaların, fotoğrafların ve favorilerin</strong> hemen ve kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
+  <p class="muted">Uygulama telefonundaysa aynı işlemi <strong>Geçmiş → Hesabımı sil</strong> ile de yapabilirsin.</p>
+  <form method="post" action="/hesap-silme" autocomplete="off">
+    <label for="login">Kullanıcı adı ya da e-posta</label>
+    <input id="login" name="login" required maxlength="254" autocapitalize="none">
+    <label for="password">Şifre</label>
+    <input id="password" name="password" type="password" required maxlength="200">
+    <button type="submit">Hesabımı kalıcı olarak sil</button>
+  </form>
+</div>
+<p class="muted">Şifreni unuttuysan ya da bir sorun yaşarsan: <a href="https://github.com/Gulnur20/patika/issues">github.com/Gulnur20/patika/issues</a> · <a href="/gizlilik">Gizlilik politikası</a></p>
+</body>
+</html>

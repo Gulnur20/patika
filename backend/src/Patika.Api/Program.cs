@@ -149,6 +149,7 @@ app.MapGet("/health", async (PatikaDbContext db) =>
 app.MapAuthEndpoints();
 app.MapTrailEndpoints();
 app.MapPhotoEndpoints();
+app.MapWebPages();
 
 app.Run();
 

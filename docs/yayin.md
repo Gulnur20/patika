@@ -45,3 +45,12 @@ npx eas-cli@latest build --platform android --profile preview
 Derleme bitince verilen bağlantıdan APK telefona indirilip kurulur. Değişkenlerden biri eksikse derleme baştan durur.
 
 **Not:** Ücretsiz sunucu 15 dk boşta kalınca uyur. Uygulama açılışta onu uyandırır; ilk yükleme ~1 dk sürebilir.
+
+## 5. Google Play için bağlantılar
+
+Play Console'daki formlarda istenen iki adres API'nin kendisinde:
+
+- Gizlilik politikası: `https://patika-api.onrender.com/gizlilik`
+- Hesap silme (uygulama olmadan): `https://patika-api.onrender.com/hesap-silme`
+
+Arka planda konum izni istenmeden önce uygulama açıklama gösteriyor (Play'in "prominent disclosure" şartı). Play'in istediği tanıtım videosunda bu ekran görünmeli.

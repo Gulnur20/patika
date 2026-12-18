@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
 import { colors } from '@/lib/theme';
+import { confirmBackgroundLocation } from './disclosure';
 import { recording } from './store';
 
 // GPS'i dinlemenin iki yolu var:
@@ -51,11 +52,17 @@ async function startForeground() {
   });
 }
 
-async function startBackground(): Promise<boolean> {
+async function startBackground({ askUser }: { askUser: boolean }): Promise<boolean> {
   if (isExpoGo) return false;
 
-  const bg = await Location.requestBackgroundPermissionsAsync();
-  if (bg.status !== 'granted') return false;
+  // İzin daha önce verildiyse tekrar sormuyoruz. Verilmediyse önce açıklama (Google Play şartı),
+  // kullanıcı kabul ederse sistemin izin ekranı. Kayda devam ederken (uygulama yeniden açıldı) hiç sormuyoruz.
+  const current = await Location.getBackgroundPermissionsAsync();
+  if (current.status !== 'granted') {
+    if (!askUser || !(await confirmBackgroundLocation())) return false;
+    const bg = await Location.requestBackgroundPermissionsAsync();
+    if (bg.status !== 'granted') return false;
+  }
 
   if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK))) {
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
@@ -74,13 +81,13 @@ async function startBackground(): Promise<boolean> {
 }
 
 /** GPS dinlemeyi başlatır: önce arka plan, olmazsa ön plan. Kaydın durumuna dokunmaz. */
-async function startListening(): Promise<StartResult> {
+async function startListening({ askUser }: { askUser: boolean }): Promise<StartResult> {
   const fg = await Location.requestForegroundPermissionsAsync();
   if (fg.status !== 'granted') {
     return { ok: false, reason: 'Konum izni olmadan yürüyüş kaydedilemez. Ayarlardan izin verebilirsin.' };
   }
 
-  if (await startBackground()) return { ok: true, mode: 'background' };
+  if (await startBackground({ askUser })) return { ok: true, mode: 'background' };
 
   await startForeground();
   return { ok: true, mode: 'foreground' };
@@ -88,7 +95,7 @@ async function startListening(): Promise<StartResult> {
 
 /** "Başlat" */
 export async function startTracking(): Promise<StartResult> {
-  const result = await startListening();
+  const result = await startListening({ askUser: true });
   if (result.ok) {
     await recording.start();
     // İlk noktayı beklemeden hemen al, harita boş kalmasın.
@@ -103,7 +110,7 @@ export async function startTracking(): Promise<StartResult> {
 export async function resumeTrackingIfNeeded(): Promise<StartResult | null> {
   await recording.ensureLoaded();
   if (recording.getState().status !== 'recording') return null;
-  return startListening();
+  return startListening({ askUser: false });
 }
 
 /** "Bitir" */
