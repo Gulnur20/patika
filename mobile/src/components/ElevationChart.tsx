@@ -52,13 +52,16 @@ export function ElevationChart({
       accessible
       accessibilityLabel={`Yükseklik profili: en alçak ${meters(minElevation)}, en yüksek ${meters(maxElevation)}, uzunluk ${formatDistance(totalDistance)}`}
     >
-      {/* Üst satır: seçili nokta varsa onun değeri, yoksa en yüksek / en alçak. */}
+      {/* Üst satır: seçili nokta varsa onun değeri, yoksa irtifa aralığı. (Ok işareti kullanmıyoruz:
+          "↑ 684 m" tırmanış gibi okunuyordu, oysa en yüksek nokta.) */}
       <View style={styles.header}>
         <Text style={styles.title}>Yükseklik profili</Text>
         <Text style={styles.readout}>
           {selected
             ? `${formatDistance(selected.distance)} · ${meters(selected.elevation)}`
-            : `↑ ${meters(maxElevation)}  ↓ ${meters(minElevation)}`}
+            : Math.round(minElevation) === Math.round(maxElevation)
+              ? meters(maxElevation)
+              : `${Math.round(minElevation)}–${meters(maxElevation)}`}
         </Text>
       </View>
 
