@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { File } from 'expo-file-system';
 
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
 // Geliştirirken API bilgisayarında çalışıyor. Telefon "localhost" deyince kendisini
@@ -211,7 +212,9 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
       },
       signal: controller.signal,
     });
-  } catch {
+  } catch (e) {
+    // Kullanıcıya genel mesaj gösteriyoruz; asıl sebep (zaman aşımı, dosya okunamadı...) geliştirirken terminalde görünsün.
+    if (__DEV__) console.warn(`[api] ${init?.method ?? 'GET'} ${path} gönderilemedi:`, e);
     throw new ApiError(
       IS_REMOTE
         ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.'
@@ -289,8 +292,9 @@ export const api = {
   /** Telefondaki bir JPEG dosyasını rotaya ekler. Yavaş mobil bağlantıda sürebilir: 60 sn bekle. */
   uploadTrailPhoto(trailId: string, fileUri: string, info: PhotoInfo) {
     const form = new FormData();
-    // React Native'de dosya, içeriği değil adresiyle (uri) eklenir; yüklemeyi fetch dosyadan okuyarak yapar.
-    form.append('photo', { uri: fileUri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+    // Expo'nun fetch'i eski React Native biçimini ({ uri, name, type }) kabul etmiyor
+    // ("Unsupported FormDataPart implementation"); expo-file-system'in File'ı Blob gibi davranıyor.
+    form.append('photo', new File(fileUri));
 
     const params = new URLSearchParams();
     if (info.latitude != null && info.longitude != null) {
