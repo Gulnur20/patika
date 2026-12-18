@@ -1,10 +1,21 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { ComingSoon } from '@/components/ComingSoon';
 import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
+import { favorites, useFavoriteList } from '@/features/favorites/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import { importGpxFromDevice } from '@/features/trails/importGpx';
 import type { TrailStats, TrailSummary } from '@/lib/api';
@@ -24,7 +35,10 @@ export default function HistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
-      else void reload();
+      else {
+        void reload();
+        void favorites.reloadList(); // haritada yıldız eklenip çıkarılmış olabilir
+      }
     }, [reload]),
   );
 
@@ -74,7 +88,10 @@ export default function HistoryScreen() {
       refreshControl={
         <RefreshControl
           refreshing={history.refreshing}
-          onRefresh={() => void history.reload()}
+          onRefresh={() => {
+            void history.reload();
+            void favorites.reloadList();
+          }}
           colors={[colors.primary]}
         />
       }
@@ -91,6 +108,7 @@ export default function HistoryScreen() {
           )}
           {history.stats && <StatsCard stats={history.stats} />}
           <ImportGpxButton onImported={() => void history.reload()} />
+          <FavoritesStrip accountId={userId} />
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
@@ -113,6 +131,53 @@ export default function HistoryScreen() {
         history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <DeleteAccountLink />
       }
     />
+  );
+}
+
+/** Yıldızlanan rotalar, yatay kayan kartlar. Dokununca haritada açılır. Hiç favori yoksa nasıl ekleneceğini söyler. */
+function FavoritesStrip({ accountId }: { accountId: string | null }) {
+  const list = useFavoriteList(accountId);
+  if (!list) return null;
+
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>
+        Favorilerim{list.status === 'done' && list.total > 0 ? ` (${list.total})` : ''}
+      </Text>
+      {list.status === 'loading' && <ActivityIndicator style={styles.loading} color={colors.primary} />}
+      {list.status === 'error' && (
+        <Pressable onPress={() => void favorites.reloadList()}>
+          <Text style={styles.errorText}>{list.message}</Text>
+          <Text style={styles.retry}>Tekrar dene</Text>
+        </Pressable>
+      )}
+      {list.status === 'done' && list.trails.length === 0 && (
+        <Text style={styles.hint}>Haritada bir rotaya dokunup ☆ ile favorilerine ekleyebilirsin.</Text>
+      )}
+      {list.status === 'done' && list.trails.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
+          {list.trails.map((t) => (
+            <Pressable
+              key={t.id}
+              onPress={() => showTrailOnMap(t.id)}
+              style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.title}, haritada göster`}
+            >
+              <Text style={styles.favoriteTitle} numberOfLines={2}>
+                ★ {t.title}
+              </Text>
+              <Text style={styles.muted}>
+                <Text style={{ color: difficultyColor[t.difficulty], fontWeight: '700' }}>
+                  {difficultyLabel[t.difficulty]}
+                </Text>
+                {` · ${formatDistance(t.distanceMeters)}`}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
@@ -321,6 +386,9 @@ const styles = StyleSheet.create({
   longest: { marginTop: 10, textAlign: 'center' },
   sectionHeader: { marginHorizontal: 16, marginTop: 20 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  favoriteRow: { gap: 10, paddingVertical: 6, paddingRight: 4 },
+  favoriteCard: { width: 170, marginHorizontal: 0, marginTop: 0, padding: 12, gap: 4 },
+  favoriteTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   hint: { fontSize: 12, color: colors.muted, marginTop: 2 },
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

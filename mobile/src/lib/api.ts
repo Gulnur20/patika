@@ -42,6 +42,7 @@ export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
   description: string | null;
   durationSeconds: number | null;
   pointCount: number;
+  isFavorite: boolean; // giriş yapan kullanıcının favorisinde mi (giriş yoksa false)
 };
 
 export type PeriodStats = {
@@ -308,6 +309,14 @@ export const api = {
   },
 
   deletePhoto: (id: string) => request<void>(`/api/photos/${id}`, { method: 'DELETE' }),
+
+  /** Favoriler, son eklenen önce. */
+  listFavorites: (page = 1, pageSize = 20) =>
+    request<PagedResult<TrailSummary>>(`/api/trails/favorites?page=${page}&pageSize=${pageSize}`),
+
+  addFavorite: (trailId: string) => request<void>(`/api/trails/${trailId}/favorite`, { method: 'PUT' }),
+
+  removeFavorite: (trailId: string) => request<void>(`/api/trails/${trailId}/favorite`, { method: 'DELETE' }),
 
   listMyTrails: (page = 1, pageSize = 20) =>
     request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),

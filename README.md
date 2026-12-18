@@ -30,6 +30,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Rota fotoğrafları:** Yürürken çekilen fotoğraf o anki GPS konumuyla sıraya alınıp rota kaydedilince yükleniyor; galeriden eklenenin yeri çekilme saatinden bulunuyor (Android konumu gizliyor). Sunucu SkiaSharp ile dik çeviriyor, küçültüyor ve EXIF'i siliyor.
 - **Arka planda kayıt:** Ekran kapalıyken de kayıt sürüyor, uygulama kapansa bile yürüyüş kaybolmuyor.
 - **İstatistikler:** Kullanıcının saat dilimine göre aylık özet ve grafik.
+- **Favoriler:** Rota kartında ☆ ile kaydediliyor; çift dokunuşa dayanıklı (`ON CONFLICT DO NOTHING`), sonradan gizlenen rota listeden düşüyor.
 
 ## Çalıştırma
 

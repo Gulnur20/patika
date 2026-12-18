@@ -41,6 +41,33 @@ public static class TrailEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Favorilerim, son eklenen önce: /api/trails/favorites?page=1&pageSize=20
+        group.MapGet("/favorites", async (int? page, int? pageSize, ITrailService trails, CancellationToken ct) =>
+            Results.Ok(await trails.ListMyFavoritesAsync(new TrailListQuery(page ?? 1, pageSize ?? 20), ct)))
+        .RequireAuthorization()
+        .WithName("ListMyFavorites")
+        .Produces<PagedResult<TrailSummaryResponse>>()
+        .Produces(StatusCodes.Status401Unauthorized);
+
+        // Favoriye ekle / çıkar. PUT ve DELETE "tekrarlanabilir": iki kez basmak hata değil, sonuç aynı.
+        group.MapPut("/{id:guid}/favorite", async (Guid id, ITrailService trails, CancellationToken ct) =>
+            await trails.SetFavoriteAsync(id, favorite: true, ct) ? Results.NoContent() : Results.NotFound())
+        .RequireAuthorization()
+        .WithName("AddFavorite")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status401Unauthorized);
+
+        group.MapDelete("/{id:guid}/favorite", async (Guid id, ITrailService trails, CancellationToken ct) =>
+        {
+            await trails.SetFavoriteAsync(id, favorite: false, ct);
+            return Results.NoContent();
+        })
+        .RequireAuthorization()
+        .WithName("RemoveFavorite")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // ⭐ Yakınımdaki rotalar:
         // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy
         // difficulty birden çok verilebilir: &difficulty=Easy&difficulty=Moderate

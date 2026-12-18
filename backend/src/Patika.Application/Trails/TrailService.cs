@@ -27,6 +27,11 @@ public interface ITrailService
     /// <summary>Kendi rotasının adını, açıklamasını, zorluğunu, gizliliğini değiştirir. Rota yoksa ya da başkasınınsa null.</summary>
     Task<TrailDetailsResponse?> UpdateMineAsync(Guid id, UpdateTrailRequest request, CancellationToken ct = default);
 
+    /// <summary>Favorilere ekler (true) ya da çıkarır (false). Rota yoksa ya da görme izni yoksa false.</summary>
+    Task<bool> SetFavoriteAsync(Guid id, bool favorite, CancellationToken ct = default);
+
+    Task<PagedResult<TrailSummaryResponse>> ListMyFavoritesAsync(TrailListQuery query, CancellationToken ct = default);
+
     /// <summary>Başka bir uygulamanın GPX dosyasını giriş yapan kullanıcının rotası olarak kaydeder.</summary>
     Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default);
 }
@@ -75,7 +80,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
     }
 
     public async Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await GetVisibleAsync(id, ct) is { } trail ? ToResponse(trail) : null;
+        await GetVisibleAsync(id, ct) is { } trail ? ToResponse(trail) with { IsFavorite = await IsFavoriteAsync(id, ct) } : null;
 
     public async Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default) =>
         await GetVisibleAsync(id, ct) is { } trail ? TrailGeoJsonMapper.ToFeature(trail) : null;
@@ -117,8 +122,33 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         if (!await trails.UpdateOwnedDetailsAsync(id, currentUser.RequireUserId(), update, ct))
             return null;
 
-        return await trails.GetByIdAsync(id, ct) is { } trail ? ToResponse(trail) : null;
+        return await trails.GetByIdAsync(id, ct) is { } trail
+            ? ToResponse(trail) with { IsFavorite = await IsFavoriteAsync(id, ct) }
+            : null;
     }
+
+    public async Task<bool> SetFavoriteAsync(Guid id, bool favorite, CancellationToken ct = default)
+    {
+        var userId = currentUser.RequireUserId();
+        if (!favorite)
+        {
+            // Rota sonradan gizlendiyse de favoriden çıkarılabilsin; çıkarmak kimseye bir şey göstermez.
+            await trails.RemoveFavoriteAsync(id, userId, ct);
+            return true;
+        }
+
+        var access = await trails.GetAccessAsync(id, ct);
+        if (access is null || (!access.IsPublic && access.OwnerId != userId)) return false;
+
+        await trails.AddFavoriteAsync(id, userId, clock.GetUtcNow().UtcDateTime, ct);
+        return true;
+    }
+
+    public Task<PagedResult<TrailSummaryResponse>> ListMyFavoritesAsync(TrailListQuery query, CancellationToken ct = default) =>
+        trails.ListFavoritesAsync(currentUser.RequireUserId(), query.Normalize(), ct);
+
+    private async Task<bool> IsFavoriteAsync(Guid trailId, CancellationToken ct) =>
+        currentUser.UserId is { } userId && await trails.IsFavoriteAsync(trailId, userId, ct);
 
     public async Task<GpxImportResult> ImportGpxAsync(Stream gpx, bool isPublic, string? fileName, CancellationToken ct = default)
     {

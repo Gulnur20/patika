@@ -87,7 +87,7 @@ public class PhotoTimeLocatorTests
         var t = new DateTimeOffset(T0);
         TrackPointDto At(int minutes) => new(37, 28, null, t.AddMinutes(minutes));
 
-        Assert.Equal([T0, T0.AddMinutes(1)], TrailService.PointTimesOf([At(0), At(1)]));
+        Assert.Equal([T0, T0.AddMinutes(1)], TrailService.PointTimesOf([At(0), At(1)])!);
         Assert.Null(TrailService.PointTimesOf([At(0), new TrackPointDto(37, 28)])); // biri saatsiz
         Assert.Null(TrailService.PointTimesOf([At(1), At(0)])); // zaman geri gidiyor
     }

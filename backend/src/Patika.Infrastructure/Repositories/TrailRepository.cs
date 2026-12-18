@@ -204,6 +204,41 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         await db.SaveChangesAsync(ct); // EF hepsini tek işlemde (transaction) yazar: ya hepsi ya hiçbiri
     }
 
+    public Task<TrailAccess?> GetAccessAsync(Guid id, CancellationToken ct = default) =>
+        db.Trails
+          .Where(t => t.Id == id)
+          .Select(t => new TrailAccess(t.UserId, t.IsPublic))
+          .FirstOrDefaultAsync(ct);
+
+    public Task<bool> IsFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default) =>
+        db.TrailFavorites.AnyAsync(f => f.TrailId == trailId && f.UserId == userId, ct);
+
+    public async Task AddFavoriteAsync(Guid trailId, Guid userId, DateTime nowUtc, CancellationToken ct = default)
+    {
+        // "Varsa dokunma": aynı anda iki istek gelse bile (çift dokunma) hata vermez, tek kayıt kalır.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO trail_favorites (user_id, trail_id, created_at) VALUES ({userId}, {trailId}, {nowUtc}) ON CONFLICT DO NOTHING",
+            ct);
+    }
+
+    public async Task RemoveFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default) =>
+        await db.TrailFavorites.Where(f => f.TrailId == trailId && f.UserId == userId).ExecuteDeleteAsync(ct);
+
+    public async Task<PagedResult<TrailSummaryResponse>> ListFavoritesAsync(Guid userId, TrailListQuery query, CancellationToken ct = default)
+    {
+        var mine = db.TrailFavorites.Where(f => f.UserId == userId && (f.Trail!.IsPublic || f.Trail.UserId == userId));
+        var total = await mine.CountAsync(ct);
+
+        var items = await ToSummariesAsync(mine
+            .OrderByDescending(f => f.CreatedAt)
+            .ThenBy(f => f.TrailId)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(f => f.Trail!), ct);
+
+        return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
+    }
+
     private static async Task<PagedResult<TrailSummaryResponse>> ToPageAsync(
         IQueryable<Trail> source, TrailListQuery query, CancellationToken ct)
     {

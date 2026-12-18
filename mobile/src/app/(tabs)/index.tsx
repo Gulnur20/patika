@@ -10,6 +10,7 @@ import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { TrailSearch } from '@/components/TrailSearch';
 import { useAuth } from '@/features/auth/store';
+import { favorites, useIsFavorite } from '@/features/favorites/store';
 import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
@@ -308,6 +309,7 @@ function TrailCard({
         <Text style={styles.trailTitle} numberOfLines={2}>
           {trail.title}
         </Text>
+        <FavoriteButton trailId={trail.id} />
         <GpxButton trailId={trail.id} />
         <Pressable onPress={onClose} hitSlop={12}>
           <Text style={styles.close}>✕</Text>
@@ -337,6 +339,35 @@ function TrailCard({
       )}
       <PhotoStrip trailId={trail.id} state={photos} canAdd={isMine} onOpen={onOpenPhoto} />
     </View>
+  );
+}
+
+/** ☆ / ★: rotayı "sonra yürürüm" diye kaydeder. Giriş yapılmamışsa önce giriş ekranı. */
+function FavoriteButton({ trailId }: { trailId: string }) {
+  const session = useAuth();
+  const accountId = session.status === 'signedIn' ? session.user.id : null;
+  const isFavorite = useIsFavorite(trailId, accountId);
+
+  function onPress() {
+    if (!accountId) {
+      router.push('/login');
+      return;
+    }
+    favorites.toggle(trailId).catch((e: Error) => Alert.alert('Favori kaydedilemedi', e.message));
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={accountId !== null && isFavorite === null} // durum sunucudan gelene kadar
+      hitSlop={8}
+      style={styles.favoriteButton}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isFavorite === true }}
+      accessibilityLabel={isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+    >
+      <Text style={[styles.favoriteText, isFavorite && styles.favoriteTextActive]}>{isFavorite ? '★' : '☆'}</Text>
+    </Pressable>
   );
 }
 
@@ -430,6 +461,9 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   gpxText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  favoriteButton: { marginLeft: 8, paddingHorizontal: 4 },
+  favoriteText: { fontSize: 24, lineHeight: 28, color: colors.muted },
+  favoriteTextActive: { color: colors.warning },
   photoMarker: {
     width: 30,
     height: 30,

@@ -122,6 +122,32 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("trails", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.TrailFavorite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("TrailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trail_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "TrailId")
+                        .HasName("pk_trail_favorites");
+
+                    b.HasIndex("TrailId")
+                        .HasDatabaseName("ix_trail_favorites_trail_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_trail_favorites_user_id_created_at");
+
+                    b.ToTable("trail_favorites", (string)null);
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.TrailPhoto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -246,6 +272,27 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_trails_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailFavorite", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.Trail", "Trail")
+                        .WithMany()
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_favorites_trails_trail_id");
+
+                    b.HasOne("Patika.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_favorites_users_user_id");
+
+                    b.Navigation("Trail");
 
                     b.Navigation("User");
                 });

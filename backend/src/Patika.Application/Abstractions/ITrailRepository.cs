@@ -35,4 +35,21 @@ public interface ITrailRepository
 
     /// <summary>Rotayı siler ama sadece sahibi o kullanıcıysa. Silindiyse true.</summary>
     Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default);
+
+    /// <summary>Rotayı kim görebilir? Rota yoksa null. (Rotanın binlerce noktası okunmaz.)</summary>
+    Task<TrailAccess?> GetAccessAsync(Guid id, CancellationToken ct = default);
+
+    Task<bool> IsFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>Favorilere ekler. Zaten ekliyse bir şey yapmaz (iki kez basmak hata değil).</summary>
+    Task AddFavoriteAsync(Guid trailId, Guid userId, DateTime nowUtc, CancellationToken ct = default);
+
+    /// <summary>Favorilerden çıkarır. Zaten yoksa bir şey yapmaz.</summary>
+    Task RemoveFavoriteAsync(Guid trailId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Kullanıcının favorileri, son eklenen önce. Sonradan gizlenen başkasının rotası listede görünmez
+    /// (favori kaydı durur, sahibi tekrar herkese açarsa geri gelir).
+    /// </summary>
+    Task<PagedResult<TrailSummaryResponse>> ListFavoritesAsync(Guid userId, TrailListQuery query, CancellationToken ct = default);
 }

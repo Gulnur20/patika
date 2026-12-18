@@ -40,7 +40,8 @@ public sealed record TrailDetailsResponse(
     int PointCount,
     bool IsPublic,
     string? OwnerUserName,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    bool IsFavorite = false); // giriş yapan kullanıcı bu rotayı favorilerine eklemiş mi
 
 /// <summary>PUT /api/trails/{id}: kullanıcının değiştirebildiği alanların hepsi (gönderilmeyen alan boşaltılır).</summary>
 public sealed record UpdateTrailRequest(
