@@ -86,12 +86,21 @@ public sealed class TrailPhotoService(
         }
 
         var now = clock.GetUtcNow().UtcDateTime;
+        var takenAt = PlausibleTakenAt(info.TakenAt, now);
+
+        // Konum gelmediyse (Android galeriden seçilen fotoğrafın konumunu gizliyor) çekilme anında
+        // rotanın neresinde olduğumuza bakıyoruz. Konum gelip rotadan uzak çıktıysa bunu yapmıyoruz:
+        // fotoğraf başka bir yerde çekilmiş, saatin denk gelmesi tesadüf.
+        var photoLocation = target.IsNearTrail ? location : null;
+        if (location is null && takenAt is { } t && await photos.GetTimelineAsync(trailId, ct) is { } timeline)
+            photoLocation = PhotoTimeLocator.Locate(timeline.Path, timeline.Times, t);
+
         var photo = new TrailPhoto
         {
             Id = Guid.NewGuid(),
             TrailId = trailId,
-            Location = target.IsNearTrail ? location : null,
-            TakenAt = PlausibleTakenAt(info.TakenAt, now),
+            Location = photoLocation,
+            TakenAt = takenAt,
             Width = processed.Width,
             Height = processed.Height,
             CreatedAt = now,

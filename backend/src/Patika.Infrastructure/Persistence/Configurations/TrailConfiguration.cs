@@ -19,6 +19,9 @@ public class TrailConfiguration : IEntityTypeConfiguration<Trail>
         builder.Property(t => t.Path).HasColumnType("geography (LineStringZ, 4326)");
         builder.Property(t => t.StartPoint).HasColumnType("geography (Point, 4326)");
 
+        // PostgreSQL dizisi: noktaların saatleri tek sütunda, ayrı bir "noktalar" tablosuna gerek yok.
+        builder.Property(t => t.PointTimes).HasColumnType("timestamp with time zone[]");
+
         // GiST indeksi: "10 km içindekiler" sorgusunu tüm tabloyu taramadan, hızlıca yapar.
         builder.HasIndex(t => t.StartPoint).HasMethod("gist");
 

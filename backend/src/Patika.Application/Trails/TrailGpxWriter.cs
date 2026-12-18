@@ -61,21 +61,27 @@ public static class TrailGpxWriter
                 xml.WriteElementString("text", Ns, "OpenStreetMap");
                 xml.WriteEndElement();
             }
-            xml.WriteElementString("time", Ns, DateTime.SpecifyKind(trail.CreatedAt, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", Inv));
+            xml.WriteElementString("time", Ns, Utc(trail.CreatedAt));
             xml.WriteEndElement(); // metadata
 
             xml.WriteStartElement("trk", Ns);
             xml.WriteElementString("name", Ns, trail.Title);
             xml.WriteElementString("type", Ns, "hiking");
             xml.WriteStartElement("trkseg", Ns);
-            foreach (var c in trail.Path.Coordinates)
+            var coordinates = trail.Path.Coordinates;
+            var times = trail.PointTimes?.Length == coordinates.Length ? trail.PointTimes : null;
+            for (var i = 0; i < coordinates.Length; i++)
             {
+                var c = coordinates[i];
                 xml.WriteStartElement("trkpt", Ns);
                 xml.WriteAttributeString("lat", c.Y.ToString("0.#######", Inv)); // 7 basamak ≈ 1 cm
                 xml.WriteAttributeString("lon", c.X.ToString("0.#######", Inv));
                 // İrtifa bilinmiyorsa hiç yazmıyoruz: "0 m" yazmak deniz seviyesi demek olur.
                 if (trail.HasElevation && !double.IsNaN(c.Z))
                     xml.WriteElementString("ele", Ns, c.Z.ToString("0.#", Inv));
+                // Şemada sıra: ele, time. Saatle başka uygulamalar süreyi ve hızı da gösterebiliyor.
+                if (times is not null)
+                    xml.WriteElementString("time", Ns, Utc(times[i]));
                 xml.WriteEndElement();
             }
             xml.WriteEndElement(); // trkseg
@@ -86,6 +92,10 @@ public static class TrailGpxWriter
 
         return new GpxFile(FileNameFor(trail.Title), stream.ToArray());
     }
+
+    /// <summary>Veritabanından gelen saat UTC'dir; GPX "2026-12-16T08:00:05Z" biçimini bekler.</summary>
+    private static string Utc(DateTime time) =>
+        DateTime.SpecifyKind(time, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", Inv);
 
     /// <summary>"Karia Yolu - Muğla (1/11)" → "karia-yolu-mugla-1-11.gpx": her sistemde sorunsuz dosya adı.</summary>
     public static string FileNameFor(string title)

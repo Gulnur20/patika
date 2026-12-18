@@ -25,6 +25,12 @@ public interface ITrailPhotoRepository
     Task<PhotoUploadTarget?> GetUploadTargetAsync(Guid trailId, Guid userId, Point? location, double maxDistanceMeters,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// Rotanın çizgisi ve noktalarının saatleri. Noktaların saati saklanmamışsa (ör. OSM rotası) ya da
+    /// rota yoksa null. Sadece konumu bilinmeyen fotoğraf eklenirken okunur.
+    /// </summary>
+    Task<TrailTimeline?> GetTimelineAsync(Guid trailId, CancellationToken ct = default);
+
     /// <summary>Fotoğrafı resmiyle (photo.Image) birlikte kaydeder.</summary>
     Task AddAsync(TrailPhoto photo, CancellationToken ct = default);
 
@@ -42,6 +48,8 @@ public interface ITrailPhotoRepository
 }
 
 public sealed record PhotoUploadTarget(int PhotoCount, bool IsNearTrail);
+
+public sealed record TrailTimeline(LineString Path, DateTime[] Times);
 
 public sealed record TrailAccess(Guid OwnerId, bool IsPublic);
 

@@ -87,7 +87,8 @@ function report({ added, withoutLocation, errors }: AddPhotosResult) {
   if (errors.length) lines.push(...errors);
   if (withoutLocation > 0) {
     lines.push(
-      `${withoutLocation} fotoğrafta konum bilgisi yok ya da rotadan uzakta çekilmiş: galeride görünür, haritada görünmez.`,
+      // Konum ya fotoğraftan ya da çekilme saatinden (yürüyüşün o anındaki yer) bulunuyor.
+      `${withoutLocation} fotoğrafın yeri bulunamadı (yürüyüş sırasında çekilmemiş ya da rotadan uzakta): galeride görünür, haritada görünmez.`,
     );
   }
   if (lines.length) Alert.alert(added ? `${added} fotoğraf eklendi` : 'Fotoğraf eklenemedi', lines.join('\n\n'));

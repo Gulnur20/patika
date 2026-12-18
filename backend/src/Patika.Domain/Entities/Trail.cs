@@ -36,6 +36,13 @@ public class Trail
     /// </summary>
     public bool HasElevation { get; set; }
 
+    /// <summary>
+    /// Path'teki her noktanın kaydedildiği an (UTC), aynı sırayla. Sadece bütün noktaların saati
+    /// biliniyorsa dolu (telefon kaydı, saatli GPX); OpenStreetMap rotalarında boş.
+    /// Galeriden eklenen fotoğrafın yerini çekilme anından bulmak için kullanılır.
+    /// </summary>
+    public DateTime[]? PointTimes { get; set; }
+
     /// <summary>Başlangıç noktası. "Yakınımdaki rotalar" araması bunu kullanır.</summary>
     public required Point StartPoint { get; set; }
 

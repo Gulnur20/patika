@@ -92,6 +92,54 @@ public class PhotoTests(PatikaApiFactory api)
         Assert.Null(photo.Longitude);
     }
 
+    private static string TakenAt(DateTimeOffset t) => Uri.EscapeDataString(t.ToString("o"));
+
+    [Fact]
+    public async Task PhotoWithoutLocation_IsPlacedWhereWeWereAtThatMoment()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosaat");
+        var now = DateTimeOffset.UtcNow;
+        // Kuzeye yürüyüş, 5 dakikada bir nokta: 10 dk önce 37.2153, 5 dk önce 37.2203, şimdi 37.2253.
+        var request = new CreateTrailRequest("Saatli rota", null, null, true,
+        [
+            new TrackPointDto(37.2153, 28.3636, 10, now.AddMinutes(-10)),
+            new TrackPointDto(37.2203, 28.3636, 20, now.AddMinutes(-5)),
+            new TrackPointDto(37.2253, 28.3636, 30, now),
+        ]);
+        var trail = (await (await owner.PostAsJsonAsync("/api/trails", request, PatikaApiFactory.Json))
+            .Content.ReadFromJsonAsync<TrailDetailsResponse>(PatikaApiFactory.Json))!;
+
+        // Android galeriden seçilen fotoğrafın konumunu gizliyor, sadece saati geliyor: 7,5 dk önce.
+        var photo = await UploadOkAsync(owner, trail.Id, $"?takenAt={TakenAt(now.AddMinutes(-7.5))}");
+
+        Assert.Equal(37.2178, photo.Latitude!.Value, 4);
+        Assert.Equal(28.3636, photo.Longitude!.Value, 6);
+    }
+
+    [Fact]
+    public async Task PhotoFarFromTrail_IsNotMovedOntoItByItsTime()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosaatuzak");
+        var trail = await CreateTrailAsync(owner);
+
+        // Saat yürüyüşe denk geliyor ama fotoğraf İstanbul'da çekilmiş: konum saatten önemli.
+        var photo = await UploadOkAsync(owner, trail.Id,
+            $"?lat=41.0082&lon=28.9784&takenAt={TakenAt(DateTimeOffset.UtcNow.AddMinutes(-10))}");
+
+        Assert.Null(photo.Latitude);
+    }
+
+    [Fact]
+    public async Task PhotoTakenOnAnotherDay_StaysWithoutLocation()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotobaskagun");
+        var trail = await CreateTrailAsync(owner);
+
+        var photo = await UploadOkAsync(owner, trail.Id, $"?takenAt={TakenAt(DateTimeOffset.UtcNow.AddDays(-3))}");
+
+        Assert.Null(photo.Latitude);
+    }
+
     [Fact]
     public async Task PrivateTrailPhotos_AreHiddenFromOthers()
     {

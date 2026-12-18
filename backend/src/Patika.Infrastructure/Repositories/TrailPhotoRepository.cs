@@ -26,6 +26,15 @@ public sealed class TrailPhotoRepository(PatikaDbContext db) : ITrailPhotoReposi
                 .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<TrailTimeline?> GetTimelineAsync(Guid trailId, CancellationToken ct = default)
+    {
+        var row = await db.Trails
+            .Where(t => t.Id == trailId && t.PointTimes != null)
+            .Select(t => new { t.Path, t.PointTimes })
+            .FirstOrDefaultAsync(ct);
+        return row is null ? null : new TrailTimeline(row.Path, row.PointTimes!);
+    }
+
     public async Task AddAsync(TrailPhoto photo, CancellationToken ct = default)
     {
         db.TrailPhotos.Add(photo); // photo.Image de eklenir (iki tablo, tek işlem)

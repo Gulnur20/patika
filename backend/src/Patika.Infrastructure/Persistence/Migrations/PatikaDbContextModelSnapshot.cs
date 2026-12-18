@@ -85,6 +85,10 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasColumnType("geography (LineStringZ, 4326)")
                         .HasColumnName("path");
 
+                    b.PrimitiveCollection<DateTime[]>("PointTimes")
+                        .HasColumnType("timestamp with time zone[]")
+                        .HasColumnName("point_times");
+
                     b.Property<Point>("StartPoint")
                         .IsRequired()
                         .HasColumnType("geography (Point, 4326)")

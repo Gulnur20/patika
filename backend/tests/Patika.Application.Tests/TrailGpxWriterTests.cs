@@ -76,6 +76,24 @@ public class TrailGpxWriterTests
     }
 
     [Fact]
+    public void Write_WithPointTimes_AddsTimeAfterEle()
+    {
+        var trail = Sample();
+        trail.PointTimes = [new DateTime(2026, 12, 16, 9, 30, 0, DateTimeKind.Utc), new DateTime(2026, 12, 16, 9, 45, 5, DateTimeKind.Utc)];
+
+        var points = Parse(TrailGpxWriter.Write(trail)).Descendants(Gpx + "trkpt").ToList();
+
+        Assert.Equal("2026-12-16T09:45:05Z", points[1].Element(Gpx + "time")!.Value);
+        Assert.Equal([Gpx + "ele", Gpx + "time"], points[1].Elements().Select(e => e.Name)); // şemadaki sıra
+    }
+
+    [Fact]
+    public void Write_WithoutPointTimes_OmitsPointTime()
+    {
+        Assert.Empty(Parse(TrailGpxWriter.Write(Sample())).Descendants(Gpx + "trkpt").Elements(Gpx + "time"));
+    }
+
+    [Fact]
     public void Write_OsmTrail_HasLicenseAndSourceLink()
     {
         var metadata = Parse(TrailGpxWriter.Write(Sample(osmId: 15740678))).Root!.Element(Gpx + "metadata")!;

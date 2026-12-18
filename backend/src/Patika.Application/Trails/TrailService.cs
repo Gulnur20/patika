@@ -62,6 +62,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
             EstimatedMinutes = metrics.EstimatedMinutes,
             Path = Geo.CreateLineString(coordinates),
             HasElevation = elevations is not null,
+            PointTimes = PointTimesOf(points),
             StartPoint = Geography.Point(points[0].Latitude, points[0].Longitude),
             IsPublic = request.IsPublic,
             CreatedAt = WalkedAtUtc(points, clock.GetUtcNow().UtcDateTime)
@@ -155,6 +156,22 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
     {
         var start = points.Where(p => p.Time.HasValue).Select(p => p.Time!.Value.UtcDateTime).DefaultIfEmpty(nowUtc).Min();
         return start <= nowUtc ? start : nowUtc;
+    }
+
+    /// <summary>
+    /// Noktaların saatleri (UTC), ancak hepsinde saat varsa ve zaman geri gitmiyorsa. Yarım ya da
+    /// karışık saatler fotoğrafı yanlış yere koyar; o durumda hiç saklamıyoruz.
+    /// </summary>
+    public static DateTime[]? PointTimesOf(IReadOnlyList<TrackPointDto> points)
+    {
+        var times = new DateTime[points.Count];
+        for (var i = 0; i < points.Count; i++)
+        {
+            if (points[i].Time is not { } t) return null;
+            times[i] = t.UtcDateTime;
+            if (i > 0 && times[i] < times[i - 1]) return null;
+        }
+        return times;
     }
 
     /// <summary>

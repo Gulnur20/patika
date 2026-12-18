@@ -13,7 +13,10 @@ public class TrailPhoto
     public Guid TrailId { get; set; }
     public Trail? Trail { get; set; }
 
-    /// <summary>Çekildiği yer (fotoğrafın konum bilgisinden). Bilinmiyorsa ya da rotadan çok uzaksa boş.</summary>
+    /// <summary>
+    /// Çekildiği yer: fotoğrafın konum bilgisinden, o yoksa çekilme anında rotanın neresinde olunduğundan.
+    /// Bilinmiyorsa ya da rotadan çok uzaksa boş.
+    /// </summary>
     public Point? Location { get; set; }
 
     /// <summary>Çekildiği an. Bilinmiyorsa boş; sıralamada yüklenme anı kullanılır.</summary>
