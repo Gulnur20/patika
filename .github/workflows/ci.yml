@@ -41,7 +41,7 @@ jobs:
         run: dotnet test --no-build -c Release --logger "console;verbosity=normal"
 
   mobile:
-    name: Mobil (tip kontrolü + lint)
+    name: Mobil (tip kontrolü + lint + test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,6 +63,9 @@ jobs:
 
       - name: Lint
         run: npx expo lint
+
+      - name: Birim testleri (rota takibi hesapları)
+        run: npm test
 
   docker:
     name: Docker imajı

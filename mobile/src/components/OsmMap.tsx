@@ -28,11 +28,13 @@ type Props = {
   showsUserLocation?: boolean;
   onRegionChangeComplete?: (region: Region) => void;
   onPress?: () => void;
+  /** Kullanıcı haritayı parmağıyla kaydırdı (ör. konumu takip etmeyi bırakmak için). */
+  onPanDrag?: () => void;
   children?: ReactNode;
 };
 
 export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
-  { initialRegion, showsUserLocation = true, onRegionChangeComplete, onPress, children },
+  { initialRegion, showsUserLocation = true, onRegionChangeComplete, onPress, onPanDrag, children },
   ref,
 ) {
   return (
@@ -51,6 +53,7 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         toolbarEnabled={false}
         onRegionChangeComplete={onRegionChangeComplete}
         onPress={onPress}
+        onPanDrag={onPanDrag}
       >
         <UrlTile
           urlTemplate={TILE_URL}

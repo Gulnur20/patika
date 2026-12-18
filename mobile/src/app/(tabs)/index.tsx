@@ -124,9 +124,9 @@ export default function ExploreScreen() {
           { latitude: north, longitude: east },
         ],
         // Alttaki kart, yükseklik profili varsa daha uzun: rota kartın arkasında kalmasın.
-        // Fotoğraf şeridi için de ~80 px pay.
+        // Fotoğraf şeridi için ~80 px, "Bu rotayı yürü" düğmesi için ~50 px pay.
         {
-          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80, left: 50 },
+          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80 + 50, left: 50 },
           animated: true,
         },
       );
@@ -332,6 +332,13 @@ function TrailCard({
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
+      <Pressable
+        style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
+        onPress={() => router.push({ pathname: '/follow', params: { trailId: trail.id } })}
+        accessibilityRole="button"
+      >
+        <Text style={styles.followText}>🧭 Bu rotayı yürü</Text>
+      </Pressable>
       {profile && (
         <View style={styles.profile}>
           <ElevationChart profile={profile} onScrub={onScrub} />
@@ -450,6 +457,15 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   profile: { marginTop: 10 },
+  followButton: {
+    marginTop: 10,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  followText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   gpxButton: {
     minWidth: 64,
     alignItems: 'center',
