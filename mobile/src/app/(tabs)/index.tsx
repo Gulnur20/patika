@@ -15,6 +15,7 @@ import { useAuth } from '@/features/auth/store';
 import { favorites, useIsFavorite } from '@/features/favorites/store';
 import { offlineTrails, useOfflineStatus, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
 import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
+import { recordLines } from '@/features/records/recordText';
 import { useReviews } from '@/features/reviews/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
@@ -413,6 +414,9 @@ function TrailCard({
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
+      {isMine && !trail.isPlanned && trail.durationSeconds != null && (
+        <RecordLine trailId={trail.id} durationSeconds={trail.durationSeconds} />
+      )}
       <ReviewSummary trail={trail} isMine={isMine} />
       <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
       <View style={styles.actions}>
@@ -432,6 +436,29 @@ function TrailCard({
       )}
       <PhotoStrip trailId={trail.id} state={photos} canAdd={signedIn} onOpen={onOpenPhoto} />
     </View>
+  );
+}
+
+/** Kendi yürüyüşümse ve bu rotayı daha önce de yürüdüysem: "🏁 3. kez · ⚡ 6 dk hızlı · 🏆". İlk kezse yer kaplamaz. */
+function RecordLine({ trailId, durationSeconds }: { trailId: string; durationSeconds: number }) {
+  const [lines, setLines] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getTrailRecord(trailId)
+      .then((record) => !cancelled && setLines(recordLines(record, durationSeconds, t.personalRecord, formatMinutes)))
+      .catch(() => {}); // internet yoksa göstermemek yeterli
+    return () => {
+      cancelled = true;
+    };
+  }, [trailId, durationSeconds]);
+
+  if (lines.length === 0) return null;
+  return (
+    <Text style={styles.recordLine} numberOfLines={3}>
+      {lines.join(' · ')}
+    </Text>
   );
 }
 
@@ -628,6 +655,7 @@ const styles = themed(() => StyleSheet.create({
   },
   planText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
   ownerLink: { color: colors.primaryDark, fontWeight: '600' },
+  recordLine: { fontSize: 13, color: colors.text, marginTop: 6 },
   plannedBadge: { fontSize: 13, color: colors.muted, marginTop: 4 },
   trailCard: {
     position: 'absolute',

@@ -303,6 +303,15 @@ export const tr = {
     openA11y: (name: string) => `${name} profilini aç`,
   },
 
+  personalRecord: {
+    nthTime: (count: number) => `🏁 Bu rotayı ${count}. kez yürüdün`,
+    newBest: '🏆 Bu rotadaki en iyi süren!',
+    faster: (difference: string) => `⚡ Geçen seferden ${difference} hızlısın.`,
+    slower: (difference: string) => `Geçen seferden ${difference} yavaşsın.`,
+    same: 'Geçen seferle aynı sürede yürüdün.',
+    best: (time: string) => `En iyi süren: ${time}`,
+  },
+
   heatmap: {
     title: 'Isı haritam',
     open: '🔥 Isı haritam',

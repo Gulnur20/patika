@@ -26,9 +26,10 @@ import {
   stopTracking,
   type TrackingMode,
 } from '@/features/recording/tracker';
+import { recordLines } from '@/features/records/recordText';
 import { api } from '@/lib/api';
 import { difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatDuration, formatElevation } from '@/lib/format';
+import { formatDistance, formatDuration, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
 import { locale, t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
@@ -147,9 +148,18 @@ export default function RecordScreen() {
       await recording.discard();
       setTitle('');
 
+      // Bu rotayı daha önce yürüdüysem: "Geçen seferden 6 dk hızlısın". Gelmezse (internet) sessizce atla.
+      const record =
+        saved.durationSeconds != null ? await api.getTrailRecord(saved.id).catch(() => null) : null;
+      const recordText =
+        record && saved.durationSeconds != null
+          ? recordLines(record, saved.durationSeconds, t.personalRecord, formatMinutes).join('\n')
+          : '';
+
       Alert.alert(
-        t.record.savedTitle,
+        record?.isBest ? `${t.record.savedTitle} 🏆` : t.record.savedTitle,
         `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} ${t.trail.climbSuffix} · ${difficultyLabel[saved.difficulty]}` +
+          (recordText ? `\n\n${recordText}` : '') +
           (photoCount > 0 ? `\n\n${t.record.photosUploading(photoCount)}` : ''),
         [
           { text: t.common.ok, style: 'cancel' },

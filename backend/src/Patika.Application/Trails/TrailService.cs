@@ -24,6 +24,12 @@ public interface ITrailService
     /// <summary>"Bu ay 42 km yürüdün": giriş yapan kullanıcının istatistikleri, kendi saat dilimine göre.</summary>
     Task<TrailStatsResponse> GetMyStatsAsync(TimeZoneInfo timeZone, CancellationToken ct = default);
 
+    /// <summary>
+    /// Kendi yürüyüşümü aynı rotadaki önceki yürüyüşlerimle karşılaştırır. Rota yoksa, başkasınınsa,
+    /// planlanmışsa ya da süresi bilinmiyorsa null.
+    /// </summary>
+    Task<TrailRecordResponse?> GetMyRecordAsync(Guid id, CancellationToken ct = default);
+
     /// <summary>"Nerelerde yürüdüm?": giriş yapan kullanıcının bütün yürüyüşlerinin çizgileri.</summary>
     Task<TrailHeatmapResponse> GetMyHeatmapAsync(CancellationToken ct = default);
 
@@ -119,6 +125,22 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var since = TrailStatsCalculator.WindowStartUtc(now, timeZone);
         var data = await trails.GetOwnerStatsAsync(currentUser.RequireUserId(), since, ct);
         return TrailStatsCalculator.Build(data, now, timeZone);
+    }
+
+    public async Task<TrailRecordResponse?> GetMyRecordAsync(Guid id, CancellationToken ct = default)
+    {
+        var me = currentUser.RequireUserId();
+        var trail = await trails.GetByIdAsync(id, ct);
+        if (trail is null || trail.UserId != me || trail.IsPlanned || trail.DurationSeconds is not { } duration) return null;
+
+        var length = trail.DistanceMeters;
+        var candidates = await trails.ListRouteCandidatesAsync(me, id, trail.StartPoint, RouteMatcher.EndpointToleranceMeters,
+            length * (1 - RouteMatcher.LengthTolerance), length * (1 + RouteMatcher.LengthTolerance), ct);
+        var sameRoute = candidates
+            .Where(c => RouteMatcher.IsSameRoute(trail.Path, length, c.Path, c.DistanceMeters))
+            .Select(c => new RecordWalk(c.TrailId, c.WalkedAt, c.DurationSeconds))
+            .ToList();
+        return TrailRecordBuilder.Build(new RecordWalk(trail.Id, trail.CreatedAt, duration), sameRoute);
     }
 
     public async Task<TrailHeatmapResponse> GetMyHeatmapAsync(CancellationToken ct = default) =>

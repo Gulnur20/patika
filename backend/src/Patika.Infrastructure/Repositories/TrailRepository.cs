@@ -142,6 +142,25 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
     }
 
+    /// <summary>Çok yürünen bir rotada bile birkaç sorgu: en yeni bu kadar aday yeter.</summary>
+    private const int MaxRouteCandidates = 100;
+
+    public async Task<IReadOnlyList<RouteCandidate>> ListRouteCandidatesAsync(Guid userId, Guid excludeTrailId, NetTopologySuite.Geometries.Point start,
+        double startRadiusMeters, double minLengthMeters, double maxLengthMeters, CancellationToken ct = default)
+    {
+        // Başlangıç noktası filtresi GiST indeksini kullanır (ST_DWithin); çizgiler sadece adaylar için okunur.
+        var rows = await db.Trails
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.Id != excludeTrailId && !t.IsPlanned && t.DurationSeconds != null
+                        && t.DistanceMeters >= minLengthMeters && t.DistanceMeters <= maxLengthMeters
+                        && t.StartPoint.IsWithinDistance(start, startRadiusMeters))
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(MaxRouteCandidates)
+            .Select(t => new { t.Id, t.Path, t.DistanceMeters, t.DurationSeconds, t.CreatedAt })
+            .ToListAsync(ct);
+        return rows.Select(r => new RouteCandidate(r.Id, r.Path, r.DistanceMeters, r.DurationSeconds!.Value, r.CreatedAt)).ToList();
+    }
+
     public async Task<IReadOnlyList<HeatmapWalk>> ListOwnerPathsAsync(Guid userId, CancellationToken ct = default) =>
         // Sadece iki sütun: açıklama, saatler, fotoğraflar okunmaz.
         await db.Trails

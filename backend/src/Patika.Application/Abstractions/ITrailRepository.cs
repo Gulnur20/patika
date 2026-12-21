@@ -30,6 +30,13 @@ public interface ITrailRepository
     /// </summary>
     Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
+    /// <summary>
+    /// "Aynı rotayı daha önce yürüdüm mü?" için adaylar: kullanıcının başlangıcı yakın, uzunluğu bu aralıkta,
+    /// süresi bilinen yürüyüşleri (planlananlar ve verilen rota hariç). Asıl karşılaştırma RouteMatcher'da.
+    /// </summary>
+    Task<IReadOnlyList<RouteCandidate>> ListRouteCandidatesAsync(Guid userId, Guid excludeTrailId, NetTopologySuite.Geometries.Point start,
+        double startRadiusMeters, double minLengthMeters, double maxLengthMeters, CancellationToken ct = default);
+
     /// <summary>Kullanıcının bütün rotalarının çizgisi ve uzunluğu (ısı haritası için), eskiden yeniye.</summary>
     Task<IReadOnlyList<HeatmapWalk>> ListOwnerPathsAsync(Guid userId, CancellationToken ct = default);
 

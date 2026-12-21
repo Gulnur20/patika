@@ -303,6 +303,15 @@ export const en: Strings = {
     openA11y: (name: string) => `Open ${name}'s profile`,
   },
 
+  personalRecord: {
+    nthTime: (count: number) => `🏁 You've walked this route ${count} times`,
+    newBest: '🏆 Your best time on this route!',
+    faster: (difference: string) => `⚡ ${difference} faster than last time.`,
+    slower: (difference: string) => `${difference} slower than last time.`,
+    same: 'Same time as last time.',
+    best: (time: string) => `Your best: ${time}`,
+  },
+
   heatmap: {
     title: 'My heatmap',
     open: '🔥 My heatmap',

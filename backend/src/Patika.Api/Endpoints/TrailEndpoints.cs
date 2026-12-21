@@ -79,6 +79,16 @@ public static class TrailEndpoints
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Kişisel rekor: bu yürüyüşüm, aynı rotadaki önceki yürüyüşlerimle karşılaştırıldığında.
+        // Başkasının rotası, planlanmış ya da süresi bilinmeyen rota için 404.
+        group.MapGet("/{id:guid}/record", async (Guid id, ITrailService trails, CancellationToken ct) =>
+            await trails.GetMyRecordAsync(id, ct) is { } record ? Results.Ok(record) : Results.NotFound())
+        .RequireAuthorization()
+        .WithName("GetMyTrailRecord")
+        .Produces<TrailRecordResponse>()
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // Rotanın başlangıcındaki hava: şimdi + 3 günlük tahmin, gün doğumu/batımı (Open-Meteo).
         // Hava servisi o an cevap vermezse 503: telefon kartı havasız gösterir.
         group.MapGet("/{id:guid}/weather", async (Guid id, HttpContext http, ITrailWeatherService weather, CancellationToken ct) =>

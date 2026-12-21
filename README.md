@@ -30,6 +30,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Rota fotoğrafları:** Herkes gördüğü rotaya ekleyebiliyor (ekleyen ya da rotanın sahibi silebiliyor). Yürürken çekilen fotoğraf o anki GPS konumuyla sıraya alınıp rota kaydedilince yükleniyor; galeriden eklenenin yeri çekilme saatinden bulunuyor (Android konumu gizliyor). Sunucu SkiaSharp ile dik çeviriyor, küçültüyor ve EXIF'i siliyor.
 - **Arka planda kayıt:** Ekran kapalıyken de kayıt sürüyor, uygulama kapansa bile yürüyüş kaybolmuyor.
 - **İstatistikler:** Kullanıcının saat dilimine göre aylık özet ve grafik.
+- **Kişisel rekor:** Kaydedilen yürüyüş, aynı rotadaki önceki yürüyüşlerle karşılaştırılıyor (başı-sonu 150 m, uzunluk ±%15, iki çizgi birbirine her yerde 100 m'den yakın); "geçen seferden 6 dk hızlısın 🏆".
 - **Isı haritası:** Bütün yürüyüşler yarı saydam çizgilerle tek haritada, sık yürünen yol koyulaşıyor; sunucu çizgileri Douglas-Peucker ile 15.000 noktanın altına sadeleştiriyor.
 - **Rota planlama:** Haritaya dokunarak çizilen rota sunucuda ~30 m'de bir sıklaştırılıp yüksekliği uydu verisinden (SRTM) alınıyor; yokuş, süre ve zorluk hesaplanıyor, istatistiklere sayılmıyor. Yükseklik servisi cevap vermezse rota yüksekliksiz kaydediliyor.
 - **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.

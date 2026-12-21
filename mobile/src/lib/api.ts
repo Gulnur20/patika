@@ -3,6 +3,7 @@ import type { WeatherForecast } from '@/features/weather/weather';
 import { File } from 'expo-file-system';
 
 import { i18n, t } from './i18n';
+import type { TrailRecord } from '@/features/records/recordText';
 
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
 // Geliştirirken API bilgisayarında çalışıyor. Telefon "localhost" deyince kendisini
@@ -145,6 +146,8 @@ export type UserProfile = {
   recentReviews: { trailId: string; trailTitle: string; rating: number; text: string | null; updatedAt: string }[];
   recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
 };
+
+export type { TrailRecord };
 
 /** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
 export type TrailHeatmap = {
@@ -412,6 +415,9 @@ export const api = {
     request<PagedResult<TrailSummary>>(
       `/api/users/${encodeURIComponent(userName)}/trails?page=${page}&pageSize=${pageSize}`,
     ),
+
+  /** Bu yürüyüşüm, aynı rotadaki önceki yürüyüşlerimle karşılaştırıldığında. Sadece kendi yürüyüşlerim. */
+  getTrailRecord: (trailId: string) => request<TrailRecord>(`/api/trails/${trailId}/record`),
 
   /** Bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil). */
   getMyHeatmap: () => request<TrailHeatmap>('/api/trails/mine/heatmap', {}, 60_000),
