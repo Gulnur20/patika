@@ -73,6 +73,78 @@ public static class AuthEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // ─── E-posta doğrulama ──────────────────────────────────────────────────────
+        // Kayıtta kod otomatik gönderilir; bu, "kodu tekrar gönder" içindir.
+        group.MapPost("/verify-email/send", async (IAuthService auth, CancellationToken ct) =>
+        {
+            var result = await auth.SendVerificationCodeAsync(ct);
+            return result.Status switch
+            {
+                SendCodeStatus.Sent or SendCodeStatus.AlreadyConfirmed => Results.NoContent(),
+                SendCodeStatus.TooSoon => TooSoon(result.RetryAfterSeconds),
+                SendCodeStatus.SendFailed => EmailFailed(),
+                _ => Results.Unauthorized()
+            };
+        })
+        .RequireAuthorization()
+        .RequireRateLimiting(RateLimitPolicy)
+        .WithName("SendVerificationCode")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblem(StatusCodes.Status429TooManyRequests)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("/verify-email", async (ConfirmEmailRequest request, IAuthService auth, CancellationToken ct) =>
+            await auth.ConfirmEmailAsync(request, ct) is { } user ? Results.Ok(user) : WrongCode())
+        .RequireAuthorization()
+        .RequireRateLimiting(RateLimitPolicy)
+        .WithName("ConfirmEmail")
+        .Produces<UserResponse>()
+        .ProducesValidationProblem();
+
+        // ─── Şifremi unuttum ────────────────────────────────────────────────────────
+        // Hesap olsun olmasın hep 204: bu formdan kimin kayıtlı olduğu öğrenilemesin.
+        group.MapPost("/forgot-password", async (ForgotPasswordRequest request, IAuthService auth, CancellationToken ct) =>
+        {
+            var errors = AuthValidator.Validate(request);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            await auth.ForgotPasswordAsync(request, ct);
+            return Results.NoContent();
+        })
+        .RequireRateLimiting(RateLimitPolicy)
+        .WithName("ForgotPassword")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesValidationProblem();
+
+        // Kod doğruysa şifre değişir, diğer telefonlardaki oturumlar kapanır ve bu telefon giriş yapmış olur.
+        group.MapPost("/reset-password", async (ResetPasswordRequest request, IAuthService auth, CancellationToken ct) =>
+        {
+            var errors = AuthValidator.Validate(request);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            return await auth.ResetPasswordAsync(request, ct) is { } response ? Results.Ok(response) : WrongCode();
+        })
+        .RequireRateLimiting(RateLimitPolicy)
+        .WithName("ResetPassword")
+        .Produces<AuthResponse>()
+        .ProducesValidationProblem();
+
         return app;
     }
+
+    private static IResult WrongCode() => Results.ValidationProblem(new Dictionary<string, string[]>
+    {
+        ["code"] = [Lang.Pick("Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsin.", "The code is wrong or has expired. You can ask for a new one.")]
+    });
+
+    private static IResult TooSoon(int seconds) => Results.Problem(
+        title: Lang.Pick($"Yeni kod için {seconds} saniye bekle.", $"Wait {seconds} seconds for a new code."),
+        statusCode: StatusCodes.Status429TooManyRequests,
+        extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
+
+    private static IResult EmailFailed() => Results.Problem(
+        title: Lang.Pick("E-posta şu an gönderilemedi, biraz sonra tekrar dene.", "The email couldn't be sent right now, try again later."),
+        statusCode: StatusCodes.Status503ServiceUnavailable);
 }

@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="MailKit" Version="5.1.1" />
     <!-- Güvenlik: JWT kütüphanesinin getirdiği 10.0.2 sürümünde yüksek riskli açık var (GHSA-jhxf-6qff-p2jg). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Npgsql 10.0.15 getiriyor, Api'deki EF Design 10.0.16; hepsi aynı sürümde olsun. -->

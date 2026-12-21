@@ -200,7 +200,18 @@ public class OsmTrailImporterTests
             Task.FromResult(All.FirstOrDefault(u => u.NormalizedUserName == n || u.NormalizedEmail == n));
         public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.FirstOrDefault(u => u.Id == id));
         public Task AddAsync(User user, CancellationToken ct = default) { All.Add(user); return Task.CompletedTask; }
-        public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.Any(u => u.Id == id));
+        public Task<int?> GetTokenVersionAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.FirstOrDefault(u => u.Id == id)?.TokenVersion);
+        public Task ConfirmEmailAsync(Guid id, DateTime at, CancellationToken ct = default)
+        {
+            if (All.FirstOrDefault(u => u.Id == id) is { EmailConfirmedAt: null } u) u.EmailConfirmedAt = at;
+            return Task.CompletedTask;
+        }
+        public Task<User?> ResetPasswordAsync(Guid id, string hash, DateTime at, CancellationToken ct = default)
+        {
+            var u = All.FirstOrDefault(x => x.Id == id);
+            if (u is not null) { u.PasswordHash = hash; u.TokenVersion++; u.EmailConfirmedAt ??= at; }
+            return Task.FromResult(u);
+        }
         public Task<bool> DeleteAsync(Guid id, CancellationToken ct = default) => Task.FromResult(All.RemoveAll(u => u.Id == id) > 0);
     }
 

@@ -11,6 +11,7 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
     public DbSet<TrailPhotoImage> TrailPhotoImages => Set<TrailPhotoImage>();
     public DbSet<TrailFavorite> TrailFavorites => Set<TrailFavorite>();
     public DbSet<TrailReview> TrailReviews => Set<TrailReview>();
+    public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -48,6 +48,8 @@ export const en: Strings = {
     editTrail: 'Edit trail',
     reviews: 'Reviews',
     deleteAccount: 'Delete account',
+    verifyEmail: 'Email verification',
+    resetPassword: 'Password reset',
   },
 
   settings: {
@@ -364,6 +366,41 @@ export const en: Strings = {
     passwordPlaceholder: 'At least 8 characters',
     haveAccount: 'Already have an account? ',
     noAccount: 'No account yet? ',
+    forgotPassword: 'Forgot password',
+  },
+
+  verifyEmail: {
+    title: 'Verify your email',
+    sentTo: (email: string) => `We sent a 6-digit code to ${email}. Enter it below.`,
+    willSendTo: (email: string) => `To confirm this email is yours, we'll send a code to ${email}.`,
+    send: 'Send code',
+    code: 'Code',
+    codePlaceholder: '6-digit code',
+    confirm: 'Verify',
+    resend: 'Resend code',
+    resendIn: (seconds: number) => `Resend in ${seconds} s`,
+    spamHint: "If the email doesn't arrive in a few minutes, check your spam folder. The code is valid for 15 minutes.",
+    doneTitle: 'Email verified ✓',
+    doneBody: 'If you forget your password, we can send a reset code to this address.',
+    already: 'Your email is already verified ✓',
+    notVerified: '⚠️ Email not verified · Verify ›',
+    mustSignIn: 'Sign in first to verify your email.',
+  },
+
+  resetPassword: {
+    title: 'Forgot your password?',
+    intro: "Enter your username or email and we'll send a 6-digit code to your registered email.",
+    send: 'Send code',
+    sentTo: (login: string) =>
+      `If an account “${login}” exists, we sent a code to its email. Enter the code and your new password.`,
+    code: 'Code from the email',
+    newPassword: 'New password',
+    change: 'Change password',
+    resend: 'Resend code',
+    resendIn: (seconds: number) => `Resend in ${seconds} s`,
+    otherAccount: 'A different account',
+    doneTitle: 'Password changed 🔑',
+    doneBody: "You're signed in. Any sessions open on other phones were signed out.",
   },
 
   deleteAccount: {

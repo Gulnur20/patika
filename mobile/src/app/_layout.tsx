@@ -18,7 +18,7 @@ void auth
 // Giriş ekranı doğrudan açılsa bile altında sekmeler olsun (geri tuşu boşa düşmesin).
 export const unstable_settings = { anchor: '(tabs)' };
 
-// Kök: sekmeler + üstte açılan giriş, rota düzenleme, fotoğraf, rota takibi ve hesap silme ekranları.
+// Kök: sekmeler + üstte açılan giriş, şifre sıfırlama, e-posta doğrulama, rota düzenleme, fotoğraf, rota takibi ve hesap silme ekranları.
 export default function RootLayout() {
   const scheme = useThemeScheme();
   useLanguage(); // ekran başlıkları da dil değişince güncellensin
@@ -28,6 +28,8 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTitleStyle: { color: colors.text } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: t.screens.account, presentation: 'modal' }} />
+        <Stack.Screen name="forgot-password" options={{ title: t.screens.resetPassword, presentation: 'modal' }} />
+        <Stack.Screen name="verify-email" options={{ title: t.screens.verifyEmail, presentation: 'modal' }} />
         <Stack.Screen name="edit-trail" options={{ title: t.screens.editTrail, presentation: 'modal' }} />
         <Stack.Screen
           name="photos"

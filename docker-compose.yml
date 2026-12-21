@@ -36,6 +36,12 @@ services:
       ConnectionStrings__Patika: Host=db;Port=5432;Database=patikadb;Username=patika;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?.env dosyasında JWT_SIGNING_KEY gerekli (en az 32 karakter)}
       Database__MigrateOnStartup: "true"
+      # İsteğe bağlı: boşsa doğrulama/şifre sıfırlama e-postaları gönderilmez (bkz. .env.example).
+      Email__SmtpHost: ${SMTP_HOST:-}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__SmtpUserName: ${SMTP_USERNAME:-}
+      Email__SmtpPassword: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:-}
     ports:
       - "5083:8080" # telefon uygulaması geliştirmedeki gibi :5083'e bağlanır
     restart: unless-stopped

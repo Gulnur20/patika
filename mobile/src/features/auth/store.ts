@@ -111,6 +111,24 @@ export const auth = {
 
   signOut,
 
+  /** Şifremi unuttum: e-postadaki kod ve yeni şifreyle giriş yapar. */
+  async resetPassword(login: string, code: string, newPassword: string) {
+    await signIn(await api.resetPassword({ login, code, newPassword }));
+  },
+
+  sendVerificationCode: () => api.sendVerificationCode(),
+
+  /** Kod doğruysa oturumdaki kullanıcı "doğrulanmış" olarak güncellenir. */
+  async confirmEmail(code: string) {
+    const user = await api.confirmEmail(code);
+    if (state.status === 'signedIn') {
+      const { status: _status, ...session } = state;
+      const fresh = { ...session, user };
+      set({ status: 'signedIn', ...fresh });
+      await save(fresh);
+    }
+  },
+
   /** Sunucuda hesap silinince telefondaki oturum da silinir. */
   async deleteAccount(password: string) {
     await api.deleteAccount(password);

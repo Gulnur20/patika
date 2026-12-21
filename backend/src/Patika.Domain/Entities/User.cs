@@ -16,6 +16,15 @@ public class User
     /// <summary>Şifrenin kendisi ASLA saklanmaz; sadece geri çevrilemez özeti (PBKDF2).</summary>
     public required string PasswordHash { get; set; }
 
+    /// <summary>E-postaya gönderilen kod girildiyse o an; doğrulanmadıysa null.</summary>
+    public DateTime? EmailConfirmedAt { get; set; }
+
+    /// <summary>
+    /// Şifre değişince 1 artar. Token'ların içinde de yazar: numarası eski olan token reddedilir,
+    /// böylece şifre sıfırlanınca bütün telefonlardaki eski oturumlar kapanır.
+    /// </summary>
+    public int TokenVersion { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public List<Trail> Trails { get; set; } = [];

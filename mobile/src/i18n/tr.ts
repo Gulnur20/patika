@@ -49,6 +49,8 @@ export const tr = {
     editTrail: 'Rotayı düzenle',
     reviews: 'Yorumlar',
     deleteAccount: 'Hesabı sil',
+    verifyEmail: 'E-posta doğrulama',
+    resetPassword: 'Şifre sıfırlama',
   },
 
   settings: {
@@ -365,6 +367,41 @@ export const tr = {
     passwordPlaceholder: 'En az 8 karakter',
     haveAccount: 'Zaten hesabın var mı? ',
     noAccount: 'Hesabın yok mu? ',
+    forgotPassword: 'Şifremi unuttum',
+  },
+
+  verifyEmail: {
+    title: 'E-postanı doğrula',
+    sentTo: (email: string) => `${email} adresine 6 haneli bir kod gönderdik. Kodu aşağıya yaz.`,
+    willSendTo: (email: string) => `Bu e-postanın senin olduğunu doğrulamak için ${email} adresine bir kod gönderelim.`,
+    send: 'Kod gönder',
+    code: 'Kod',
+    codePlaceholder: '6 haneli kod',
+    confirm: 'Doğrula',
+    resend: 'Kodu tekrar gönder',
+    resendIn: (seconds: number) => `Tekrar göndermek için ${seconds} sn`,
+    spamHint: 'E-posta birkaç dakikada gelmezse gereksiz (spam) klasörüne bak. Kod 15 dakika geçerli.',
+    doneTitle: 'E-postan doğrulandı ✓',
+    doneBody: 'Şifreni unutursan bu adrese sıfırlama kodu gönderebiliriz.',
+    already: 'E-postan zaten doğrulanmış ✓',
+    notVerified: '⚠️ E-posta doğrulanmadı · Doğrula ›',
+    mustSignIn: 'E-postanı doğrulamak için önce giriş yap.',
+  },
+
+  resetPassword: {
+    title: 'Şifreni mi unuttun?',
+    intro: 'Kullanıcı adını ya da e-postanı yaz; kayıtlı e-postana 6 haneli bir kod gönderelim.',
+    send: 'Kod gönder',
+    sentTo: (login: string) =>
+      `“${login}” adına bir hesap varsa kayıtlı e-postasına kod gönderdik. Kodu ve yeni şifreni yaz.`,
+    code: 'E-postadaki kod',
+    newPassword: 'Yeni şifre',
+    change: 'Şifreyi değiştir',
+    resend: 'Kodu tekrar gönder',
+    resendIn: (seconds: number) => `Tekrar göndermek için ${seconds} sn`,
+    otherAccount: 'Başka bir hesap',
+    doneTitle: 'Şifren değişti 🔑',
+    doneBody: 'Giriş yaptın. Başka telefonlarda açık oturumlar varsa kapatıldı.',
   },
 
   deleteAccount: {

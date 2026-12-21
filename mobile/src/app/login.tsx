@@ -1,17 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { Field, FormError, PrimaryButton } from '@/components/FormField';
 import { auth } from '@/features/auth/store';
 import { ApiError } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
@@ -45,8 +36,14 @@ export default function LoginScreen() {
     setError(null);
     setFieldErrors({});
     try {
-      if (isRegister) await auth.register(userName.trim(), email.trim(), password);
-      else await auth.login(login.trim(), password);
+      if (isRegister) {
+        await auth.register(userName.trim(), email.trim(), password);
+        // Sunucu doğrulama kodunu kayıtla birlikte gönderdi: kodu yazma ekranı bu ekranın yerine açılır,
+        // kapatınca yine geldiğimiz ekrana (ör. "Kaydet") dönülür.
+        router.replace({ pathname: '/verify-email', params: { sent: '1' } });
+        return;
+      }
+      await auth.login(login.trim(), password);
 
       // Geldiğimiz ekrana dön (ör. "Kaydet"); doğrudan açıldıysa haritaya.
       if (router.canGoBack()) router.back();
@@ -114,19 +111,25 @@ export default function LoginScreen() {
           onSubmitEditing={() => canSubmit && !busy && onSubmit()}
         />
 
-        {error && <Text style={styles.error}>{error}</Text>}
+        {!isRegister && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/forgot-password', params: { login: login.trim() } })}
+            disabled={busy}
+            style={styles.forgot}
+            hitSlop={8}
+          >
+            <Text style={styles.forgotText}>{t.auth.forgotPassword}</Text>
+          </Pressable>
+        )}
 
-        <Pressable
+        <FormError message={error} />
+
+        <PrimaryButton
+          title={isRegister ? t.common.register : t.common.signIn}
           onPress={onSubmit}
-          disabled={!canSubmit || busy}
-          style={({ pressed }) => [styles.button, { opacity: !canSubmit || busy ? 0.5 : pressed ? 0.85 : 1 }]}
-        >
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>{isRegister ? t.common.register : t.common.signIn}</Text>
-          )}
-        </Pressable>
+          disabled={!canSubmit}
+          busy={busy}
+        />
 
         <Pressable onPress={switchMode} disabled={busy} style={styles.switch}>
           <Text style={styles.switchText}>
@@ -139,55 +142,14 @@ export default function LoginScreen() {
   );
 }
 
-function Field({ label, errors, ...input }: TextInputProps & { label: string; errors?: string[] }) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={[styles.input, errors && styles.inputError]}
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        {...input}
-      />
-      {errors?.map((e) => (
-        <Text key={e} style={styles.error}>
-          {e}
-        </Text>
-      ))}
-    </View>
-  );
-}
-
 const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 24, gap: 14 },
   emoji: { fontSize: 48, textAlign: 'center', marginTop: 8 },
   title: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
   subtitle: { fontSize: 15, color: colors.muted, textAlign: 'center', marginBottom: 8 },
-  field: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-  inputError: { borderColor: colors.danger },
-  error: { fontSize: 13, color: colors.danger },
-  button: {
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  buttonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  forgot: { alignSelf: 'flex-end' },
+  forgotText: { fontSize: 14, color: colors.primaryDark, fontWeight: '600' },
   switch: { alignItems: 'center', padding: 8 },
   switchText: { fontSize: 15, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },

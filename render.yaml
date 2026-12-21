@@ -19,3 +19,12 @@ services:
         value: "true"
       - key: ForwardedHeaders__Enabled # Render'ın proxy'si gerçek IP'yi bu başlıkla iletir
         value: "true"
+      # Doğrulama ve şifre sıfırlama e-postaları (SMTP, ör. Brevo). Boş bırakılırsa e-posta gönderilmez.
+      - key: Email__SmtpHost # ör. smtp-relay.brevo.com
+        sync: false
+      - key: Email__SmtpUserName
+        sync: false
+      - key: Email__SmtpPassword
+        sync: false
+      - key: Email__FromAddress # sağlayıcıda doğrulanmış gönderen adresi
+        sync: false

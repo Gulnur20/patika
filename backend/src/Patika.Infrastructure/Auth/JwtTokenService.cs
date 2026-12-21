@@ -33,6 +33,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider c
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                // Şifre değişince bu numara eskir ve token reddedilir (bkz. Program.cs OnTokenValidated).
+                new Claim(ITokenService.VersionClaim, user.TokenVersion.ToString(), ClaimValueTypes.Integer32),
             ]),
             SigningCredentials = new SigningCredentials(CreateSigningKey(_options), SecurityAlgorithms.HmacSha256)
         };

@@ -7,6 +7,7 @@ using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Elevation;
+using Patika.Infrastructure.Email;
 using Patika.Infrastructure.Images;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
@@ -63,6 +64,15 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(10); // gelmezse kart havasız açılır, beklemeye değmez
         });
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IEmailCodeRepository, EmailCodeRepository>();
+
+        // E-posta: SMTP ayarlıysa gerçekten gönderilir, değilse sadece günlüğe yazılır.
+        var emailSection = configuration.GetSection(EmailOptions.SectionName);
+        services.Configure<EmailOptions>(emailSection);
+        if (emailSection.Get<EmailOptions>()?.IsConfigured == true)
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, LogEmailSender>();
 
         // Rota fotoğrafları: veritabanında saklanır, yüklenirken SkiaSharp ile küçültülür.
         services.AddScoped<ITrailPhotoRepository, TrailPhotoRepository>();

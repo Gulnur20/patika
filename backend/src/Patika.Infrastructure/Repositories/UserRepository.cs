@@ -20,8 +20,22 @@ public sealed class UserRepository(PatikaDbContext db) : IUserRepository
     public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) =>
-        db.Users.AnyAsync(u => u.Id == id, ct);
+    public Task<int?> GetTokenVersionAsync(Guid id, CancellationToken ct = default) =>
+        db.Users.Where(u => u.Id == id).Select(u => (int?)u.TokenVersion).FirstOrDefaultAsync(ct);
+
+    public async Task ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken ct = default) =>
+        await db.Users.Where(u => u.Id == id && u.EmailConfirmedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmedAt, confirmedAt), ct);
+
+    public async Task<User?> ResetPasswordAsync(Guid id, string passwordHash, DateTime confirmedAt, CancellationToken ct = default)
+    {
+        // Tek UPDATE: token_version = token_version + 1 veritabanında artar, aynı anda iki istek gelse de kaybolmaz.
+        var changed = await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.PasswordHash, passwordHash)
+            .SetProperty(u => u.TokenVersion, u => u.TokenVersion + 1)
+            .SetProperty(u => u.EmailConfirmedAt, u => u.EmailConfirmedAt ?? confirmedAt), ct);
+        return changed == 0 ? null : await GetByIdAsync(id, ct);
+    }
 
     public async Task AddAsync(User user, CancellationToken ct = default)
     {

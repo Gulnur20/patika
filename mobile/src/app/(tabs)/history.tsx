@@ -439,6 +439,11 @@ function AccountCard() {
             <Text style={styles.name}>{session.user.userName}</Text>
             <Text style={styles.muted}>{session.user.email}</Text>
             <Text style={styles.profileLink}>{t.profile.viewMine}</Text>
+            {session.user.emailConfirmed === false && (
+              <Pressable onPress={() => router.push('/verify-email')} hitSlop={6} accessibilityRole="link">
+                <Text style={styles.verifyLink}>{t.verifyEmail.notVerified}</Text>
+              </Pressable>
+            )}
           </Pressable>
           <Pressable onPress={onSignOut} hitSlop={8}>
             <Text style={styles.signOut}>{t.history.signOut}</Text>
@@ -584,6 +589,7 @@ const styles = themed(() => StyleSheet.create({
   totalLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   longest: { marginTop: 10, textAlign: 'center' },
   profileLink: { fontSize: 13, fontWeight: '600', color: colors.primaryDark, marginTop: 2 },
+  verifyLink: { fontSize: 13, fontWeight: '600', color: colors.warning, marginTop: 6 },
   heatmapButton: {
     marginTop: 12,
     height: 40,

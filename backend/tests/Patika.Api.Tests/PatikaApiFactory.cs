@@ -4,6 +4,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Patika.Application.Abstractions;
 using Patika.Application.Auth;
 using Testcontainers.PostgreSql;
 
@@ -41,7 +44,13 @@ public sealed class PatikaApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         // Development: migration'lar açılışta uygulanır, geliştirme JWT anahtarı kullanılır.
         builder.UseEnvironment("Development");
+
+        // E-postalar gerçekten gönderilmez, testler okuyabilsin diye burada toplanır.
+        builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
+
+    /// <summary>API'nin "gönderdiği" bütün e-postalar.</summary>
+    public TestEmailSender Emails { get; } = new();
 
     public new async Task DisposeAsync()
     {

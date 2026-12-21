@@ -15,6 +15,16 @@ API **Render**'da (ücretsiz), veritabanı **Neon**'da (ücretsiz, kalıcı), uy
 2. `ConnectionStrings__Patika` sorulunca Neon adresini yapıştır → **Deploy**.
 3. Açılınca `https://patika-api.onrender.com/health` → `"status":"ok"`. Tablolar ilk açılışta kurulur.
 
+### E-posta (Brevo, ücretsiz)
+
+Doğrulama ve şifre sıfırlama kodları için. Ayarlanmazsa uygulama çalışır ama e-posta gitmez.
+
+1. [brevo.com](https://www.brevo.com) → hesap aç → **Senders** kısmında gönderen adresini doğrula.
+2. **SMTP & API → SMTP** sayfasından sunucu, kullanıcı adı ve SMTP anahtarını al.
+3. Render → servis → **Environment**: `Email__SmtpHost=smtp-relay.brevo.com`, `Email__SmtpUserName`, `Email__SmtpPassword`, `Email__FromAddress`.
+
+Geliştirmede SMTP gerekmez: `dotnet run` ile çalışan API kodları terminale yazar.
+
 Rotaları bilgisayardan yükle (Docker, `.env` dosyası hazır olmalı):
 
 ```powershell

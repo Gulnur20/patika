@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
 using Patika.Domain.Entities;
@@ -28,15 +29,37 @@ public interface IAuthService
     /// WrongPassword döner: hangi adların kayıtlı olduğu bu formdan öğrenilemesin.
     /// </summary>
     Task<DeleteAccountResult> DeleteWithCredentialsAsync(LoginRequest request, CancellationToken ct = default);
+
+    /// <summary>Giriş yapmış kullanıcının e-postasına doğrulama kodu gönderir.</summary>
+    Task<SendCodeResult> SendVerificationCodeAsync(CancellationToken ct = default);
+
+    /// <summary>Kod doğruysa e-postayı doğrulanmış işaretler ve güncel kullanıcıyı döner; yanlışsa null.</summary>
+    Task<UserResponse?> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Şifremi unuttum: hesap varsa e-postasına sıfırlama kodu gönderir. Cevap her durumda aynı olmalı
+    /// (bu formdan hangi adların/e-postaların kayıtlı olduğu öğrenilemesin), o yüzden sonuç dönmez.
+    /// </summary>
+    Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct = default);
+
+    /// <summary>Kod doğruysa şifreyi değiştirir, eski oturumları kapatır ve yeni giriş bilgisi döner; değilse null.</summary>
+    Task<AuthResponse?> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default);
 }
 
 public enum DeleteAccountResult { Deleted, WrongPassword, NotFound }
+
+public enum SendCodeStatus { Sent, AlreadyConfirmed, TooSoon, SendFailed, NotFound }
+
+public sealed record SendCodeResult(SendCodeStatus Status, int RetryAfterSeconds = 0);
 
 public sealed class AuthService(
     IUserRepository users,
     IPasswordHasher hasher,
     ITokenService tokens,
-    ICurrentUser currentUser) : IAuthService
+    ICurrentUser currentUser,
+    EmailCodeService emailCodes,
+    TimeProvider clock,
+    ILogger<AuthService> logger) : IAuthService
 {
     public async Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
@@ -64,6 +87,9 @@ public sealed class AuthService(
             CreatedAt = DateTime.UtcNow
         };
         await users.AddAsync(user, ct);
+
+        // Doğrulama kodu hemen gönderilir. Gönderilemezse kayıt yine de olur: kod sonra tekrar istenebilir.
+        await IssueAsync(user, EmailCodePurpose.VerifyEmail, ct);
 
         return RegisterResult.Ok(CreateResponse(user));
     }
@@ -105,11 +131,73 @@ public sealed class AuthService(
         return await users.DeleteAsync(user.Id, ct) ? DeleteAccountResult.Deleted : DeleteAccountResult.NotFound;
     }
 
+    public async Task<SendCodeResult> SendVerificationCodeAsync(CancellationToken ct = default)
+    {
+        if (currentUser.UserId is not { } id || await users.GetByIdAsync(id, ct) is not { } user)
+            return new(SendCodeStatus.NotFound);
+        if (user.EmailConfirmedAt is not null)
+            return new(SendCodeStatus.AlreadyConfirmed);
+
+        return await IssueAsync(user, EmailCodePurpose.VerifyEmail, ct);
+    }
+
+    public async Task<UserResponse?> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken ct = default)
+    {
+        if (currentUser.UserId is not { } id || await users.GetByIdAsync(id, ct) is not { } user)
+            return null;
+        if (user.EmailConfirmedAt is not null)
+            return ToResponse(user); // zaten doğrulanmış: tekrar basılırsa hata vermeye gerek yok
+
+        if (!await emailCodes.ConsumeAsync(id, EmailCodePurpose.VerifyEmail, request.Code, ct))
+            return null;
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        await users.ConfirmEmailAsync(id, now, ct);
+        user.EmailConfirmedAt = now;
+        return ToResponse(user);
+    }
+
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct = default)
+    {
+        var user = await users.FindByLoginAsync(User.Normalize(request.Login ?? ""), ct);
+        if (user is null) return;
+
+        // "Biraz bekle" ve "gönderilemedi" de dışarıya söylenmez: hesap yokken de aynı cevap dönüyor.
+        var result = await IssueAsync(user, EmailCodePurpose.ResetPassword, ct);
+        if (result.Status == SendCodeStatus.SendFailed)
+            logger.LogWarning("Şifre sıfırlama kodu gönderilemedi ({UserId})", user.Id);
+    }
+
+    public async Task<AuthResponse?> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default)
+    {
+        var user = await users.FindByLoginAsync(User.Normalize(request.Login ?? ""), ct);
+        if (user is null || !await emailCodes.ConsumeAsync(user.Id, EmailCodePurpose.ResetPassword, request.Code, ct))
+            return null;
+
+        var updated = await users.ResetPasswordAsync(
+            user.Id, hasher.Hash(request.NewPassword), clock.GetUtcNow().UtcDateTime, ct);
+        return updated is null ? null : CreateResponse(updated);
+    }
+
+    private async Task<SendCodeResult> IssueAsync(User user, EmailCodePurpose purpose, CancellationToken ct)
+    {
+        try
+        {
+            var issued = await emailCodes.IssueAsync(user, purpose, ct);
+            return issued.Sent ? new(SendCodeStatus.Sent) : new(SendCodeStatus.TooSoon, issued.RetryAfterSeconds);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogError(e, "Kod e-postası gönderilemedi ({UserId}, {Purpose})", user.Id, purpose);
+            return new(SendCodeStatus.SendFailed);
+        }
+    }
+
     private AuthResponse CreateResponse(User user)
     {
         var token = tokens.CreateFor(user);
         return new AuthResponse(token.Token, token.ExpiresAt, ToResponse(user));
     }
 
-    private static UserResponse ToResponse(User u) => new(u.Id, u.UserName, u.Email, u.CreatedAt);
+    private static UserResponse ToResponse(User u) => new(u.Id, u.UserName, u.Email, u.EmailConfirmedAt is not null, u.CreatedAt);
 }

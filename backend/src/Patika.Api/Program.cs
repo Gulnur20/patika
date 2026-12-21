@@ -55,16 +55,20 @@ builder.Services
             NameClaimType = JwtRegisteredClaimNames.UniqueName,
             ClockSkew = TimeSpan.FromMinutes(1)
         };
-        // Token 30 gün geçerli; hesap bu sürede silinirse eski token'la hâlâ istek atılabilirdi.
-        // İmza doğru olsa da kullanıcı artık yoksa reddet (birincil anahtarla tek, çok hızlı bir sorgu).
+        // Token 30 gün geçerli; bu sürede hesap silinirse ya da şifre sıfırlanırsa eski token'la hâlâ
+        // istek atılabilirdi. İmza doğru olsa da kullanıcı artık yoksa ya da token'daki şifre numarası
+        // eskiyse reddet (birincil anahtarla tek, çok hızlı bir sorgu).
         o.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
             {
                 var sub = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+                // Bu özellikten önce verilmiş token'larda numara yok: onlar 0 sayılır.
+                var version = int.TryParse(context.Principal?.FindFirst(ITokenService.VersionClaim)?.Value, out var v) ? v : 0;
                 var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
-                if (!Guid.TryParse(sub, out var userId) || !await users.ExistsAsync(userId, context.HttpContext.RequestAborted))
-                    context.Fail("Bu hesap artık yok.");
+                if (!Guid.TryParse(sub, out var userId)
+                    || await users.GetTokenVersionAsync(userId, context.HttpContext.RequestAborted) != version)
+                    context.Fail("Bu hesap artık yok ya da şifresi değişti.");
             }
         };
     });

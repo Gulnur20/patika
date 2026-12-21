@@ -179,7 +179,14 @@ export type TrailReviews = {
   pageSize: number;
 };
 
-export type User = { id: string; userName: string; email: string; createdAt: string };
+export type User = {
+  id: string;
+  userName: string;
+  email: string;
+  /** E-postaya gelen kod girildi mi. Eski kayıtlı oturumlarda yok olabilir: sunucudan tazelenince gelir. */
+  emailConfirmed?: boolean;
+  createdAt: string;
+};
 
 export type AuthResponse = { accessToken: string; expiresAt: string; user: User };
 
@@ -298,16 +305,19 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
   // ASP.NET doğrulama hataları: { errors: { title: ["Rota adı boş olamaz."] } }
   let message = t.api.serverError(res.status);
   let fields: Record<string, string[]> = {};
+  let fromServer = false;
   try {
     const body = await res.json();
     fields = (body?.errors as Record<string, string[]> | undefined) ?? {};
     const details = Object.values(fields).flat();
     if (details.length) message = details.join('\n');
     else if (body?.title) message = body.title;
+    fromServer = details.length > 0 || !!body?.title;
   } catch {
     // gövde JSON değil, genel mesajla devam
   }
-  if (res.status === 429) message = t.api.tooManyRequests;
+  // İstek sınırının boş 429'u genel mesajla; "Yeni kod için 40 saniye bekle" gibi açıklamalı olan olduğu gibi.
+  if (res.status === 429 && !fromServer) message = t.api.tooManyRequests;
   throw new ApiError(message, res.status, fields);
 }
 
@@ -320,6 +330,21 @@ export const api = {
     request<AuthResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
 
   me: () => request<User>('/api/auth/me'),
+
+  /** Doğrulama kodunu (tekrar) gönderir. Bir dakika dolmadan istenirse 429 ve "… saniye bekle". */
+  sendVerificationCode: () => request<void>('/api/auth/verify-email/send', { method: 'POST' }),
+
+  /** Kod yanlışsa ApiError.fields.code dolu gelir. */
+  confirmEmail: (code: string) =>
+    request<User>('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ code }) }),
+
+  /** Hesap varsa e-postasına kod gider. Hesap olmasa da cevap aynı (kimin kayıtlı olduğu öğrenilemesin). */
+  forgotPassword: (login: string) =>
+    request<void>('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ login }) }),
+
+  /** Kod doğruysa şifre değişir, başka telefonlardaki oturumlar kapanır, bu telefon giriş yapmış olur. */
+  resetPassword: (body: { login: string; code: string; newPassword: string }) =>
+    request<AuthResponse>('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(body) }),
 
   /** Hesabı ve bütün rotaları kalıcı olarak siler. Şifre yanlışsa ApiError.fields.password dolu gelir. */
   deleteAccount: (password: string) =>

@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<ITrailService, TrailService>();
         services.AddScoped<ITrailPlanService, TrailPlanService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<EmailCodeService>();
         services.AddScoped<IOsmTrailImporter, OsmTrailImporter>();
         services.AddScoped<IElevationEnricher, ElevationEnricher>();
         services.AddScoped<ITrailPhotoService, TrailPhotoService>();

@@ -15,7 +15,7 @@ public static partial class AuthValidator
     [GeneratedRegex(@"^[\p{L}\p{Nd}._]{3,30}$")]
     private static partial Regex UserNamePattern();
 
-    // Basit ama yeterli: "bir@şey.uzantı". Asıl doğrulama ileride e-posta onayıyla yapılır.
+    // Basit ama yeterli: "bir@şey.uzantı". Asıl doğrulama e-postaya gönderilen kodla yapılır.
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     private static partial Regex EmailPattern();
 
@@ -31,13 +31,33 @@ public static partial class AuthValidator
         if (string.IsNullOrWhiteSpace(r.Email) || r.Email.Trim().Length > 256 || !EmailPattern().IsMatch(r.Email.Trim()))
             errors["email"] = [Lang.Pick("Geçerli bir e-posta adresi gir.", "Enter a valid email address.")];
 
-        if (string.IsNullOrEmpty(r.Password) || r.Password.Length < MinPasswordLength)
-            errors["password"] = [Lang.Pick($"Şifre en az {MinPasswordLength} karakter olmalı.", $"Password must be at least {MinPasswordLength} characters.")];
-        else if (r.Password.Length > 128)
-            errors["password"] = [Lang.Pick("Şifre en fazla 128 karakter olabilir.", "Password can be at most 128 characters.")];
+        if (PasswordError(r.Password) is { } passwordError)
+            errors["password"] = [passwordError];
 
         return errors;
     }
+
+    public static Dictionary<string, string[]> Validate(ForgotPasswordRequest r)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(r.Login)) errors["login"] = [Lang.Pick("Kullanıcı adı ya da e-posta gir.", "Enter your username or email.")];
+        return errors;
+    }
+
+    public static Dictionary<string, string[]> Validate(ResetPasswordRequest r)
+    {
+        var errors = Validate(new ForgotPasswordRequest(r.Login));
+        if (string.IsNullOrWhiteSpace(r.Code)) errors["code"] = [Lang.Pick("E-postana gelen kodu gir.", "Enter the code from your email.")];
+        if (PasswordError(r.NewPassword) is { } passwordError) errors["newPassword"] = [passwordError];
+        return errors;
+    }
+
+    private static string? PasswordError(string? password) =>
+        string.IsNullOrEmpty(password) || password.Length < MinPasswordLength
+            ? Lang.Pick($"Şifre en az {MinPasswordLength} karakter olmalı.", $"Password must be at least {MinPasswordLength} characters.")
+            : password.Length > 128
+                ? Lang.Pick("Şifre en fazla 128 karakter olabilir.", "Password can be at most 128 characters.")
+                : null;
 
     public static Dictionary<string, string[]> Validate(LoginRequest r)
     {
