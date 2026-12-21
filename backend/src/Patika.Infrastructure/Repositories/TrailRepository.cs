@@ -27,7 +27,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         ToPageAsync(db.Trails.Where(t => t.IsPublic), query, ct);
 
     public Task<PagedResult<TrailSummaryResponse>> ListByOwnerAsync(Guid userId, TrailListQuery query, CancellationToken ct = default) =>
-        ToPageAsync(db.Trails.Where(t => t.UserId == userId), query, ct);
+        ToPageAsync(db.Trails.Where(t => t.UserId == userId && (query.Planned == null || t.IsPlanned == query.Planned)), query, ct);
 
     public async Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default)
     {
@@ -54,7 +54,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
             .Select(t => new
             {
                 t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
-                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt, t.IsPlanned,
                 OwnerUserName = t.User!.UserName,
                 DistanceFromYou = t.StartPoint.Distance(here) // → ST_Distance, metre
             })
@@ -70,7 +70,8 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt,
-                DistanceFromYouMeters: Math.Round(r.DistanceFromYou)))
+                DistanceFromYouMeters: Math.Round(r.DistanceFromYou),
+                IsPlanned: r.IsPlanned))
             .ToList();
 
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
@@ -110,7 +111,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
             .Select(t => new
             {
                 t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
-                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt, t.IsPlanned,
                 OwnerUserName = t.User!.UserName,
                 // 0..1: 1 = aranan kelime adın içinde aynen geçiyor
                 Score = EF.Functions.TrigramsWordSimilarity(PatikaDbFunctions.SearchKey(query.Q!), PatikaDbFunctions.SearchKey(t.Title)),
@@ -130,7 +131,8 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
                 r.IsPublic, r.OwnerUserName, r.CreatedAt,
-                DistanceFromYouMeters: r.DistanceFromYou is { } d ? Math.Round(d) : null))
+                DistanceFromYouMeters: r.DistanceFromYou is { } d ? Math.Round(d) : null,
+                IsPlanned: r.IsPlanned))
             .ToList();
 
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
@@ -140,14 +142,14 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         // Sadece iki sütun: açıklama, saatler, fotoğraflar okunmaz.
         await db.Trails
             .AsNoTracking()
-            .Where(t => t.UserId == userId)
+            .Where(t => t.UserId == userId && !t.IsPlanned) // planlanan rotalarda henüz yürünmedi
             .OrderBy(t => t.CreatedAt)
             .Select(t => new HeatmapWalk(t.Path, t.DistanceMeters))
             .ToListAsync(ct);
 
     public async Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default)
     {
-        var mine = db.Trails.Where(t => t.UserId == userId);
+        var mine = db.Trails.Where(t => t.UserId == userId && !t.IsPlanned); // planlananlarda henüz yürünmedi
 
         // Tüm zamanlar: tek bir SQL sorgusu (COUNT + SUM), rotaların hiçbiri belleğe gelmez.
         var allTime = await mine
@@ -282,7 +284,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
             .Select(t => new
             {
                 t.Id, t.Title, t.Difficulty, t.DistanceMeters, t.ElevationGainMeters, t.HasElevation,
-                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt,
+                t.EstimatedMinutes, t.DurationSeconds, t.StartPoint, t.IsPublic, t.CreatedAt, t.IsPlanned,
                 OwnerUserName = t.User!.UserName
             })
             .ToListAsync(ct);
@@ -292,7 +294,8 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
                 r.Id, r.Title, r.Difficulty, r.DistanceMeters, r.ElevationGainMeters, r.HasElevation, r.EstimatedMinutes, r.DurationSeconds,
                 StartLatitude: r.StartPoint.Y,
                 StartLongitude: r.StartPoint.X,
-                r.IsPublic, r.OwnerUserName, r.CreatedAt))
+                r.IsPublic, r.OwnerUserName, r.CreatedAt,
+                IsPlanned: r.IsPlanned))
             .ToList();
     }
 }

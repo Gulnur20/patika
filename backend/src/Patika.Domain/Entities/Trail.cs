@@ -49,6 +49,12 @@ public class Trail
     public bool IsPublic { get; set; } = true;
 
     /// <summary>
+    /// Haritada çizilmiş, henüz yürünmemiş rota. İstatistiklere ve ısı haritasına sayılmaz;
+    /// "Rotayı takip et" ile yürünür, yürüyüş kaydı ayrı bir rota olur.
+    /// </summary>
+    public bool IsPlanned { get; set; }
+
+    /// <summary>
     /// OpenStreetMap'ten aktarıldıysa oradaki rota (relation) numarası; kullanıcı kaydıysa boş.
     /// Aynı rotanın ikinci kez aktarılmasını engeller.
     /// </summary>

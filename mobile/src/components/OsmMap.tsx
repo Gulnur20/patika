@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import MapView, { UrlTile, type MapStyleElement, type Region } from 'react-native-maps';
+import MapView, { UrlTile, type MapPressEvent, type MapStyleElement, type Region } from 'react-native-maps';
 
 import { offlineTileTemplate, useOfflineTrails } from '@/features/offline/store';
 import { OFFLINE_MAX_ZOOM, OFFLINE_MIN_ZOOM } from '@/features/offline/tiles';
@@ -19,7 +19,7 @@ type Props = {
   initialRegion: Region;
   showsUserLocation?: boolean;
   onRegionChangeComplete?: (region: Region) => void;
-  onPress?: () => void;
+  onPress?: (event: MapPressEvent) => void;
   /** Kullanıcı haritayı parmağıyla kaydırdı (ör. konumu takip etmeyi bırakmak için). */
   onPanDrag?: () => void;
   children?: ReactNode;

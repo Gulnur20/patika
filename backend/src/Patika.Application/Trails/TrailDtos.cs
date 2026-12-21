@@ -41,7 +41,8 @@ public sealed record TrailDetailsResponse(
     bool IsPublic,
     string? OwnerUserName,
     DateTime CreatedAt,
-    bool IsFavorite = false); // giriş yapan kullanıcı bu rotayı favorilerine eklemiş mi
+    bool IsFavorite = false, // giriş yapan kullanıcı bu rotayı favorilerine eklemiş mi
+    bool IsPlanned = false); // haritada çizilmiş, henüz yürünmemiş
 
 /// <summary>PUT /api/trails/{id}: kullanıcının değiştirebildiği alanların hepsi (gönderilmeyen alan boşaltılır).</summary>
 public sealed record UpdateTrailRequest(

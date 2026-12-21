@@ -122,6 +122,7 @@ export default function HistoryScreen() {
           )}
           {history.stats && <StatsCard stats={history.stats} />}
           <ImportGpxButton onImported={() => void history.reload()} />
+          <PlannedStrip trails={history.planned} onLongPress={showActions} />
           <FavoritesStrip accountId={userId} />
           <OfflineStrip />
           {history.status === 'ready' && history.total > 0 && (
@@ -146,6 +147,42 @@ export default function HistoryScreen() {
         history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <FooterLinks />
       }
     />
+  );
+}
+
+/** Haritada planladığım rotalar. Dokununca haritada açılır (oradan "Rotayı takip et"), basılı tutunca düzenle/sil. */
+function PlannedStrip({ trails, onLongPress }: { trails: TrailSummary[]; onLongPress: (trail: TrailSummary) => void }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>
+        {t.plan.myPlans}
+        {trails.length > 0 ? ` (${trails.length})` : ''}
+      </Text>
+      {trails.length === 0 ? (
+        <Text style={styles.hint}>{t.plan.myPlansHint}</Text>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
+          {trails.map((trail) => (
+            <Pressable
+              key={trail.id}
+              onPress={() => showTrailOnMap(trail.id)}
+              onLongPress={() => onLongPress(trail)}
+              style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel={t.history.showOnMapA11y(trail.title)}
+            >
+              <Text style={styles.favoriteTitle} numberOfLines={2}>
+                📝 {trail.title}
+              </Text>
+              <Text style={styles.muted}>
+                {formatDistance(trail.distanceMeters)}
+                {trail.hasElevation ? ` · ↑${Math.round(trail.elevationGainMeters)} m` : ''}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 

@@ -17,7 +17,8 @@ public sealed record TrailSummaryResponse(
     bool IsPublic,
     string? OwnerUserName,
     DateTime CreatedAt,
-    double? DistanceFromYouMeters = null); // sadece "yakınımdakiler" aramasında dolu
+    double? DistanceFromYouMeters = null, // sadece "yakınımdakiler" aramasında dolu
+    bool IsPlanned = false); // haritada çizilmiş, henüz yürünmemiş
 
 /// <summary>Sayfalı liste: "1. sayfa, 20'şer, toplam 134 rota".</summary>
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)
@@ -26,7 +27,8 @@ public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSi
 }
 
 /// <summary>Listeleme isteği. Adım 5'te buraya konum ve mesafe filtreleri eklenecek.</summary>
-public sealed record TrailListQuery(int Page = 1, int PageSize = 20)
+/// <param name="Planned">Sadece "benim rotalarım"da: true = sadece planlananlar, false = sadece yürüdüklerim, null = hepsi.</param>
+public sealed record TrailListQuery(int Page = 1, int PageSize = 20, bool? Planned = null)
 {
     public const int MaxPageSize = 50;
 

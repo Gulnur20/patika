@@ -51,7 +51,7 @@ public static class CreateTrailValidator
     }
 
     /// <summary>Kayıtta ve düzenlemede ortak kurallar: aynı rota iki yoldan farklı kurallarla girilemesin.</summary>
-    private static void ValidateDetails(Dictionary<string, string[]> errors, string? title, string? description, Difficulty? difficulty)
+    internal static void ValidateDetails(Dictionary<string, string[]> errors, string? title, string? description, Difficulty? difficulty)
     {
         if (string.IsNullOrWhiteSpace(title))
             errors["title"] = [Lang.Pick("Rota adı boş olamaz.", "Trail name cannot be empty.")];

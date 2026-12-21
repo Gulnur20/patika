@@ -8,6 +8,9 @@ namespace Patika.Application.Trails;
 public interface ITrailService
 {
     Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default);
+
+    /// <summary>Haritada çizilmiş (yürünmemiş) rotayı kaydeder. Noktalar TrailPlanner'dan gelir.</summary>
+    Task<TrailDetailsResponse> CreatePlannedAsync(CreateTrailRequest request, CancellationToken ct = default);
     Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<TrailFeature?> GetPathAsync(Guid id, CancellationToken ct = default);
 
@@ -46,7 +49,13 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 {
     private static readonly GeometryFactory Geo = Geography.Factory;
 
-    public async Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default)
+    public Task<TrailDetailsResponse> CreateAsync(CreateTrailRequest request, CancellationToken ct = default) =>
+        CreateCoreAsync(request, isPlanned: false, ct);
+
+    public Task<TrailDetailsResponse> CreatePlannedAsync(CreateTrailRequest request, CancellationToken ct = default) =>
+        CreateCoreAsync(request, isPlanned: true, ct);
+
+    private async Task<TrailDetailsResponse> CreateCoreAsync(CreateTrailRequest request, bool isPlanned, CancellationToken ct)
     {
         var points = request.Points;
         var metrics = TrailMetricsCalculator.Calculate(points);
@@ -73,6 +82,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
             PointTimes = PointTimesOf(points),
             StartPoint = Geography.Point(points[0].Latitude, points[0].Longitude),
             IsPublic = request.IsPublic,
+            IsPlanned = isPlanned,
             CreatedAt = WalkedAtUtc(points, clock.GetUtcNow().UtcDateTime)
         };
 
@@ -268,5 +278,6 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         PointCount: t.Path.NumPoints,
         t.IsPublic,
         OwnerUserName: t.User?.UserName,
-        t.CreatedAt);
+        t.CreatedAt,
+        IsPlanned: t.IsPlanned);
 }

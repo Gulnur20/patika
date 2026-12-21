@@ -39,6 +39,8 @@ export type TrailSummary = {
   ownerUserName: string | null;
   createdAt: string;
   distanceFromYouMeters: number | null;
+  /** Haritada çizilmiş, henüz yürünmemiş rota. */
+  isPlanned: boolean;
 };
 
 export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
@@ -122,6 +124,14 @@ export type TrailPhoto = {
   userName: string; // ekleyen
   /** Ekleyen ya da rotanın sahibiysem silebilirim (sunucu hesaplıyor). */
   canDelete: boolean;
+};
+
+export type PlanTrailRequest = {
+  title: string;
+  description: string | null;
+  difficulty: Difficulty | null; // null: sunucu mesafe ve yokuştan önerir
+  isPublic: boolean;
+  points: { latitude: number; longitude: number }[];
 };
 
 /** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
@@ -365,8 +375,18 @@ export const api = {
 
   removeFavorite: (trailId: string) => request<void>(`/api/trails/${trailId}/favorite`, { method: 'DELETE' }),
 
-  listMyTrails: (page = 1, pageSize = 20) =>
-    request<PagedResult<TrailSummary>>(`/api/trails/mine?page=${page}&pageSize=${pageSize}`),
+  /** planned: true = sadece planladıklarım, false = sadece yürüdüklerim. */
+  listMyTrails: (page = 1, pageSize = 20, planned?: boolean) =>
+    request<PagedResult<TrailSummary>>(
+      `/api/trails/mine?page=${page}&pageSize=${pageSize}${planned == null ? '' : `&planned=${planned}`}`,
+    ),
+
+  /**
+   * Haritada çizilen rotayı kaydeder. Sunucu noktalar arasını doldurup yüksekliği uydu verisinden alır:
+   * birkaç saniye sürebilir.
+   */
+  planTrail: (body: PlanTrailRequest) =>
+    request<TrailDetails>('/api/trails/plan', { method: 'POST', body: JSON.stringify(body) }, 60_000),
 
   /** Ay sınırları telefonun saat dilimine göre hesaplansın diye onu da gönderiyoruz (ör. Europe/Istanbul). */
   getMyStats: () => {

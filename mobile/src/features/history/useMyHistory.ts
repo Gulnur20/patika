@@ -10,6 +10,8 @@ export type MyHistory = {
   stats: TrailStats | null;
   trails: TrailSummary[];
   total: number;
+  /** Haritada planladığım rotalar (yürüyüş listesinden ayrı). */
+  planned: TrailSummary[];
   refreshing: boolean; // aşağı çekip yenileme
   loadingMore: boolean; // liste sonuna gelince sonraki sayfa
   hasMore: boolean;
@@ -21,6 +23,7 @@ const INITIAL: MyHistory = {
   stats: null,
   trails: [],
   total: 0,
+  planned: [],
   refreshing: false,
   loadingMore: false,
   hasMore: false,
@@ -43,7 +46,11 @@ export function useMyHistory(userId: string | null) {
       setState((s) => (mode === 'initial' ? INITIAL : { ...s, refreshing: true }));
       try {
         // İkisi aynı anda: biri beklerken diğeri de yolda.
-        const [stats, first] = await Promise.all([api.getMyStats(), api.listMyTrails(1, PAGE_SIZE)]);
+        const [stats, first, planned] = await Promise.all([
+          api.getMyStats(),
+          api.listMyTrails(1, PAGE_SIZE, false),
+          api.listMyTrails(1, 50, true),
+        ]);
         if (gen !== generation.current) return;
         page.current = 1;
         setState({
@@ -52,6 +59,7 @@ export function useMyHistory(userId: string | null) {
           stats,
           trails: first.items,
           total: first.totalCount,
+          planned: planned.items,
           refreshing: false,
           loadingMore: false,
           hasMore: first.page < first.totalPages,
@@ -75,7 +83,7 @@ export function useMyHistory(userId: string | null) {
     const gen = generation.current;
     setState((s) => ({ ...s, loadingMore: true }));
     try {
-      const next = await api.listMyTrails(page.current + 1, PAGE_SIZE);
+      const next = await api.listMyTrails(page.current + 1, PAGE_SIZE, false);
       if (gen !== generation.current) return;
       page.current = next.page;
       setState((s) => {
@@ -98,7 +106,12 @@ export function useMyHistory(userId: string | null) {
   const remove = useCallback(
     async (id: string) => {
       await api.deleteTrail(id);
-      setState((s) => ({ ...s, trails: s.trails.filter((t) => t.id !== id), total: Math.max(0, s.total - 1) }));
+      setState((s) => ({
+        ...s,
+        trails: s.trails.filter((t) => t.id !== id),
+        total: s.trails.some((t) => t.id === id) ? Math.max(0, s.total - 1) : s.total,
+        planned: s.planned.filter((t) => t.id !== id),
+      }));
       void reload();
     },
     [reload],

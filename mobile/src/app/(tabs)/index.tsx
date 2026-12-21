@@ -56,6 +56,7 @@ export default function ExploreScreen() {
   const [path, setPath] = useState<TrailFeature | null>(null);
   const [scrubPoint, setScrubPoint] = useState<ProfilePoint | null>(null); // profilde parmağın olduğu yer
   const [searchOpen, setSearchOpen] = useState(false); // isim aramasının sonuç listesi açık mı
+  const lastRegion = useRef<Region | null>(null); // planlama ekranı aynı yerden açılsın
 
   const session = useAuth();
   const offline = useOfflineTrails();
@@ -162,6 +163,24 @@ export default function ExploreScreen() {
     });
   }
 
+  /** Rota planlama: harita şu an neredeyse orada açılır. Kaydetmek için hesap gerekli. */
+  function openPlanner() {
+    if (session.status !== 'signedIn') {
+      router.push('/login');
+      return;
+    }
+    const r = lastRegion.current ?? { ...(center ?? MUGLA), ...ZOOM };
+    router.push({
+      pathname: '/plan',
+      params: {
+        lat: String(r.latitude),
+        lon: String(r.longitude),
+        latDelta: String(r.latitudeDelta),
+        lonDelta: String(r.longitudeDelta),
+      },
+    });
+  }
+
   function clearSelection() {
     setSelected(null);
     setPath(null);
@@ -185,7 +204,10 @@ export default function ExploreScreen() {
       <OsmMap
         ref={mapRef}
         initialRegion={{ ...MUGLA, ...ZOOM }}
-        onRegionChangeComplete={(r: Region) => setMapCenter({ latitude: r.latitude, longitude: r.longitude })}
+        onRegionChangeComplete={(r: Region) => {
+          lastRegion.current = r;
+          setMapCenter({ latitude: r.latitude, longitude: r.longitude });
+        }}
         onPress={clearSelection}
       >
         {search.status === 'done' &&
@@ -267,6 +289,17 @@ export default function ExploreScreen() {
           </Pressable>
         )}
       </View>
+
+      {!selected && !searchOpen && (
+        <Pressable
+          style={({ pressed }) => [styles.planButton, pressed && { opacity: 0.85 }]}
+          onPress={openPlanner}
+          accessibilityRole="button"
+          accessibilityLabel={t.plan.openA11y}
+        >
+          <Text style={styles.planText}>{t.plan.open}</Text>
+        </Pressable>
+      )}
 
       {selected && (
         <TrailCard
@@ -359,6 +392,7 @@ function TrailCard({
         {trail.isPublic ? '' : ` · 🔒 ${t.common.private}`}
         {trail.distanceFromYouMeters != null ? ` · ${t.trail.away(formatDistance(trail.distanceFromYouMeters))}` : ''}
       </Text>
+      {trail.isPlanned && <Text style={styles.plannedBadge}>📝 {t.plan.badge}</Text>}
       <View style={styles.stats}>
         <Stat label={t.trail.length} value={formatDistance(trail.distanceMeters)} />
         <Stat label={t.trail.climb} value={formatElevation(trail)} />
@@ -570,6 +604,19 @@ const styles = themed(() => StyleSheet.create({
     ...shadow,
   },
   searchHereText: { fontSize: 14, fontWeight: '600', color: colors.primaryDark },
+  planButton: {
+    position: 'absolute',
+    right: 16,
+    bottom: MAP_ATTRIBUTION_HEIGHT + 16,
+    backgroundColor: colors.card,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    height: 44,
+    justifyContent: 'center',
+    ...shadow,
+  },
+  planText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
+  plannedBadge: { fontSize: 13, color: colors.muted, marginTop: 4 },
   trailCard: {
     position: 'absolute',
     left: 12,

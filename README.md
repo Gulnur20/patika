@@ -31,6 +31,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Arka planda kayıt:** Ekran kapalıyken de kayıt sürüyor, uygulama kapansa bile yürüyüş kaybolmuyor.
 - **İstatistikler:** Kullanıcının saat dilimine göre aylık özet ve grafik.
 - **Isı haritası:** Bütün yürüyüşler yarı saydam çizgilerle tek haritada, sık yürünen yol koyulaşıyor; sunucu çizgileri Douglas-Peucker ile 15.000 noktanın altına sadeleştiriyor.
+- **Rota planlama:** Haritaya dokunarak çizilen rota sunucuda ~30 m'de bir sıklaştırılıp yüksekliği uydu verisinden (SRTM) alınıyor; yokuş, süre ve zorluk hesaplanıyor, istatistiklere sayılmıyor. Yükseklik servisi cevap vermezse rota yüksekliksiz kaydediliyor.
 - **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.
 - **Çevrimdışı rota:** Rota ve sadece çizginin 300 m çevresindeki harita kareleri (z12–16) telefona iniyor; harita ve takip internetsiz çalışıyor, ortak kareler rotalar arasında paylaşılıp silerken korunuyor.
 - **Hava durumu ve gün batımı:** Open-Meteo sunucu üzerinden, ~1 km'lik karelerle 30 dk önbellekli; "şimdi başlarsan karanlıkta kalırsın" uyarısı rotanın yerel saatiyle.

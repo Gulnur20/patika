@@ -18,8 +18,9 @@ public static class TrailEndpoints
         .Produces<PagedResult<TrailSummaryResponse>>();
 
         // Benim rotalarım (gizliler dahil): "Geçmiş yürüyüşlerim" ekranı bunu kullanacak.
-        group.MapGet("/mine", async (int? page, int? pageSize, ITrailService trails, CancellationToken ct) =>
-            Results.Ok(await trails.ListMineAsync(new TrailListQuery(page ?? 1, pageSize ?? 20), ct)))
+        // ?planned=true: sadece haritada planladıklarım, false: sadece yürüdüklerim, yoksa hepsi.
+        group.MapGet("/mine", async (int? page, int? pageSize, bool? planned, ITrailService trails, CancellationToken ct) =>
+            Results.Ok(await trails.ListMineAsync(new TrailListQuery(page ?? 1, pageSize ?? 20, planned), ct)))
         .RequireAuthorization() // giriş yapmadan "benim rotalarım" olmaz → 401
         .WithName("ListMyTrails")
         .Produces<PagedResult<TrailSummaryResponse>>()
@@ -147,6 +148,20 @@ public static class TrailEndpoints
         })
         .RequireAuthorization() // rota kaydetmek için giriş gerekli; okumak herkese açık
         .WithName("CreateTrail")
+        .Produces<TrailDetailsResponse>(StatusCodes.Status201Created)
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status401Unauthorized);
+
+        // Haritada çizilen rota: noktalar arası düz çizgi, yükseklik uydu verisinden. "Planlanan rota" olarak kaydedilir.
+        group.MapPost("/plan", async (PlanTrailRequest request, ITrailPlanService planner, CancellationToken ct) =>
+        {
+            var result = await planner.PlanAsync(request, ct);
+            return result.Trail is { } created
+                ? Results.CreatedAtRoute("GetTrailById", new { id = created.Id }, created)
+                : Results.ValidationProblem(result.Errors);
+        })
+        .RequireAuthorization()
+        .WithName("PlanTrail")
         .Produces<TrailDetailsResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
