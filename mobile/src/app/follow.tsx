@@ -20,6 +20,7 @@ import {
   type Progress,
   type Route,
 } from '@/features/follow/routeProgress';
+import { offlineTrails } from '@/features/offline/store';
 import { useRecording } from '@/features/recording/store';
 import { startTracking } from '@/features/recording/tracker';
 import { api, type TrailDetails } from '@/lib/api';
@@ -51,11 +52,17 @@ export default function FollowScreen() {
   const followingRef = useRef(true);
   const rec = useRecording();
 
-  // Rota ve çizgisi.
+  // Rota ve çizgisi. Telefona indirildiyse oradan: dağda internet olmayabilir, beklemeden açılır.
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.getTrail(trailId), api.getTrailPath(trailId)])
-      .then(([details, path]) => {
+    offlineTrails
+      .get(trailId)
+      .then(
+        (saved) =>
+          saved ??
+          Promise.all([api.getTrail(trailId), api.getTrailPath(trailId)]).then(([details, path]) => ({ details, path })),
+      )
+      .then(({ details, path }) => {
         if (cancelled) return;
         const points = path.geometry.coordinates.map(([lon, lat]) => ({ latitude: lat, longitude: lon }));
         setTrail(details);

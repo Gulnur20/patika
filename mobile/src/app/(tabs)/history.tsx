@@ -18,10 +18,11 @@ import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
 import { favorites, useFavoriteList } from '@/features/favorites/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
+import { offlineTrails, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
 import { importGpxFromDevice } from '@/features/trails/importGpx';
 import { API_URL, type TrailStats, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
+import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
 import { colors } from '@/lib/theme';
 
@@ -47,6 +48,7 @@ export default function HistoryScreen() {
     return (
       <View style={styles.container}>
         <AccountCard />
+        <OfflineStrip hideWhenEmpty />
         <ComingSoon
           emoji="📊"
           title="Geçmiş yürüyüşler"
@@ -111,6 +113,7 @@ export default function HistoryScreen() {
           {history.stats && <StatsCard stats={history.stats} />}
           <ImportGpxButton onImported={() => void history.reload()} />
           <FavoritesStrip accountId={userId} />
+          <OfflineStrip />
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
@@ -175,6 +178,60 @@ function FavoritesStrip({ accountId }: { accountId: string | null }) {
                 </Text>
                 {` · ${formatDistance(t.distanceMeters)}`}
               </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+/**
+ * Telefona indirilmiş rotalar (internetsiz açılanlar). Dokununca haritada, basılı tutunca silinir.
+ * Giriş yapmadan da görünür: indirmek için hesap gerekmiyor, dağda oturum da düşmüş olabilir.
+ */
+function OfflineStrip({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
+  const { trails } = useOfflineTrails();
+  if (hideWhenEmpty && trails.length === 0) return null;
+
+  const total = trails.reduce((sum, t) => sum + t.bytes, 0);
+
+  function confirmRemove(trail: OfflineTrail) {
+    Alert.alert(
+      'Telefondan silinsin mi?',
+      `“${trail.title}” ve haritası telefondan silinecek. Rota sunucuda kalır, sonra yine indirebilirsin.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Sil', style: 'destructive', onPress: () => void offlineTrails.remove(trail.id) },
+      ],
+    );
+  }
+
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>
+        Telefondaki rotalar{trails.length > 0 ? ` (${trails.length} · ${formatBytes(total)})` : ''}
+      </Text>
+      {trails.length === 0 ? (
+        <Text style={styles.hint}>Haritada bir rotanın kartındaki ⬇ İndir ile internetsiz de açıp takip edebilirsin.</Text>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
+          {trails.map((t) => (
+            <Pressable
+              key={t.id}
+              onPress={() => showTrailOnMap(t.id)}
+              onLongPress={() => confirmRemove(t)}
+              style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.title}, haritada göster; silmek için basılı tut`}
+            >
+              <Text style={styles.favoriteTitle} numberOfLines={2}>
+                📥 {t.title}
+              </Text>
+              <Text style={styles.muted}>
+                {formatDistance(t.distanceMeters)} · {formatBytes(t.bytes)}
+              </Text>
+              {t.missingTiles > 0 && <Text style={styles.errorText}>Harita eksik</Text>}
             </Pressable>
           ))}
         </ScrollView>

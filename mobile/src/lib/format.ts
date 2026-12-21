@@ -29,3 +29,10 @@ export function formatDuration(totalSeconds: number) {
   const pad = (n: number) => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
+
+/** 850_000 → "0,8 MB", 12_400_000 → "12 MB" */
+export function formatBytes(bytes: number) {
+  const mb = bytes / 1_000_000;
+  if (mb < 10) return `${mb.toFixed(1).replace('.', ',')} MB`;
+  return `${Math.round(mb)} MB`;
+}

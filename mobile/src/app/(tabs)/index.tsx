@@ -12,13 +12,14 @@ import { TrailWeather } from '@/components/TrailWeather';
 import { TrailSearch } from '@/components/TrailSearch';
 import { useAuth } from '@/features/auth/store';
 import { favorites, useIsFavorite } from '@/features/favorites/store';
+import { offlineTrails, useOfflineStatus, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
 import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { shareTrailGpx } from '@/features/trails/shareGpx';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
+import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { colors } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
@@ -52,6 +53,7 @@ export default function ExploreScreen() {
   const [searchOpen, setSearchOpen] = useState(false); // isim aramasının sonuç listesi açık mı
 
   const session = useAuth();
+  const offline = useOfflineTrails();
   const photos = useTrailPhotos(selected?.id ?? null);
   // Kendi rotasıysa fotoğraf ekleyip silebilir.
   const isMine = session.status === 'signedIn' && selected?.ownerUserName === session.user.userName;
@@ -105,8 +107,11 @@ export default function ExploreScreen() {
     const request = `${params.trailId}|${params.at ?? ''}`;
     if (request === shownRequest.current) return;
     shownRequest.current = request;
+    const id = params.trailId;
     api
-      .getTrail(params.trailId)
+      .getTrail(id)
+      // İnternet yoksa telefondaki kopya (Geçmiş'teki "Telefondaki rotalar"dan gelindiyse).
+      .catch(async (e: unknown) => (await offlineTrails.get(id))?.details ?? Promise.reject(e))
       .then((t) => select({ ...t, distanceFromYouMeters: null }))
       .catch(() => {}); // rota silinmiş olabilir; harita normal açılır
   }, [params.trailId, params.at]);
@@ -116,7 +121,8 @@ export default function ExploreScreen() {
     setPath(null);
     setScrubPoint(null);
     try {
-      const feature = await api.getTrailPath(trail.id);
+      // Çizgi sonradan değişmiyor: telefonda varsa onu kullan (internetsiz de, beklemeden açılır).
+      const feature = (await offlineTrails.get(trail.id))?.path ?? (await api.getTrailPath(trail.id));
       setPath(feature);
       const [west, south, east, north] = feature.bbox;
       mapRef.current?.fitToCoordinates(
@@ -134,6 +140,12 @@ export default function ExploreScreen() {
     } catch {
       // Çizgi gelmese de kart bilgileri gösterilmeye devam eder.
     }
+  }
+
+  /** İnternet yokken: rotanın bilgileri telefondaki kopyadan. */
+  async function selectOffline(trailId: string) {
+    const saved = await offlineTrails.get(trailId);
+    if (saved) void select({ ...saved.details, distanceFromYouMeters: null });
   }
 
   function openPhoto(index: number) {
@@ -179,6 +191,19 @@ export default function ExploreScreen() {
               onPress={(e) => {
                 e.stopPropagation();
                 void select(t);
+              }}
+            />
+          ))}
+        {/* İnternet yoksa yakındaki arama çalışmaz: telefona indirilmiş rotaları göster. */}
+        {search.status === 'error' &&
+          offline.trails.map((t) => (
+            <Marker
+              key={`offline-${t.id}`}
+              coordinate={{ latitude: t.startLatitude, longitude: t.startLongitude }}
+              pinColor={difficultyColor[t.difficulty]}
+              onPress={(e) => {
+                e.stopPropagation();
+                void selectOffline(t.id);
               }}
             />
           ))}
@@ -334,13 +359,16 @@ function TrailCard({
         />
       </View>
       <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
-      <Pressable
-        style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
-        onPress={() => router.push({ pathname: '/follow', params: { trailId: trail.id } })}
-        accessibilityRole="button"
-      >
-        <Text style={styles.followText}>🧭 Bu rotayı yürü</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push({ pathname: '/follow', params: { trailId: trail.id } })}
+          accessibilityRole="button"
+        >
+          <Text style={styles.followText}>🧭 Bu rotayı yürü</Text>
+        </Pressable>
+        <OfflineButton trailId={trail.id} />
+      </View>
       {profile && (
         <View style={styles.profile}>
           <ElevationChart profile={profile} onScrub={onScrub} />
@@ -376,6 +404,67 @@ function FavoriteButton({ trailId }: { trailId: string }) {
       accessibilityLabel={isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
     >
       <Text style={[styles.favoriteText, isFavorite && styles.favoriteTextActive]}>{isFavorite ? '★' : '☆'}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * ⬇ İndir: rotayı ve çevresinin haritasını telefona kaydeder, dağda internetsiz de açılır.
+ * İnerken yüzde gösterir; indirildiyse "✓ Telefonda" (dokununca boyutu, eksik kareleri tamamlama ve silme).
+ */
+function OfflineButton({ trailId }: { trailId: string }) {
+  const status = useOfflineStatus(trailId);
+
+  function download() {
+    offlineTrails
+      .download(trailId)
+      .then((saved) => {
+        if (saved.missingTiles > 0) {
+          Alert.alert(
+            'Haritanın bir kısmı inmedi',
+            `İnternet kesildiği için ${saved.missingTiles} harita karesi indirilemedi. Rota kaydedildi; bağlantı düzelince tekrar indirebilirsin.`,
+          );
+        }
+      })
+      .catch((e: Error) => Alert.alert('İndirilemedi', e.message));
+  }
+
+  function showSaved(saved: OfflineTrail) {
+    const missing = saved.missingTiles > 0 ? `\n\n${saved.missingTiles} harita karesi eksik.` : '';
+    Alert.alert(
+      'Telefonda kayıtlı',
+      `Rota ve çevresinin haritası telefonunda (${formatBytes(saved.bytes)}). İnternet olmadan da haritada açıp takip edebilirsin.${missing}`,
+      [
+        { text: 'Sil', style: 'destructive', onPress: () => void offlineTrails.remove(trailId) },
+        ...(saved.missingTiles > 0 ? [{ text: 'Eksikleri indir', onPress: download }] : []),
+        { text: 'Tamam', style: 'cancel' as const },
+      ],
+    );
+  }
+
+  const label =
+    status.kind === 'downloading'
+      ? status.progress.total > 0
+        ? `%${Math.floor((status.progress.done / status.progress.total) * 100)}`
+        : '…'
+      : status.kind === 'saved'
+        ? status.trail.missingTiles > 0
+          ? '⚠ Eksik'
+          : '✓ Telefonda'
+        : '⬇ İndir';
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.offlineButton, pressed && { opacity: 0.7 }]}
+      onPress={() => (status.kind === 'saved' ? showSaved(status.trail) : download())}
+      disabled={status.kind === 'downloading'}
+      accessibilityRole="button"
+      accessibilityLabel={
+        status.kind === 'saved' ? 'Telefonda kayıtlı, ayrıntılar' : 'Rotayı internetsiz kullanmak için indir'
+      }
+    >
+      {status.kind === 'downloading' && <ActivityIndicator size="small" color={colors.primary} />}
+      <Text style={styles.offlineText}>{label}</Text>
     </Pressable>
   );
 }
@@ -459,8 +548,9 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   profile: { marginTop: 10 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   followButton: {
-    marginTop: 10,
+    flex: 1,
     height: 40,
     borderRadius: 20,
     backgroundColor: colors.primary,
@@ -468,6 +558,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   followText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  offlineButton: {
+    minWidth: 104,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  offlineText: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   gpxButton: {
     minWidth: 64,
     alignItems: 'center',

@@ -2,20 +2,12 @@ import { forwardRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { UrlTile, type MapStyleElement, type Region } from 'react-native-maps';
 
+import { offlineTileTemplate, useOfflineTrails } from '@/features/offline/store';
+import { OFFLINE_MAX_ZOOM, OFFLINE_MIN_ZOOM } from '@/features/offline/tiles';
+import { TILE_MAX_ZOOM, TILE_URL } from '@/lib/mapTiles';
 import { colors } from '@/lib/theme';
 
-// Harita kareleri (tile): OpenTopoMap. OpenStreetMap verisinden üretilir; eş yükselti
-// eğrileri ve patikalar gösterdiği için yürüyüşe çok uygun. Ücretsiz, API anahtarı yok.
-//
-// Neden tile.openstreetmap.org değil? OSM'nin gönüllü sunucuları, kendini tanıtmayan
-// Android isteklerini engelliyor ve haritada "403 Access blocked" kareleri gösteriyor.
-// react-native-maps istek kimliğini (User-Agent) değiştirmeye izin vermiyor.
-//
-// Kullanım koşulu: haritada kaynak yazısı görünmeli (aşağıda var).
-// Yayına çıkarken MapTiler gibi anahtarlı bir sağlayıcıya geçmeliyiz; bu sunucular
-// gönüllülerce işletiliyor ve yoğun kullanım için değil.
-const TILE_URL = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
-const TILE_MAX_ZOOM = 17; // OpenTopoMap 17'den yakın kare üretmiyor; ötesini büyüterek gösteriyoruz.
+// Kareler OpenTopoMap'ten (bkz. lib/mapTiles.ts). Kullanım koşulu: haritada kaynak yazısı görünmeli (aşağıda var).
 
 // Haritanın kendisi Google Maps; biz üstüne OpenTopoMap karelerini seriyoruz. Google'ın yer adları
 // ve yol tabelaları karelerin ÜSTÜNDE çizildiği için aynı köy adı iki kez görünüyordu.
@@ -37,6 +29,8 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
   { initialRegion, showsUserLocation = true, onRegionChangeComplete, onPress, onPanDrag, children },
   ref,
 ) {
+  const hasOfflineTiles = useOfflineTrails().trails.length > 0;
+
   return (
     <View style={StyleSheet.absoluteFill}>
       <MapView
@@ -55,6 +49,18 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
         onPress={onPress}
         onPanDrag={onPanDrag}
       >
+        {/* İndirilmiş rotaların çevresi: telefondaki kareler (file://). İnternet varken üstteki katmanla aynı
+            görüntü, yokken sadece bu görünür. Dosyası olmayan kare saydam kalır, alttaki katman görünür.
+            Kütüphanenin LocalTile bileşeni yeni mimaride (Fabric) yok; UrlTile file:// adresini de okuyabiliyor.
+            16'dan yakını 16'nın büyütülmüşü (indirmeyi küçük tutmak için 17 indirilmiyor). */}
+        {hasOfflineTiles && (
+          <UrlTile
+            urlTemplate={offlineTileTemplate()}
+            minimumZ={OFFLINE_MIN_ZOOM}
+            maximumNativeZ={OFFLINE_MAX_ZOOM}
+            maximumZ={19}
+          />
+        )}
         <UrlTile
           urlTemplate={TILE_URL}
           maximumNativeZ={TILE_MAX_ZOOM}
