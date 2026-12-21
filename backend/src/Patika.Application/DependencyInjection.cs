@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Patika.Application.Auth;
+using Patika.Application.Conditions;
 using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Application.Photos;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ITrailPhotoService, TrailPhotoService>();
         services.AddScoped<ITrailWeatherService, TrailWeatherService>();
         services.AddScoped<ITrailReviewService, TrailReviewService>();
+        services.AddScoped<ITrailConditionService, TrailConditionService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         return services;
     }

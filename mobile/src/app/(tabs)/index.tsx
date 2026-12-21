@@ -17,6 +17,8 @@ import { offlineTrails, useOfflineStatus, useOfflineTrails, type OfflineTrail } 
 import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
 import { recordLines } from '@/features/records/recordText';
 import { useReviews } from '@/features/reviews/store';
+import { conditionEmoji, groupConditions, isSerious, timeAgo } from '@/features/conditions/conditionText';
+import { useConditions } from '@/features/conditions/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { shareTrailGpx } from '@/features/trails/shareGpx';
@@ -63,6 +65,7 @@ export default function ExploreScreen() {
   const session = useAuth();
   const offline = useOfflineTrails();
   const photos = useTrailPhotos(selected?.id ?? null);
+  const trailConditions = useConditions(selected?.id ?? null);
   // Kendi rotasıysa fotoğraf ekleyip silebilir.
   const isMine = session.status === 'signedIn' && selected?.ownerUserName === session.user.userName;
 
@@ -259,6 +262,29 @@ export default function ExploreScreen() {
               </Marker>
             ) : null,
           )}
+        {/* Yol uyarısının bildirildiği yer (konumlu olanlar). Dokununca yol durumu ekranı açılır. */}
+        {selected &&
+          trailConditions?.status === 'done' &&
+          trailConditions.items.map((c) =>
+            c.latitude != null && c.longitude != null ? (
+              <Marker
+                key={c.id}
+                coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                tracksViewChanges={false}
+                zIndex={6}
+                accessibilityLabel={t.conditions.markerA11y(t.conditions.types[c.type])}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  openConditions(selected);
+                }}
+              >
+                <View style={[styles.conditionMarker, isSerious(c.type) && styles.conditionMarkerSerious]}>
+                  <Text style={styles.photoMarkerText}>{conditionEmoji(c.type)}</Text>
+                </View>
+              </Marker>
+            ) : null,
+          )}
         {scrubPoint && (
           <Marker coordinate={scrubPoint} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
             <View style={styles.scrubDot} />
@@ -418,6 +444,7 @@ function TrailCard({
         <RecordLine trailId={trail.id} durationSeconds={trail.durationSeconds} />
       )}
       <ReviewSummary trail={trail} isMine={isMine} />
+      <ConditionSummary trail={trail} />
       <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
       <View style={styles.actions}>
         <Pressable
@@ -459,6 +486,47 @@ function RecordLine({ trailId, durationSeconds }: { trailId: string; durationSec
     <Text style={styles.recordLine} numberOfLines={3}>
       {lines.join(' · ')}
     </Text>
+  );
+}
+
+function openConditions(trail: TrailSummary) {
+  router.push({ pathname: '/conditions', params: { trailId: trail.id, title: trail.title } });
+}
+
+/** Yol uyarıları: "⛔ Yol kapalı · 3 kişi · 2 gün önce" (en fazla 2 satır), yoksa "Durum bildir ›". */
+function ConditionSummary({ trail }: { trail: TrailSummary }) {
+  const state = useConditions(trail.id);
+  if (state?.status !== 'done') return null; // yüklenirken ya da internet yokken yer kaplamasın
+
+  const groups = groupConditions(state.items);
+  const shown = groups.slice(0, 2);
+  const now = state.loadedAt;
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.conditions, pressed && { opacity: 0.6 }]}
+      onPress={() => openConditions(trail)}
+      hitSlop={6}
+      accessibilityRole="button"
+    >
+      {shown.map((g) => (
+        <Text
+          key={g.type}
+          style={[styles.conditionLine, isSerious(g.type) && styles.conditionLineSerious]}
+          numberOfLines={2}
+        >
+          {conditionEmoji(g.type)} {t.conditions.types[g.type]}
+          {g.count > 1 ? ` · ${t.conditions.reporters(g.count)}` : ''} · {timeAgo(g.latest.createdAt, now, t.conditions)}
+          {g.latest.note ? ` · “${g.latest.note}”` : ''}
+        </Text>
+      ))}
+      <View style={styles.reviewRow}>
+        <Text style={styles.reviewText}>{groups.length === 0 ? t.conditions.none : ''}</Text>
+        <Text style={styles.reviewMore}>
+          {groups.length > shown.length ? t.conditions.more(groups.length - shown.length) : t.conditions.open}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -715,6 +783,29 @@ const styles = themed(() => StyleSheet.create({
   favoriteButton: { marginLeft: 8, paddingHorizontal: 4 },
   favoriteText: { fontSize: 24, lineHeight: 28, color: colors.muted },
   favoriteTextActive: { color: colors.warning },
+  conditions: { marginTop: 4, gap: 4 },
+  conditionLine: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.warning,
+    backgroundColor: colors.warningBackground,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    overflow: 'hidden',
+  },
+  conditionLineSerious: { color: colors.danger, backgroundColor: colors.dangerBackground },
+  conditionMarker: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.warningBackground,
+    borderWidth: 2,
+    borderColor: colors.warning,
+  },
+  conditionMarkerSerious: { backgroundColor: colors.dangerBackground, borderColor: colors.danger },
   photoMarker: {
     width: 30,
     height: 30,

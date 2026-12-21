@@ -27,6 +27,8 @@ import { api, type TrailDetails } from '@/lib/api';
 import { formatDistance, formatMinutes } from '@/lib/format';
 import { t, useLanguage } from '@/lib/i18n';
 import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
+import { conditionEmoji, groupConditions, isSerious, timeAgo } from '@/features/conditions/conditionText';
+import { useConditions } from '@/features/conditions/store';
 
 /** Bundan kötü doğruluktaki konum sapma hesabına katılmaz (binada, vadide GPS 100 m sapabiliyor). */
 const MAX_ACCURACY_M = 40;
@@ -202,6 +204,7 @@ export default function FollowScreen() {
           offRoute={offRoute}
           finished={finished}
         />
+        <SeriousConditions trailId={trailId} />
       </View>
 
       <View style={styles.panel}>
@@ -234,6 +237,26 @@ export default function FollowScreen() {
           </>
         )}
       </View>
+    </View>
+  );
+}
+
+/** "⛔ Yol kapalı bildirildi (2 gün önce)": yolu kullanılmaz yapan uyarılar, yürümeye başlamadan görülsün. */
+function SeriousConditions({ trailId }: { trailId: string }) {
+  const state = useConditions(trailId);
+  if (state?.status !== 'done') return null; // internetsiz takipte gösterilmez
+  const serious = groupConditions(state.items).filter((g) => isSerious(g.type));
+  if (serious.length === 0) return null;
+  const now = state.loadedAt;
+  return (
+    <View style={[styles.banner, styles.bannerDanger]} accessibilityRole="alert">
+      {serious.map((g) => (
+        <Text key={g.type} style={[styles.bannerText, styles.bannerTextStrong, styles.bannerDangerText]}>
+          {conditionEmoji(g.type)}{' '}
+          {t.conditions.followWarning(t.conditions.types[g.type], timeAgo(g.latest.createdAt, now, t.conditions))}
+          {g.latest.note ? ` · “${g.latest.note}”` : ''}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -322,6 +345,8 @@ const styles = themed(() => StyleSheet.create({
   banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, elevation: 4 },
   bannerOk: { backgroundColor: colors.successBackground },
   bannerWarn: { backgroundColor: colors.dangerBackground },
+  bannerDanger: { backgroundColor: colors.dangerBackground, marginTop: 8 },
+  bannerDangerText: { color: colors.danger },
   bannerText: { fontSize: 15, color: colors.text },
   bannerTextStrong: { fontWeight: '700' },
   panel: {

@@ -162,6 +162,7 @@ app.MapAuthEndpoints();
 app.MapTrailEndpoints();
 app.MapPhotoEndpoints();
 app.MapReviewEndpoints();
+app.MapConditionEndpoints();
 app.MapUserEndpoints();
 app.MapWebPages();
 

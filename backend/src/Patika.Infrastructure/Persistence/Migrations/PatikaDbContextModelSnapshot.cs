@@ -160,6 +160,58 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("trails", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.TrailCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography (Point, 4326)")
+                        .HasColumnName("location");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("TrailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trail_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trail_conditions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_trail_conditions_user_id");
+
+                    b.HasIndex("TrailId", "ExpiresAt")
+                        .HasDatabaseName("ix_trail_conditions_trail_id_expires_at");
+
+                    b.HasIndex("TrailId", "UserId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trail_conditions_trail_id_user_id_type");
+
+                    b.ToTable("trail_conditions", (string)null);
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.TrailFavorite", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -388,6 +440,27 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_trails_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailCondition", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.Trail", "Trail")
+                        .WithMany()
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_conditions_trails_trail_id");
+
+                    b.HasOne("Patika.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_conditions_users_user_id");
+
+                    b.Navigation("Trail");
 
                     b.Navigation("User");
                 });

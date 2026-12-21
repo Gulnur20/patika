@@ -4,6 +4,7 @@ import { File } from 'expo-file-system';
 
 import { i18n, t } from './i18n';
 import type { TrailRecord } from '@/features/records/recordText';
+import type { TrailCondition, TrailConditionType } from '@/features/conditions/conditionText';
 
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
 // Geliştirirken API bilgisayarında çalışıyor. Telefon "localhost" deyince kendisini
@@ -147,7 +148,7 @@ export type UserProfile = {
   recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
 };
 
-export type { TrailRecord };
+export type { TrailRecord, TrailCondition, TrailConditionType };
 
 /** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
 export type TrailHeatmap = {
@@ -406,6 +407,18 @@ export const api = {
     request<void>(`/api/trails/${trailId}/review`, { method: 'PUT', body: JSON.stringify(body) }),
 
   deleteReview: (trailId: string) => request<void>(`/api/trails/${trailId}/review`, { method: 'DELETE' }),
+
+  /** Süresi dolmamış yol uyarıları, yeniden eskiye. */
+  listConditions: (trailId: string) => request<TrailCondition[]>(`/api/trails/${trailId}/conditions`),
+
+  /** Aynı türden bildirimim varsa tazelenir. Konum rotadan uzaksa ApiError.fields.location dolu. */
+  reportCondition: (
+    trailId: string,
+    body: { type: TrailConditionType; note: string | null; latitude: number | null; longitude: number | null },
+  ) => request<TrailCondition>(`/api/trails/${trailId}/conditions`, { method: 'POST', body: JSON.stringify(body) }),
+
+  /** Bildiren ya da rotanın sahibi silebilir. */
+  deleteCondition: (id: string) => request<void>(`/api/conditions/${id}`, { method: 'DELETE' }),
 
   /** Favoriler, son eklenen önce. */
   listFavorites: (page = 1, pageSize = 20) =>
