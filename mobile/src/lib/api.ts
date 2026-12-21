@@ -124,6 +124,14 @@ export type TrailPhoto = {
   canDelete: boolean;
 };
 
+/** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
+export type TrailHeatmap = {
+  walkCount: number;
+  totalDistanceMeters: number;
+  lines: [number, number][][];
+  bounds: [number, number, number, number] | null;
+};
+
 /** Fotoğrafla birlikte gönderilen, fotoğrafın kendi bilgilerinden (EXIF) okunan değerler. */
 export type PhotoInfo = { latitude?: number; longitude?: number; takenAt?: string };
 
@@ -365,6 +373,9 @@ export const api = {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
   },
+
+  /** Bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil). */
+  getMyHeatmap: () => request<TrailHeatmap>('/api/trails/mine/heatmap', {}, 60_000),
 
   /** Ad, açıklama, zorluk ve gizlilik değişir; çizgi ve ölçümler aynı kalır. Sadece sahibi. */
   updateTrail: (id: string, body: UpdateTrailRequest) =>

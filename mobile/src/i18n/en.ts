@@ -264,6 +264,15 @@ export const en: Strings = {
     climb: (value: string) => ` · ${value} climb`,
   },
 
+  heatmap: {
+    title: 'My heatmap',
+    open: '🔥 My heatmap',
+    summary: (walks: number, distance: string) => `${plural(walks, 'walk', 'walks')} · ${distance}`,
+    legend: 'The darker the line, the more often you walked there.',
+    empty: 'No recorded walks yet. Your first walk will show up here.',
+    closeA11y: 'Close heatmap',
+  },
+
   charts: {
     elevationTitle: 'Elevation profile',
     elevationA11y: (min: string, max: string, length: string) =>

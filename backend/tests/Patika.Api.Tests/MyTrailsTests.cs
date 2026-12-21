@@ -100,4 +100,34 @@ public class MyTrailsTests(PatikaApiFactory api)
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().DeleteAsync($"/api/trails/{trail.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/trails/{trail.Id}")).StatusCode);
     }
+
+    [Fact]
+    public async Task Heatmap_HasAllMyWalks_IncludingPrivate_AndNobodyElses()
+    {
+        var (me, _) = await api.CreateUserClientAsync("isiharita");
+        var (other, _) = await api.CreateUserClientAsync("isibaska");
+        await CreateAsync(me, Trail("Açık"));
+        await CreateAsync(me, Trail("Gizli", isPublic: false, latStep: 0.03));
+        await CreateAsync(other, Trail("Başkasının"));
+
+        var map = await me.GetFromJsonAsync<TrailHeatmapResponse>("/api/trails/mine/heatmap", PatikaApiFactory.Json);
+
+        Assert.Equal(2, map!.WalkCount);
+        Assert.Equal(2, map.Lines.Count);
+        Assert.InRange(map.TotalDistanceMeters, 4400, 4500);
+        Assert.Equal([37.2153, 28.3636], map.Lines[0][0]);
+        Assert.Equal([37.2153, 28.3636, 37.2453, 28.3636], map.Bounds!);
+    }
+
+    [Fact]
+    public async Task Heatmap_IsEmptyWithoutWalks_AndNeedsSignIn()
+    {
+        var (me, _) = await api.CreateUserClientAsync("isibos");
+
+        var map = await me.GetFromJsonAsync<TrailHeatmapResponse>("/api/trails/mine/heatmap", PatikaApiFactory.Json);
+
+        Assert.Equal(0, map!.WalkCount);
+        Assert.Null(map.Bounds);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/trails/mine/heatmap")).StatusCode);
+    }
 }

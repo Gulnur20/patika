@@ -34,6 +34,7 @@ export default function RootLayout() {
           options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Stack.Screen name="follow" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="heatmap" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="reviews" options={{ title: t.screens.reviews, presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: t.screens.deleteAccount, presentation: 'modal' }} />
       </Stack>

@@ -452,6 +452,11 @@ function StatsCard({ stats }: { stats: TrailStats }) {
           {t.history.longest(longest.title, formatDistance(longest.distanceMeters))}
         </Text>
       )}
+      {allTime.trailCount > 0 && (
+        <Pressable onPress={() => router.push('/heatmap')} style={styles.heatmapButton} accessibilityRole="button">
+          <Text style={styles.heatmapText}>{t.heatmap.open}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -540,6 +545,16 @@ const styles = themed(() => StyleSheet.create({
   totalValue: { fontSize: 17, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   totalLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   longest: { marginTop: 10, textAlign: 'center' },
+  heatmapButton: {
+    marginTop: 12,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  heatmapText: { fontSize: 15, fontWeight: '600', color: colors.primaryDark },
   sectionHeader: { marginHorizontal: 16, marginTop: 20 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   favoriteRow: { gap: 10, paddingVertical: 6, paddingRight: 4 },

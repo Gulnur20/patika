@@ -43,6 +43,14 @@ public static class TrailEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Isı haritam: bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil, sadece bana).
+        group.MapGet("/mine/heatmap", async (ITrailService trails, CancellationToken ct) =>
+            Results.Ok(await trails.GetMyHeatmapAsync(ct)))
+        .RequireAuthorization()
+        .WithName("GetMyHeatmap")
+        .Produces<TrailHeatmapResponse>()
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // Favorilerim, son eklenen önce: /api/trails/favorites?page=1&pageSize=20
         group.MapGet("/favorites", async (int? page, int? pageSize, ITrailService trails, CancellationToken ct) =>
             Results.Ok(await trails.ListMyFavoritesAsync(new TrailListQuery(page ?? 1, pageSize ?? 20), ct)))

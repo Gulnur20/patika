@@ -136,6 +136,15 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         return new PagedResult<TrailSummaryResponse>(items, query.Page, query.PageSize, total);
     }
 
+    public async Task<IReadOnlyList<HeatmapWalk>> ListOwnerPathsAsync(Guid userId, CancellationToken ct = default) =>
+        // Sadece iki sütun: açıklama, saatler, fotoğraflar okunmaz.
+        await db.Trails
+            .AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .OrderBy(t => t.CreatedAt)
+            .Select(t => new HeatmapWalk(t.Path, t.DistanceMeters))
+            .ToListAsync(ct);
+
     public async Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default)
     {
         var mine = db.Trails.Where(t => t.UserId == userId);

@@ -264,6 +264,15 @@ export const tr = {
     climb: (value: string) => ` · ${value} yokuş`,
   },
 
+  heatmap: {
+    title: 'Isı haritam',
+    open: '🔥 Isı haritam',
+    summary: (walks: number, distance: string) => `${walks} yürüyüş · ${distance}`,
+    legend: 'Yol ne kadar koyuysa orada o kadar çok yürüdün.',
+    empty: 'Henüz kayıtlı yürüyüşün yok. İlk yürüyüşünü kaydedince burada görünecek.',
+    closeA11y: 'Isı haritasını kapat',
+  },
+
   charts: {
     elevationTitle: 'Yükseklik profili',
     elevationA11y: (min: string, max: string, length: string) =>

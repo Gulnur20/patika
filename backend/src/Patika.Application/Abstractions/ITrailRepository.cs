@@ -30,6 +30,9 @@ public interface ITrailRepository
     /// </summary>
     Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
+    /// <summary>Kullanıcının bütün rotalarının çizgisi ve uzunluğu (ısı haritası için), eskiden yeniye.</summary>
+    Task<IReadOnlyList<HeatmapWalk>> ListOwnerPathsAsync(Guid userId, CancellationToken ct = default);
+
     /// <summary>Rotanın adını, açıklamasını, zorluğunu ve gizliliğini değiştirir; sadece sahibi o kullanıcıysa. Değiştiyse true.</summary>
     Task<bool> UpdateOwnedDetailsAsync(Guid id, Guid userId, TrailDetailsUpdate update, CancellationToken ct = default);
 

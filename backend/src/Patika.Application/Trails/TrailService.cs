@@ -21,6 +21,9 @@ public interface ITrailService
     /// <summary>"Bu ay 42 km yürüdün": giriş yapan kullanıcının istatistikleri, kendi saat dilimine göre.</summary>
     Task<TrailStatsResponse> GetMyStatsAsync(TimeZoneInfo timeZone, CancellationToken ct = default);
 
+    /// <summary>"Nerelerde yürüdüm?": giriş yapan kullanıcının bütün yürüyüşlerinin çizgileri.</summary>
+    Task<TrailHeatmapResponse> GetMyHeatmapAsync(CancellationToken ct = default);
+
     /// <summary>Kendi rotasını siler. Rota yoksa ya da başkasınınsa false.</summary>
     Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default);
 
@@ -107,6 +110,9 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var data = await trails.GetOwnerStatsAsync(currentUser.RequireUserId(), since, ct);
         return TrailStatsCalculator.Build(data, now, timeZone);
     }
+
+    public async Task<TrailHeatmapResponse> GetMyHeatmapAsync(CancellationToken ct = default) =>
+        TrailHeatmapBuilder.Build(await trails.ListOwnerPathsAsync(currentUser.RequireUserId(), ct));
 
     public Task<bool> DeleteMineAsync(Guid id, CancellationToken ct = default) =>
         trails.DeleteOwnedAsync(id, currentUser.RequireUserId(), ct);

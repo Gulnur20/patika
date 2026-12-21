@@ -52,6 +52,12 @@ const dark: Palette = {
  */
 export const ROUTE_COLOR = '#1B5E20';
 
+/**
+ * Isı haritası çizgisi: yarı saydam turuncu-kırmızı. Aynı yoldaki çizgiler üst üste bindikçe renk
+ * koyulaşır; tek yürüyüş açık, sık yürünen yol neredeyse opak görünür. Harita açık renkli olduğu için temayla değişmez.
+ */
+export const HEAT_COLOR = 'rgba(230, 74, 25, 0.4)';
+
 export type Scheme = 'light' | 'dark';
 export type ThemePreference = 'system' | Scheme;
 
