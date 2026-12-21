@@ -284,7 +284,7 @@ export const en: Strings = {
     addFailed: 'Could not add photo',
     added: (count: number) => `${plural(count, 'photo', 'photos')} added`,
     withoutLocation: (count: number) =>
-      `Could not place ${plural(count, 'photo', 'photos')} (not taken during the walk, or far from the trail): shown in the gallery, not on the map.`,
+      `Could not place ${plural(count, 'photo', 'photos')} (you had no recorded walk on this trail at that time, or it was far from the trail): shown in the gallery, not on the map.`,
     photoA11y: (index: number, total: number) => `Photo ${index} of ${total}`,
     addA11y: 'Add a photo to the trail',
     add: 'Photo',

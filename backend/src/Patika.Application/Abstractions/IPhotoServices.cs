@@ -19,17 +19,21 @@ public sealed record ProcessedPhoto(byte[] Full, byte[] Thumbnail, int Width, in
 public interface ITrailPhotoRepository
 {
     /// <summary>
-    /// Rota bu kullanıcınınsa kaç fotoğrafı olduğu ve verilen konumun rotaya yakın olup olmadığı
-    /// (tek sorguda). Rota yoksa ya da başkasınınsa null.
+    /// Kullanıcı bu rotayı görebiliyorsa (herkese açık ya da kendi rotası) fotoğraf sayıları, rotanın sahibi,
+    /// kullanıcının adı ve verilen konumun rotaya yakın olup olmadığı (tek sorguda). Rota yoksa ya da
+    /// başkasının gizli rotasıysa null.
     /// </summary>
     Task<PhotoUploadTarget?> GetUploadTargetAsync(Guid trailId, Guid userId, Point? location, double maxDistanceMeters,
         CancellationToken ct = default);
 
     /// <summary>
-    /// Rotanın çizgisi ve noktalarının saatleri. Noktaların saati saklanmamışsa (ör. OSM rotası) ya da
-    /// rota yoksa null. Sadece konumu bilinmeyen fotoğraf eklenirken okunur.
+    /// Kullanıcının o ana yakın kaydettiği yürüyüşleri: çizgisi ve noktalarının saatleri (saatsiz rotalar hariç).
+    /// "O an neredeydim?" sorusu bunlara sorulur. Sadece konumu bilinmeyen fotoğraf eklenirken okunur.
     /// </summary>
-    Task<TrailTimeline?> GetTimelineAsync(Guid trailId, CancellationToken ct = default);
+    Task<IReadOnlyList<TrailTimeline>> GetWalksAroundAsync(Guid userId, DateTime momentUtc, CancellationToken ct = default);
+
+    /// <summary>Nokta rotanın çizgisine verilen mesafeden yakın mı?</summary>
+    Task<bool> IsNearTrailAsync(Guid trailId, Point point, double maxDistanceMeters, CancellationToken ct = default);
 
     /// <summary>Fotoğrafı resmiyle (photo.Image) birlikte kaydeder.</summary>
     Task AddAsync(TrailPhoto photo, CancellationToken ct = default);
@@ -37,19 +41,24 @@ public interface ITrailPhotoRepository
     /// <summary>Rotayı kim görebilir? Rota yoksa null. (Rotanın binlerce noktası okunmaz.)</summary>
     Task<TrailAccess?> GetTrailAccessAsync(Guid trailId, CancellationToken ct = default);
 
-    /// <summary>Rotanın fotoğrafları, çekilme sırasıyla. Resim baytları okunmaz.</summary>
+    /// <summary>Rotanın fotoğrafları (ekleyenleriyle: photo.User), çekilme sırasıyla. Resim baytları okunmaz.</summary>
     Task<IReadOnlyList<TrailPhoto>> ListByTrailAsync(Guid trailId, CancellationToken ct = default);
 
     /// <summary>Resmin baytları ve ait olduğu rotanın erişim bilgisi. Fotoğraf yoksa null.</summary>
     Task<PhotoImageData?> GetImageAsync(Guid photoId, bool thumbnail, CancellationToken ct = default);
 
-    /// <summary>Fotoğrafı siler ama sadece rotanın sahibi o kullanıcıysa. Silindiyse true.</summary>
-    Task<bool> DeleteOwnedAsync(Guid photoId, Guid userId, CancellationToken ct = default);
+    /// <summary>
+    /// Fotoğrafı siler ama sadece kullanıcı onu ekleyen ya da rotanın sahibiyse. Silindiyse true.
+    /// </summary>
+    Task<bool> DeleteAsync(Guid photoId, Guid userId, CancellationToken ct = default);
 }
 
-public sealed record PhotoUploadTarget(int PhotoCount, bool IsNearTrail);
+/// <param name="TrailPhotoCount">Rotadaki bütün fotoğraflar.</param>
+/// <param name="MyPhotoCount">Bu kullanıcının bu rotaya eklediği fotoğraflar.</param>
+public sealed record PhotoUploadTarget(
+    Guid OwnerId, string UserName, int TrailPhotoCount, int MyPhotoCount, bool IsNearTrail);
 
-public sealed record TrailTimeline(LineString Path, DateTime[] Times);
+public sealed record TrailTimeline(Guid TrailId, LineString Path, DateTime[] Times);
 
 public sealed record TrailAccess(Guid OwnerId, bool IsPublic);
 

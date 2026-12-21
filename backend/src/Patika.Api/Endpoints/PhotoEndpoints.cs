@@ -14,7 +14,7 @@ public static class PhotoEndpoints
         var trails = app.MapGroup("/api/trails/{id:guid}/photos").WithTags("Photos");
         var photos = app.MapGroup("/api/photos").WithTags("Photos");
 
-        // Kendi rotana fotoğraf ekle. Gövde: multipart/form-data, dosya "photo" alanında.
+        // Görebildiğin bir rotaya (herkese açık ya da kendi rotan) fotoğraf ekle. Gövde: multipart/form-data, dosya "photo" alanında.
         // Konum ve çekilme anı (fotoğrafın EXIF'inden) isteğe bağlı: ?lat=37.21&lon=28.36&takenAt=2026-07-20T08:15:00%2B03:00
         trails.MapPost("/", async (Guid id, IFormFile? photo, double? lat, double? lon, DateTimeOffset? takenAt,
             ITrailPhotoService service, CancellationToken ct) =>
@@ -31,7 +31,7 @@ public static class PhotoEndpoints
             await using var stream = photo.OpenReadStream();
             var result = await service.UploadAsync(id, stream, new PhotoUploadInfo(lat, lon, takenAt), ct);
 
-            if (result.TrailNotFound) return Results.NotFound(); // yok ya da başkasının: aynı cevap
+            if (result.TrailNotFound) return Results.NotFound(); // yok ya da başkasının gizli rotası: aynı cevap
             return result.Photo is { } created
                 ? Results.Created(created.ImageUrl, created)
                 : Results.ValidationProblem(result.Errors);
@@ -66,9 +66,9 @@ public static class PhotoEndpoints
         .Produces(StatusCodes.Status200OK, contentType: PhotoImage.ContentType)
         .Produces(StatusCodes.Status404NotFound);
 
-        // Sadece rotanın sahibi silebilir; başkasınınki için 404.
+        // Fotoğrafı ekleyen ya da rotanın sahibi silebilir; başkası için 404.
         photos.MapDelete("/{photoId:guid}", async (Guid photoId, ITrailPhotoService service, CancellationToken ct) =>
-            await service.DeleteMineAsync(photoId, ct) ? Results.NoContent() : Results.NotFound())
+            await service.DeleteAsync(photoId, ct) ? Results.NoContent() : Results.NotFound())
         .RequireAuthorization()
         .WithName("DeletePhoto")
         .Produces(StatusCodes.Status204NoContent)

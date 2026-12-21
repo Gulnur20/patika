@@ -13,6 +13,10 @@ public class TrailPhoto
     public Guid TrailId { get; set; }
     public Trail? Trail { get; set; }
 
+    /// <summary>Fotoğrafı ekleyen: rotanın sahibi ya da rotayı yürüyen başka biri.</summary>
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+
     /// <summary>
     /// Çekildiği yer: fotoğrafın konum bilgisinden, o yoksa çekilme anında rotanın neresinde olunduğundan.
     /// Bilinmiyorsa ya da rotadan çok uzaksa boş.

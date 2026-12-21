@@ -158,7 +158,7 @@ export default function ExploreScreen() {
     if (!selected) return;
     router.push({
       pathname: '/photos',
-      params: { trailId: selected.id, index: String(index), mine: isMine ? '1' : '0' },
+      params: { trailId: selected.id, index: String(index) },
     });
   }
 
@@ -275,6 +275,7 @@ export default function ExploreScreen() {
           profile={profile}
           photos={photos}
           isMine={isMine}
+          signedIn={session.status === 'signedIn'}
           onOpenPhoto={openPhoto}
           onScrub={setScrubPoint}
           onClose={clearSelection}
@@ -323,6 +324,7 @@ function TrailCard({
   profile,
   photos,
   isMine,
+  signedIn,
   onOpenPhoto,
   onScrub,
   onClose,
@@ -331,6 +333,8 @@ function TrailCard({
   profile: ElevationProfile | null;
   photos: PhotosState | null;
   isMine: boolean;
+  /** Giriş yapılmışsa rotaya fotoğraf eklenebilir (kendi rotası olmasa da). */
+  signedIn: boolean;
   onOpenPhoto: (index: number) => void;
   onScrub: (point: ProfilePoint | null) => void;
   onClose: () => void;
@@ -381,7 +385,7 @@ function TrailCard({
           <ElevationChart profile={profile} onScrub={onScrub} />
         </View>
       )}
-      <PhotoStrip trailId={trail.id} state={photos} canAdd={isMine} onOpen={onOpenPhoto} />
+      <PhotoStrip trailId={trail.id} state={photos} canAdd={signedIn} onOpen={onOpenPhoto} />
     </View>
   );
 }

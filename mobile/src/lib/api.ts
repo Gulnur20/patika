@@ -119,6 +119,9 @@ export type TrailPhoto = {
   createdAt: string;
   imageUrl: string; // ör. /api/photos/{id}: photoSource() ile kullan
   thumbnailUrl: string;
+  userName: string; // ekleyen
+  /** Ekleyen ya da rotanın sahibiysem silebilirim (sunucu hesaplıyor). */
+  canDelete: boolean;
 };
 
 /** Fotoğrafla birlikte gönderilen, fotoğrafın kendi bilgilerinden (EXIF) okunan değerler. */

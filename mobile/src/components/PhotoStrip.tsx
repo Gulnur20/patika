@@ -12,7 +12,7 @@ const SIZE = 64;
 type Props = {
   trailId: string;
   state: PhotosState | null;
-  /** Rota giriş yapan kullanıcınınsa "+ Fotoğraf" düğmesi görünür. */
+  /** Giriş yapılmışsa "+ Fotoğraf" düğmesi görünür: herkes gördüğü rotaya fotoğraf ekleyebilir. */
   canAdd: boolean;
   onOpen: (index: number) => void;
 };

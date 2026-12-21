@@ -1,3 +1,4 @@
+using NetTopologySuite.Geometries;
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
 using Patika.Domain.Entities;
@@ -17,7 +18,9 @@ public sealed record TrailPhotoResponse(
     int Height,
     DateTime CreatedAt,
     string ImageUrl,
-    string ThumbnailUrl);
+    string ThumbnailUrl,
+    string UserName, // ekleyen
+    bool CanDelete); // isteği gönderen ekleyen ya da rotanın sahibiyse
 
 /// <summary>Yükleme sonucu: başarılıysa Photo dolu; rota bulunamadıysa TrailNotFound; değilse Errors.</summary>
 public sealed record PhotoUploadResult(TrailPhotoResponse? Photo, bool TrailNotFound, Dictionary<string, string[]> Errors)
@@ -34,7 +37,7 @@ public sealed record PhotoImage(byte[] Bytes)
 
 public interface ITrailPhotoService
 {
-    /// <summary>Kendi rotasına fotoğraf ekler.</summary>
+    /// <summary>Görebildiği bir rotaya (herkese açık ya da kendi rotası) fotoğraf ekler.</summary>
     Task<PhotoUploadResult> UploadAsync(Guid trailId, Stream image, PhotoUploadInfo info, CancellationToken ct = default);
 
     /// <summary>Rotanın fotoğrafları. Rota yoksa ya da görme izni yoksa null.</summary>
@@ -43,15 +46,18 @@ public interface ITrailPhotoService
     /// <summary>Resmin kendisi. Fotoğraf yoksa ya da rotasını görme izni yoksa null.</summary>
     Task<PhotoImage?> GetImageAsync(Guid photoId, bool thumbnail, CancellationToken ct = default);
 
-    /// <summary>Kendi rotasındaki fotoğrafı siler. Yoksa ya da başkasınınsa false.</summary>
-    Task<bool> DeleteMineAsync(Guid photoId, CancellationToken ct = default);
+    /// <summary>Kendi eklediği ya da kendi rotasındaki fotoğrafı siler. Yoksa ya da yetkisi yoksa false.</summary>
+    Task<bool> DeleteAsync(Guid photoId, CancellationToken ct = default);
 }
 
 public sealed class TrailPhotoService(
     ITrailPhotoRepository photos, IImageProcessor images, ICurrentUser currentUser, TimeProvider clock) : ITrailPhotoService
 {
-    /// <summary>Veritabanı ücretsiz katmanda küçük (~0,5 GB): bir rota galeriye dönüşmesin.</summary>
-    public const int MaxPhotosPerTrail = 30;
+    /// <summary>Veritabanı ücretsiz katmanda küçük (~0,5 GB): bir kişi bir rotayı galeriye çevirmesin.</summary>
+    public const int MaxPhotosPerUserPerTrail = 30;
+
+    /// <summary>Herkesin eklediği toplam: çok yürünen bir rotada bile kart hızlı açılsın.</summary>
+    public const int MaxPhotosPerTrail = 100;
 
     /// <summary>
     /// Konumu rotadan bundan uzak olan fotoğraf yine eklenir ama haritada gösterilmez: büyük ihtimalle
@@ -69,11 +75,17 @@ public sealed class TrailPhotoService(
         var location = info.Latitude is { } la && info.Longitude is { } lo ? Geography.Point(la, lo) : null;
         var userId = currentUser.RequireUserId();
 
-        // Önce ucuz kontroller (rota benim mi, yer var mı), sonra pahalı resim işleme.
+        // Önce ucuz kontroller (rotayı görebiliyor muyum, yer var mı), sonra pahalı resim işleme.
         var target = await photos.GetUploadTargetAsync(trailId, userId, location, MaxDistanceFromTrailMeters, ct);
         if (target is null) return PhotoUploadResult.NotFound();
-        if (target.PhotoCount >= MaxPhotosPerTrail)
-            return PhotoUploadResult.Invalid("photo", Lang.Pick($"Bir rotaya en fazla {MaxPhotosPerTrail} fotoğraf eklenebilir.", $"A trail can have at most {MaxPhotosPerTrail} photos."));
+        if (target.MyPhotoCount >= MaxPhotosPerUserPerTrail)
+            return PhotoUploadResult.Invalid("photo", Lang.Pick(
+                $"Bir rotaya en fazla {MaxPhotosPerUserPerTrail} fotoğraf ekleyebilirsin.",
+                $"You can add at most {MaxPhotosPerUserPerTrail} photos to a trail."));
+        if (target.TrailPhotoCount >= MaxPhotosPerTrail)
+            return PhotoUploadResult.Invalid("photo", Lang.Pick(
+                $"Bu rotanın fotoğraf sınırı ({MaxPhotosPerTrail}) doldu.",
+                $"This trail already has the maximum of {MaxPhotosPerTrail} photos."));
 
         ProcessedPhoto processed;
         try
@@ -89,16 +101,17 @@ public sealed class TrailPhotoService(
         var takenAt = PlausibleTakenAt(info.TakenAt, now);
 
         // Konum gelmediyse (Android galeriden seçilen fotoğrafın konumunu gizliyor) çekilme anında
-        // rotanın neresinde olduğumuza bakıyoruz. Konum gelip rotadan uzak çıktıysa bunu yapmıyoruz:
-        // fotoğraf başka bir yerde çekilmiş, saatin denk gelmesi tesadüf.
+        // nerede olduğumuza kendi kaydettiğimiz yürüyüşlerden bakıyoruz. Konum gelip rotadan uzak çıktıysa
+        // bunu yapmıyoruz: fotoğraf başka bir yerde çekilmiş, saatin denk gelmesi tesadüf.
         var photoLocation = target.IsNearTrail ? location : null;
-        if (location is null && takenAt is { } t && await photos.GetTimelineAsync(trailId, ct) is { } timeline)
-            photoLocation = PhotoTimeLocator.Locate(timeline.Path, timeline.Times, t);
+        if (location is null && takenAt is { } t)
+            photoLocation = await LocateFromMyWalksAsync(trailId, userId, t, ct);
 
         var photo = new TrailPhoto
         {
             Id = Guid.NewGuid(),
             TrailId = trailId,
+            UserId = userId,
             Location = photoLocation,
             TakenAt = takenAt,
             Width = processed.Width,
@@ -108,7 +121,25 @@ public sealed class TrailPhotoService(
         };
         await photos.AddAsync(photo, ct);
 
-        return new PhotoUploadResult(ToResponse(photo), false, []);
+        return new PhotoUploadResult(ToResponse(photo, target.UserName, canDelete: true), false, []);
+    }
+
+    /// <summary>
+    /// "Fotoğrafı çektiğim an neredeydim?" Önce bu rota (kendi yürüyüşümse), sonra o saatlerde kaydettiğim
+    /// başka yürüyüşler: başkasının rotasını kayıt açıkken yürüdüysem yerim kendi kaydımdan bulunur.
+    /// Başkasının rotasının saatleri kullanılmaz: o kişi orada başka bir gün yürümüş.
+    /// Bulunan yer bu rotaya uzaksa (aynı saatte başka bir yerdeymişim) konum boş kalır.
+    /// </summary>
+    private async Task<Point?> LocateFromMyWalksAsync(Guid trailId, Guid userId, DateTime takenAt, CancellationToken ct)
+    {
+        var walks = await photos.GetWalksAroundAsync(userId, takenAt, ct);
+        foreach (var walk in walks.OrderByDescending(w => w.TrailId == trailId))
+        {
+            if (PhotoTimeLocator.Locate(walk.Path, walk.Times, takenAt) is not { } point) continue;
+            if (walk.TrailId == trailId || await photos.IsNearTrailAsync(trailId, point, MaxDistanceFromTrailMeters, ct))
+                return point;
+        }
+        return null;
     }
 
     public async Task<IReadOnlyList<TrailPhotoResponse>?> ListAsync(Guid trailId, CancellationToken ct = default)
@@ -116,7 +147,10 @@ public sealed class TrailPhotoService(
         var access = await photos.GetTrailAccessAsync(trailId, ct);
         if (access is null || !CanSee(access)) return null;
 
-        return (await photos.ListByTrailAsync(trailId, ct)).Select(ToResponse).ToList();
+        var me = currentUser.UserId;
+        return (await photos.ListByTrailAsync(trailId, ct))
+            .Select(p => ToResponse(p, p.User?.UserName ?? "", canDelete: me is { } id && (p.UserId == id || access.OwnerId == id)))
+            .ToList();
     }
 
     public async Task<PhotoImage?> GetImageAsync(Guid photoId, bool thumbnail, CancellationToken ct = default)
@@ -125,8 +159,8 @@ public sealed class TrailPhotoService(
         return image is not null && CanSee(image.Access) ? new PhotoImage(image.Bytes) : null;
     }
 
-    public Task<bool> DeleteMineAsync(Guid photoId, CancellationToken ct = default) =>
-        photos.DeleteOwnedAsync(photoId, currentUser.RequireUserId(), ct);
+    public Task<bool> DeleteAsync(Guid photoId, CancellationToken ct = default) =>
+        photos.DeleteAsync(photoId, currentUser.RequireUserId(), ct);
 
     /// <summary>
     /// Telefonun saati yanlış olabilir: gelecekteki ya da dijital fotoğraf öncesi bir tarih "bilinmiyor" sayılır.
@@ -141,7 +175,7 @@ public sealed class TrailPhotoService(
     /// <summary>Gizli rotanın fotoğraflarını sadece sahibi görür (rotanın kendisi gibi).</summary>
     private bool CanSee(TrailAccess access) => access.IsPublic || access.OwnerId == currentUser.UserId;
 
-    private static TrailPhotoResponse ToResponse(TrailPhoto p) => new(
+    private static TrailPhotoResponse ToResponse(TrailPhoto p, string userName, bool canDelete) => new(
         p.Id,
         p.TrailId,
         Latitude: p.Location?.Y,
@@ -151,5 +185,7 @@ public sealed class TrailPhotoService(
         p.Height,
         p.CreatedAt,
         ImageUrl: $"/api/photos/{p.Id}",
-        ThumbnailUrl: $"/api/photos/{p.Id}/thumb");
+        ThumbnailUrl: $"/api/photos/{p.Id}/thumb",
+        userName,
+        canDelete);
 }

@@ -157,18 +157,121 @@ public class PhotoTests(PatikaApiFactory api)
     }
 
     [Fact]
-    public async Task OnlyOwner_CanUploadAndDelete()
+    public async Task OthersCanAddToPublicTrail_EachDeletesOwn_OwnerDeletesAny()
     {
-        var (owner, _) = await api.CreateUserClientAsync("fotosahip");
-        var (stranger, _) = await api.CreateUserClientAsync("fotoyabanci");
+        var (owner, ownerAuth) = await api.CreateUserClientAsync("fotosahip");
+        var (hiker, hikerAuth) = await api.CreateUserClientAsync("fotoyuruyen");
+        var (third, _) = await api.CreateUserClientAsync("fotouclu");
         var trail = await CreateTrailAsync(owner);
-        var photo = await UploadOkAsync(owner, trail.Id);
+
+        var ownerPhoto = await UploadOkAsync(owner, trail.Id);
+        var hikerPhoto = await UploadOkAsync(hiker, trail.Id);
+        Assert.Equal(hikerAuth.User.UserName, hikerPhoto.UserName);
+        Assert.True(hikerPhoto.CanDelete);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Upload(api.CreateClient(), trail.Id, Jpeg())).StatusCode);
+
+        // Kim neyi silebilir: rotanın sahibi hepsini, ekleyen kendisininkini, başkası hiçbirini.
+        var forOwner = (await ListAsync(owner, trail.Id))!.ToDictionary(p => p.Id);
+        var forHiker = (await ListAsync(hiker, trail.Id))!.ToDictionary(p => p.Id);
+        var forThird = (await ListAsync(third, trail.Id))!;
+        Assert.Equal(ownerAuth.User.UserName, forOwner[ownerPhoto.Id].UserName);
+        Assert.True(forOwner[ownerPhoto.Id].CanDelete && forOwner[hikerPhoto.Id].CanDelete);
+        Assert.False(forHiker[ownerPhoto.Id].CanDelete);
+        Assert.True(forHiker[hikerPhoto.Id].CanDelete);
+        Assert.All(forThird, p => Assert.False(p.CanDelete));
+        Assert.All((await ListAsync(api.CreateClient(), trail.Id))!, p => Assert.False(p.CanDelete));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await hiker.DeleteAsync($"/api/photos/{ownerPhoto.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await third.DeleteAsync($"/api/photos/{hikerPhoto.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/photos/{hikerPhoto.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/photos/{ownerPhoto.Id}")).StatusCode);
+
+        Assert.Empty((await ListAsync(owner, trail.Id))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(ownerPhoto.ImageUrl)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Uploader_CanDeleteOwnPhotoOnSomeoneElsesTrail()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosahip2");
+        var (hiker, _) = await api.CreateUserClientAsync("fotoyuruyen2");
+        var trail = await CreateTrailAsync(owner);
+        var photo = await UploadOkAsync(hiker, trail.Id);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await hiker.DeleteAsync($"/api/photos/{photo.Id}")).StatusCode);
+        Assert.Empty((await ListAsync(owner, trail.Id))!);
+    }
+
+    [Fact]
+    public async Task NobodyElse_CanAddToPrivateTrail()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotogizli2");
+        var (stranger, _) = await api.CreateUserClientAsync("fotomerakli");
+        var trail = await CreateTrailAsync(owner, isPublic: false);
 
         Assert.Equal(HttpStatusCode.NotFound, (await Upload(stranger, trail.Id, Jpeg())).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Upload(api.CreateClient(), trail.Id, Jpeg())).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/api/photos/{photo.Id}")).StatusCode);
+    }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/photos/{photo.Id}")).StatusCode);
+    [Fact]
+    public async Task OthersPhoto_IsLocatedFromTheirOwnWalk_NotFromTheOwnersTimes()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosahip3");
+        var (hiker, _) = await api.CreateUserClientAsync("fotoyuruyen3");
+        var (idle, _) = await api.CreateUserClientAsync("fotoevde");
+        var now = DateTimeOffset.UtcNow;
+        var trail = await CreateTrailAsync(owner); // sahibi bu çizgide 20 dk önce ile şimdi arasında yürümüş
+
+        // Yürüyen aynı yolu kayıt açıkken yürüdü: 10 dk önce 37.2153, şimdi 37.2253.
+        var walk = new CreateTrailRequest("Benim yürüyüşüm", null, null, false,
+        [
+            new TrackPointDto(37.2153, 28.3636, 10, now.AddMinutes(-10)),
+            new TrackPointDto(37.2253, 28.3636, 30, now),
+        ]);
+        Assert.Equal(HttpStatusCode.Created, (await hiker.PostAsJsonAsync("/api/trails", walk, PatikaApiFactory.Json)).StatusCode);
+
+        var located = await UploadOkAsync(hiker, trail.Id, $"?takenAt={TakenAt(now.AddMinutes(-5))}");
+        // Aynı saatte çekilmiş ama kendi kaydı yok: sahibinin saatleri ona ait değil, konum boş.
+        var unknown = await UploadOkAsync(idle, trail.Id, $"?takenAt={TakenAt(now.AddMinutes(-5))}");
+
+        Assert.Equal(37.2203, located.Latitude!.Value, 4);
+        Assert.Null(unknown.Latitude);
+    }
+
+    [Fact]
+    public async Task OthersPhoto_TakenOnAWalkElsewhere_StaysWithoutLocation()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosahip4");
+        var (hiker, _) = await api.CreateUserClientAsync("fotoyuruyen4");
+        var now = DateTimeOffset.UtcNow;
+        var trail = await CreateTrailAsync(owner);
+
+        // O saatte İstanbul'da yürüyormuş: Muğla'daki rotanın haritasına konmamalı.
+        var walk = new CreateTrailRequest("İstanbul yürüyüşü", null, null, false,
+        [
+            new TrackPointDto(41.0082, 28.9784, 10, now.AddMinutes(-10)),
+            new TrackPointDto(41.0182, 28.9784, 30, now),
+        ]);
+        await hiker.PostAsJsonAsync("/api/trails", walk, PatikaApiFactory.Json);
+
+        var photo = await UploadOkAsync(hiker, trail.Id, $"?takenAt={TakenAt(now.AddMinutes(-5))}");
+
+        Assert.Null(photo.Latitude);
+    }
+
+    [Fact]
+    public async Task DeletingUploadersAccount_RemovesTheirPhotosFromOthersTrails()
+    {
+        var (owner, _) = await api.CreateUserClientAsync("fotosahip5");
+        var (hiker, _) = await api.CreateUserClientAsync("fotogiden");
+        var trail = await CreateTrailAsync(owner);
+        var photo = await UploadOkAsync(hiker, trail.Id);
+
+        var res = await hiker.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me")
+        {
+            Content = JsonContent.Create(new Patika.Application.Auth.DeleteAccountRequest("cok-gizli-sifre"))
+        });
+
+        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
         Assert.Empty((await ListAsync(owner, trail.Id))!);
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(photo.ImageUrl)).StatusCode);
     }

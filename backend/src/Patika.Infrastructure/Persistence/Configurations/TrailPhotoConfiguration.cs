@@ -18,6 +18,13 @@ public class TrailPhotoConfiguration : IEntityTypeConfiguration<TrailPhoto>
                .OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(p => p.TrailId);
 
+        // Başkasının rotasına eklenen fotoğraf, ekleyenin hesabı silinince onunla birlikte silinir.
+        builder.HasOne(p => p.User)
+               .WithMany()
+               .HasForeignKey(p => p.UserId)
+               .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(p => p.UserId);
+
         builder.HasOne(p => p.Image)
                .WithOne()
                .HasForeignKey<TrailPhotoImage>(i => i.PhotoId)

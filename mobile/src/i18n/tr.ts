@@ -285,7 +285,7 @@ export const tr = {
     addFailed: 'Fotoğraf eklenemedi',
     added: (count: number) => `${count} fotoğraf eklendi`,
     withoutLocation: (count: number) =>
-      `${count} fotoğrafın yeri bulunamadı (yürüyüş sırasında çekilmemiş ya da rotadan uzakta): galeride görünür, haritada görünmez.`,
+      `${count} fotoğrafın yeri bulunamadı (çekildiği saatte bu rotada kaydettiğin bir yürüyüş yok ya da rotadan uzakta): galeride görünür, haritada görünmez.`,
     photoA11y: (index: number, total: number) => `Fotoğraf ${index} / ${total}`,
     addA11y: 'Rotaya fotoğraf ekle',
     add: 'Fotoğraf',

@@ -175,6 +175,10 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("trail_id");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<int>("Width")
                         .HasColumnType("integer")
                         .HasColumnName("width");
@@ -184,6 +188,9 @@ namespace Patika.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TrailId")
                         .HasDatabaseName("ix_trail_photos_trail_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_trail_photos_user_id");
 
                     b.ToTable("trail_photos", (string)null);
                 });
@@ -357,7 +364,16 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_trail_photos_trails_trail_id");
 
+                    b.HasOne("Patika.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_photos_users_user_id");
+
                     b.Navigation("Trail");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Patika.Domain.Entities.TrailPhotoImage", b =>

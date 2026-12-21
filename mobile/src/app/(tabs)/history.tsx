@@ -396,7 +396,7 @@ function AccountCard() {
       {session.status === 'signedIn' ? (
         <>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{session.user.userName[0]?.toLocaleUpperCase('tr-TR')}</Text>
+            <Text style={styles.avatarText}>{session.user.userName[0]?.toLocaleUpperCase(locale())}</Text>
           </View>
           <View style={styles.flex}>
             <Text style={styles.name}>{session.user.userName}</Text>
