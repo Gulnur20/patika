@@ -24,9 +24,17 @@ import { API_URL, type TrailStats, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
-import { colors } from '@/lib/theme';
+import {
+  colors,
+  theme,
+  themed,
+  useThemePreference,
+  useThemeScheme,
+  type ThemePreference,
+} from '@/lib/theme';
 
 export default function HistoryScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const session = useAuth();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   const history = useMyHistory(userId);
@@ -288,20 +296,52 @@ function ImportGpxButton({ onImported }: { onImported: () => void }) {
 function FooterLinks() {
   const session = useAuth();
   return (
-    <View style={styles.footer}>
-      <Pressable
-        onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
-        style={styles.footerLink}
-        hitSlop={8}
-        accessibilityRole="link"
-      >
-        <Text style={styles.footerLinkText}>Gizlilik politikası</Text>
-      </Pressable>
-      {session.status === 'signedIn' && (
-        <Pressable onPress={() => router.push('/delete-account')} style={styles.footerLink} hitSlop={8}>
-          <Text style={styles.footerLinkText}>Hesabımı sil</Text>
+    <>
+      <ThemePicker />
+      <View style={styles.footer}>
+        <Pressable
+          onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
+          style={styles.footerLink}
+          hitSlop={8}
+          accessibilityRole="link"
+        >
+          <Text style={styles.footerLinkText}>Gizlilik politikası</Text>
         </Pressable>
-      )}
+        {session.status === 'signedIn' && (
+          <Pressable onPress={() => router.push('/delete-account')} style={styles.footerLink} hitSlop={8}>
+            <Text style={styles.footerLinkText}>Hesabımı sil</Text>
+          </Pressable>
+        )}
+      </View>
+    </>
+  );
+}
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'Sistem' },
+  { value: 'light', label: 'Açık' },
+  { value: 'dark', label: 'Koyu' },
+];
+
+/** Görünüm: telefonun ayarına uy ya da hep açık / hep koyu. */
+function ThemePicker() {
+  const preference = useThemePreference();
+  return (
+    <View style={[styles.card, styles.themeRow]}>
+      <Text style={[styles.flex, styles.themeLabel]}>Görünüm</Text>
+      <View style={styles.segments} accessibilityRole="radiogroup">
+        {THEME_OPTIONS.map((o) => (
+          <Pressable
+            key={o.value}
+            onPress={() => theme.setPreference(o.value)}
+            style={[styles.segment, preference === o.value && styles.segmentActive]}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: preference === o.value }}
+          >
+            <Text style={[styles.segmentText, preference === o.value && styles.segmentTextActive]}>{o.label}</Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -422,7 +462,7 @@ function TrailRow({ trail, onPress, onLongPress }: { trail: TrailSummary; onPres
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   listContent: { paddingBottom: 24 },
   flex: { flex: 1 },
@@ -440,6 +480,13 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   signOut: { fontSize: 15, fontWeight: '600', color: colors.danger },
+  themeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
+  themeLabel: { fontSize: 15, fontWeight: '600', color: colors.text },
+  segments: { flexDirection: 'row', borderRadius: 18, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  segment: { paddingHorizontal: 12, paddingVertical: 7 },
+  segmentActive: { backgroundColor: colors.primary },
+  segmentText: { fontSize: 14, color: colors.text },
+  segmentTextActive: { color: colors.onPrimary, fontWeight: '700' },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 24, marginBottom: 8 },
   footerLink: { padding: 8 },
   footerLinkText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
@@ -468,7 +515,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   rowStats: { fontSize: 14, color: colors.text, marginTop: 4 },
   chevron: { fontSize: 26, color: colors.muted, marginLeft: 8 },
-  errorBox: { marginHorizontal: 12, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: '#FFF3E0' },
+  errorBox: { marginHorizontal: 12, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: colors.warningBackground },
   errorText: { fontSize: 14, color: colors.warning },
   retry: { fontSize: 14, fontWeight: '700', color: colors.primary, marginTop: 4 },
   loading: { marginTop: 32 },
@@ -477,4 +524,4 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', padding: 32 },
   emptyEmoji: { fontSize: 48 },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 22 },
-});
+}));

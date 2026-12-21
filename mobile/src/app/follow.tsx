@@ -25,7 +25,7 @@ import { useRecording } from '@/features/recording/store';
 import { startTracking } from '@/features/recording/tracker';
 import { api, type TrailDetails } from '@/lib/api';
 import { formatDistance, formatMinutes } from '@/lib/format';
-import { colors } from '@/lib/theme';
+import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
 
 /** Bundan kötü doğruluktaki konum sapma hesabına katılmaz (binada, vadide GPS 100 m sapabiliyor). */
 const MAX_ACCURACY_M = 40;
@@ -35,6 +35,7 @@ const MAX_ACCURACY_M = 40;
  * saparsan telefon titreyip uyarır. Ekran açık kalır. (Bu ekran kayıt yapmaz; istenirse kayıt da başlatılır.)
  */
 export default function FollowScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
@@ -173,7 +174,7 @@ export default function FollowScreen() {
         onPanDrag={() => following && setFollow(false)}
       >
         {lines.done.length > 1 && <Polyline coordinates={lines.done} strokeColor={colors.muted} strokeWidth={5} />}
-        {lines.rest.length > 1 && <Polyline coordinates={lines.rest} strokeColor={colors.primaryDark} strokeWidth={6} />}
+        {lines.rest.length > 1 && <Polyline coordinates={lines.rest} strokeColor={ROUTE_COLOR} strokeWidth={6} />}
         {route && route.points.length > 0 && (
           <>
             <Marker coordinate={route.points[0]} pinColor="green" title="Başlangıç" />
@@ -296,7 +297,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   top: { position: 'absolute', left: 12, right: 12, gap: 8 },
   header: {
@@ -311,8 +312,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   close: { fontSize: 20, color: colors.muted, paddingLeft: 12 },
   banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, elevation: 4 },
-  bannerOk: { backgroundColor: '#E8F5E9' },
-  bannerWarn: { backgroundColor: '#FDECEA' },
+  bannerOk: { backgroundColor: colors.successBackground },
+  bannerWarn: { backgroundColor: colors.dangerBackground },
   bannerText: { fontSize: 15, color: colors.text },
   bannerTextStrong: { fontWeight: '700' },
   panel: {
@@ -337,4 +338,4 @@ const styles = StyleSheet.create({
   secondary: { borderWidth: 1, borderColor: colors.border },
   secondaryText: { color: colors.primaryDark, fontSize: 14, fontWeight: '600' },
   recording: { flex: 1, color: colors.danger, fontWeight: '700' },
-});
+}));

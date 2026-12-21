@@ -14,12 +14,13 @@ import {
 
 import { api, ApiError, type Difficulty, type UpdateTrailRequest } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { colors } from '@/lib/theme';
+import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
 
 /** Kendi rotasının adını, açıklamasını, zorluğunu ve gizliliğini değiştirme. Geçmiş ekranından açılır. */
 export default function EditTrailScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [form, setForm] = useState<UpdateTrailRequest>({ title: '', description: null, difficulty: 'Easy', isPublic: true });
@@ -146,7 +147,7 @@ function Errors({ messages }: { messages?: string[] }) {
   ));
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { marginTop: 48, textAlign: 'center', paddingHorizontal: 24 },
   content: { padding: 24, gap: 18 },
@@ -188,4 +189,4 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
-});
+}));

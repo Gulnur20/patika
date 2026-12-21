@@ -14,13 +14,14 @@ import {
 
 import { auth, useAuth } from '@/features/auth/store';
 import { ApiError } from '@/lib/api';
-import { colors } from '@/lib/theme';
+import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 /**
  * Hesabı ve bütün yürüyüşleri kalıcı olarak silme. Google Play, hesap açılabilen uygulamalarda
  * bunun uygulamanın içinden yapılabilmesini istiyor. Yanlışlıkla silinmesin diye şifre tekrar sorulur.
  */
 export default function DeleteAccountScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const session = useAuth();
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -99,7 +100,7 @@ export default function DeleteAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 24, gap: 18 },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
@@ -140,4 +141,4 @@ const styles = StyleSheet.create({
   buttonText: { color: '#fff', fontSize: 17, fontWeight: '700' },
   cancel: { alignSelf: 'center', padding: 8 },
   cancelText: { fontSize: 16, fontWeight: '600', color: colors.muted },
-});
+}));

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 type Props = {
   /** 0-5; kesirli olabilir (ortalama): 4,3 → 4 dolu yıldız. */
@@ -41,9 +41,9 @@ export function Stars({ value, size = 16, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   touch: { paddingHorizontal: 4 },
   on: { color: colors.warning },
   off: { color: colors.muted },
-});
+}));

@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Tex
 import { pickAndAddPhotos, type AddPhotosResult } from '@/features/photos/addPhotos';
 import type { PhotosState } from '@/features/photos/store';
 import { photoSource } from '@/lib/api';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 const SIZE = 64;
 
@@ -94,7 +94,7 @@ function report({ added, withoutLocation, errors }: AddPhotosResult) {
   if (lines.length) Alert.alert(added ? `${added} fotoğraf eklendi` : 'Fotoğraf eklenemedi', lines.join('\n\n'));
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { gap: 8, paddingVertical: 2 },
   thumb: { width: SIZE, height: SIZE, borderRadius: 10, backgroundColor: colors.border },
   // Konumu olan fotoğraf haritada da işaretli: küçük bir rozet.
@@ -109,4 +109,4 @@ const styles = StyleSheet.create({
   },
   plus: { fontSize: 20, color: colors.primaryDark, lineHeight: 22 },
   addText: { fontSize: 11, fontWeight: '600', color: colors.primaryDark, marginTop: 2 },
-});
+}));

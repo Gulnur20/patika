@@ -4,7 +4,7 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import { api, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 const MIN_CHARS = 2; // sunucunun kuralıyla aynı
 const DEBOUNCE_MS = 300; // her harfte değil, yazmaya ara verince ara
@@ -111,7 +111,7 @@ export function TrailSearch({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 12, elevation: 4 },
   inputRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
   icon: { fontSize: 15, marginRight: 8 },
@@ -122,4 +122,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '600', color: colors.text },
   muted: { fontSize: 13, color: colors.muted, marginTop: 2 },
   error: { fontSize: 13, color: colors.warning },
-});
+}));

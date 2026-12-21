@@ -30,13 +30,14 @@ import { api } from '@/lib/api';
 import { difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatDuration, formatElevation } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
-import { colors } from '@/lib/theme';
+import { colors, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
 
 const MUGLA = { latitude: 37.2153, longitude: 28.3636 };
 const CLOSE_ZOOM = { latitudeDelta: 0.01, longitudeDelta: 0.01 }; // ~1 km'lik alan
 
 export default function RecordScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const rec = useRecording();
   const session = useAuth();
   const signedIn = session.status === 'signedIn';
@@ -326,7 +327,7 @@ function BigButton(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   panel: {
     position: 'absolute',
@@ -361,4 +362,4 @@ const styles = StyleSheet.create({
   switchLabel: { fontSize: 15, color: colors.text },
   button: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
-});
+}));

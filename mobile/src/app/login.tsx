@@ -14,12 +14,13 @@ import {
 
 import { auth } from '@/features/auth/store';
 import { ApiError } from '@/lib/api';
-import { colors } from '@/lib/theme';
+import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 type Mode = 'login' | 'register';
 
 /** Giriş yap / Kayıt ol. Rota kaydederken ya da Geçmiş sekmesinden açılır. */
 export default function LoginScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const [mode, setMode] = useState<Mode>('login');
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
@@ -156,7 +157,7 @@ function Field({ label, errors, ...input }: TextInputProps & { label: string; er
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 24, gap: 14 },
   emoji: { fontSize: 48, textAlign: 'center', marginTop: 8 },
@@ -188,4 +189,4 @@ const styles = StyleSheet.create({
   switch: { alignItems: 'center', padding: 8 },
   switchText: { fontSize: 15, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },
-});
+}));

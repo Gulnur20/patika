@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { dayLabel, daylightNote, describeWeather, type WeatherForecast } from '@/features/weather/weather';
 import { api } from '@/lib/api';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 /** Kart her açıldığında aynı rotanın havası tekrar sorulmasın (sunucu da 30 dk saklıyor). */
 const cache = new Map<string, { at: number; forecast: WeatherForecast }>();
@@ -76,7 +76,7 @@ function accessibilityText(f: WeatherForecast) {
   return `Hava durumu. ${now}${days}`;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   box: { marginTop: 10, gap: 4 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 },
   now: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   note: { fontSize: 13, color: colors.text },
   warn: { color: colors.warning, fontWeight: '700' },
   source: { fontSize: 10, color: colors.muted },
-});
+}));

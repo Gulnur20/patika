@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { MonthStats } from '@/lib/api';
 import { formatDistance } from '@/lib/format';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const PLOT_HEIGHT = 84;
@@ -52,7 +52,7 @@ export function MonthlyBars({ months }: { months: MonthStats[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   plot: { flexDirection: 'row', alignItems: 'flex-end' },
   column: { flex: 1, alignItems: 'center' },
   barArea: { height: PLOT_HEIGHT + 20, justifyContent: 'flex-end', alignItems: 'center' },
@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
   baseline: { alignSelf: 'stretch', height: 1, backgroundColor: colors.border },
   month: { fontSize: 12, color: colors.muted, marginTop: 6 },
   monthSelected: { color: colors.text, fontWeight: '700' },
-});
+}));

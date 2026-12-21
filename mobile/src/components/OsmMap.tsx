@@ -5,7 +5,7 @@ import MapView, { UrlTile, type MapStyleElement, type Region } from 'react-nativ
 import { offlineTileTemplate, useOfflineTrails } from '@/features/offline/store';
 import { OFFLINE_MAX_ZOOM, OFFLINE_MIN_ZOOM } from '@/features/offline/tiles';
 import { TILE_MAX_ZOOM, TILE_URL } from '@/lib/mapTiles';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 // Kareler OpenTopoMap'ten (bkz. lib/mapTiles.ts). Kullanım koşulu: haritada kaynak yazısı görünmeli (aşağıda var).
 
@@ -84,16 +84,16 @@ export const OsmMap = forwardRef<MapView, Props>(function OsmMap(
 /** Alttaki kartlar haritanın altından en az bu kadar yukarıda durmalı ki kaynak yazısı görünsün. */
 export const MAP_ATTRIBUTION_HEIGHT = 24;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Sağda: sol alttaki Google logosu da görünür kalmalı (Google'ın kullanım koşulu).
   attribution: { position: 'absolute', right: 4, bottom: 4 },
   attributionText: {
     fontSize: 10,
     color: colors.muted,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: colors.mapLabelBackground,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     overflow: 'hidden', // Android'de köşe yuvarlaması metinde ancak böyle görünür
   },
-});
+}));

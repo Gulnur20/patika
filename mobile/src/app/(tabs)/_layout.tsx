@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 
-import { colors } from '@/lib/theme';
+import { colors, useThemeScheme } from '@/lib/theme';
 
 // Alt menü (tab bar): Keşfet · Kaydet · Geçmiş
 const icon = (emoji: string) =>
@@ -10,10 +10,11 @@ const icon = (emoji: string) =>
   };
 
 export default function TabsLayout() {
+  const scheme = useThemeScheme(); // tema değişince yeniden çizilsin (bkz. lib/theme.ts)
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: scheme === 'dark' ? colors.primaryDark : colors.primary,
         headerTitleStyle: { color: colors.text },
       }}
     >

@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { pointAtDistance, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { formatDistance } from '@/lib/format';
-import { colors } from '@/lib/theme';
+import { colors, themed } from '@/lib/theme';
 
 const PLOT_HEIGHT = 80;
 const PAD_TOP = 6; // çizgi ve nokta kenara yapışıp kesilmesin
@@ -113,11 +113,11 @@ export function ElevationChart({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 },
   title: { fontSize: 12, color: colors.muted },
   readout: { fontSize: 13, fontWeight: '700', color: colors.text },
   plot: { height: PLOT_HEIGHT },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
   axisText: { fontSize: 11, color: colors.muted },
-});
+}));

@@ -16,7 +16,7 @@ import { Stars } from '@/components/Stars';
 import { useAuth } from '@/features/auth/store';
 import { reviews, useReviews } from '@/features/reviews/store';
 import { ApiError, type TrailReview } from '@/lib/api';
-import { colors } from '@/lib/theme';
+import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 const MAX_TEXT = 1000; // sunucudaki sınırla aynı
 
@@ -25,6 +25,7 @@ const MAX_TEXT = 1000; // sunucudaki sınırla aynı
  * Haritadaki rota kartından açılır. Kendi rotanı değerlendiremezsin (sadece okursun).
  */
 export default function ReviewsScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const { trailId, title, mine } = useLocalSearchParams<{ trailId: string; title?: string; mine?: string }>();
   const state = useReviews(trailId);
   const session = useAuth();
@@ -208,7 +209,7 @@ function ReviewRow({ review }: { review: TrailReview }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 32 },
   flex: { flex: 1 },
@@ -251,4 +252,4 @@ const styles = StyleSheet.create({
   error: { fontSize: 14, color: colors.warning },
   retry: { fontSize: 14, fontWeight: '700', color: colors.primary, marginTop: 4 },
   loading: { marginTop: 32 },
-});
+}));

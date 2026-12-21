@@ -1,7 +1,7 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { colors } from '@/lib/theme';
+import { colors, useThemeScheme, type Scheme } from '@/lib/theme';
 // Arka plan konum görevinin uygulama açılır açılmaz tanımlanması gerekiyor.
 import '@/features/recording/tracker';
 import { auth } from '@/features/auth/store';
@@ -19,9 +19,10 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 // Kök: sekmeler + üstte açılan giriş, rota düzenleme, fotoğraf, rota takibi ve hesap silme ekranları.
 export default function RootLayout() {
+  const scheme = useThemeScheme();
   return (
-    <>
-      <StatusBar style="dark" />
+    <ThemeProvider value={navigationTheme(scheme)}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerTitleStyle: { color: colors.text } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: 'Hesap', presentation: 'modal' }} />
@@ -34,6 +35,22 @@ export default function RootLayout() {
         <Stack.Screen name="reviews" options={{ title: 'Yorumlar', presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil', presentation: 'modal' }} />
       </Stack>
-    </>
+    </ThemeProvider>
   );
+}
+
+/** Başlık çubuğu, sekme çubuğu ve ekran zemini bizim renklerimizle (gezinme kütüphanesinin teması). */
+function navigationTheme(scheme: Scheme): Theme {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primaryDark,
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
 }

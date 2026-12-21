@@ -22,7 +22,7 @@ import { shareTrailGpx } from '@/features/trails/shareGpx';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
-import { colors } from '@/lib/theme';
+import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
 // Konum izni verilmezse haritayı Muğla merkezde açıyoruz.
@@ -39,6 +39,7 @@ type Search =
 type SearchResult = { key: string; search: Search };
 
 export default function ExploreScreen() {
+  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   const location = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
   const insets = useSafeAreaInsets();
@@ -210,7 +211,7 @@ export default function ExploreScreen() {
               }}
             />
           ))}
-        {line.length > 1 && <Polyline coordinates={line} strokeColor={colors.primaryDark} strokeWidth={5} />}
+        {line.length > 1 && <Polyline coordinates={line} strokeColor={ROUTE_COLOR} strokeWidth={5} />}
         {/* Fotoğrafın çekildiği yer (konumu bilinenler). Dokununca tam ekran açılır. */}
         {photos?.status === 'done' &&
           photos.photos.map((photo, index) =>
@@ -542,7 +543,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const shadow = { elevation: 4 }; // Android gölgesi
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   top: { position: 'absolute', left: 12, right: 12, gap: 8 },
   card: { backgroundColor: colors.card, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, ...shadow },
@@ -641,4 +642,4 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#fff',
   },
-});
+}));
