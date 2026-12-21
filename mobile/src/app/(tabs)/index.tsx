@@ -23,6 +23,7 @@ import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/li
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatBytes, formatDecimal, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { t, useLanguage } from '@/lib/i18n';
+import { openProfile } from '@/lib/navigation';
 import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
@@ -388,7 +389,17 @@ function TrailCard({
         <Text style={{ color: difficultyColor[trail.difficulty], fontWeight: '700' }}>
           {difficultyLabel[trail.difficulty]}
         </Text>
-        {trail.ownerUserName ? ` · ${trail.ownerUserName}` : ''}
+        {trail.ownerUserName ? ' · ' : ''}
+        {trail.ownerUserName ? (
+          <Text
+            style={styles.ownerLink}
+            onPress={() => openProfile(trail.ownerUserName!)}
+            accessibilityRole="link"
+            accessibilityLabel={t.profile.openA11y(trail.ownerUserName)}
+          >
+            {trail.ownerUserName}
+          </Text>
+        ) : null}
         {trail.isPublic ? '' : ` · 🔒 ${t.common.private}`}
         {trail.distanceFromYouMeters != null ? ` · ${t.trail.away(formatDistance(trail.distanceFromYouMeters))}` : ''}
       </Text>
@@ -616,6 +627,7 @@ const styles = themed(() => StyleSheet.create({
     ...shadow,
   },
   planText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
+  ownerLink: { color: colors.primaryDark, fontWeight: '600' },
   plannedBadge: { fontSize: 13, color: colors.muted, marginTop: 4 },
   trailCard: {
     position: 'absolute',

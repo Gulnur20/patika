@@ -287,6 +287,22 @@ export const en: Strings = {
     myPlansHint: 'Draw your own route with ✏️ Plan on the Explore map; its climb and time are calculated, then walk it with "Follow route".',
   },
 
+  profile: {
+    joined: (date: string) => `On Patika since ${date}`,
+    walks: 'Walks',
+    distance: 'Distance',
+    reviews: 'Reviews',
+    photos: 'Photos',
+    recentPhotos: 'Recent photos',
+    recentReviews: 'Recent reviews',
+    trails: (count: number) => `Public trails (${count})`,
+    onlyPublic: 'Only public trails, reviews and photos are shown.',
+    noTrails: 'No public trails yet.',
+    notFound: 'This user was not found.',
+    viewMine: 'View my profile ›',
+    openA11y: (name: string) => `Open ${name}'s profile`,
+  },
+
   heatmap: {
     title: 'My heatmap',
     open: '🔥 My heatmap',

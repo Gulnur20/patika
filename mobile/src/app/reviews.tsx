@@ -18,6 +18,7 @@ import { reviews, useReviews } from '@/features/reviews/store';
 import { ApiError, type TrailReview } from '@/lib/api';
 import { formatDecimal } from '@/lib/format';
 import { locale, t, useLanguage } from '@/lib/i18n';
+import { openProfile } from '@/lib/navigation';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 const MAX_TEXT = 1000; // sunucudaki sınırla aynı
@@ -197,7 +198,12 @@ function ReviewRow({ review }: { review: TrailReview }) {
   return (
     <View style={styles.row}>
       <View style={styles.rowHeader}>
-        <Text style={styles.userName}>
+        <Text
+          style={styles.userName}
+          onPress={() => openProfile(review.userName)}
+          accessibilityRole="link"
+          accessibilityLabel={t.profile.openA11y(review.userName)}
+        >
           {review.userName}
           {review.isMine ? t.reviews.you : ''}
         </Text>

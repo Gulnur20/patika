@@ -29,6 +29,10 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
     public Task<PagedResult<TrailSummaryResponse>> ListByOwnerAsync(Guid userId, TrailListQuery query, CancellationToken ct = default) =>
         ToPageAsync(db.Trails.Where(t => t.UserId == userId && (query.Planned == null || t.IsPlanned == query.Planned)), query, ct);
 
+    /// <summary>Profil sayfası için: bir kullanıcının herkese açık rotaları, yeniden eskiye.</summary>
+    public Task<PagedResult<TrailSummaryResponse>> ListPublicByOwnerAsync(Guid userId, TrailListQuery query, CancellationToken ct = default) =>
+        ToPageAsync(db.Trails.Where(t => t.UserId == userId && t.IsPublic), query, ct);
+
     public async Task<PagedResult<TrailSummaryResponse>> SearchNearbyAsync(TrailNearbyQuery query, CancellationToken ct = default)
     {
         var here = Geography.Point(query.Latitude!.Value, query.Longitude!.Value);

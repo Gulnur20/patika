@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { photoStore, useTrailPhotos } from '@/features/photos/store';
 import { api, photoSource, type TrailPhoto } from '@/lib/api';
 import { locale, t, useLanguage } from '@/lib/i18n';
+import { openProfile } from '@/lib/navigation';
 
 /** Tam ekran fotoğraflar: sağa sola kaydırarak gezilir. Ekleyen ya da rotanın sahibi silebilir. */
 export default function PhotosScreen() {
@@ -87,7 +88,13 @@ export default function PhotosScreen() {
             </Text>
           )}
           {current && (
-            <Text style={styles.date} numberOfLines={1}>
+            <Text
+              style={styles.date}
+              numberOfLines={1}
+              onPress={() => openProfile(current.userName)}
+              accessibilityRole="link"
+              accessibilityLabel={t.profile.openA11y(current.userName)}
+            >
               📷 {current.userName}
               {current.takenAt ? ` · ${formatTakenAt(current.takenAt)}` : ''}
             </Text>

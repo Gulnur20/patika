@@ -38,6 +38,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Rota yorumları:** 1–5 yıldız ve isteğe bağlı not; kullanıcı başına tek yorum (`ON CONFLICT DO UPDATE` + benzersiz indeks + CHECK kısıtı), kendi rotasını puanlayamaz, gizli rotada yorumlar da gizli.
 - **Karanlık tema:** Sistem / Açık / Koyu; renkler okunduğu anda temadan geliyor, stiller tema başına bir kez hesaplanıyor (Proxy), tema değişince uygulama yeniden başlamıyor.
 - **Türkçe / English:** Telefonun diline göre açılıyor, elle değiştirilebiliyor; metinler tipli sözlüklerde (eksik çeviri derlemede yakalanıyor), sunucu hata mesajlarını `Accept-Language`'a göre veriyor.
+- **Kullanıcı profili:** Ada dokununca herkese açık rotalar, son yorumlar ve fotoğraflar; sonradan gizlenen rotadaki yorum ve fotoğraf profilden de düşüyor, e-posta hiç görünmüyor.
 - **Favoriler:** Rota kartında ☆ ile kaydediliyor; çift dokunuşa dayanıklı (`ON CONFLICT DO NOTHING`), sonradan gizlenen rota listeden düşüyor.
 
 ## Çalıştırma

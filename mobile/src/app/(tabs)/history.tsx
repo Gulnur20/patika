@@ -23,7 +23,7 @@ import { importGpxFromDevice } from '@/features/trails/importGpx';
 import { API_URL, type TrailStats, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
-import { showTrailOnMap } from '@/lib/navigation';
+import { openProfile, showTrailOnMap } from '@/lib/navigation';
 import { i18n, locale, t, useLanguage, useLanguagePreference, type LanguagePreference } from '@/lib/i18n';
 import {
   colors,
@@ -435,10 +435,11 @@ function AccountCard() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{session.user.userName[0]?.toLocaleUpperCase(locale())}</Text>
           </View>
-          <View style={styles.flex}>
+          <Pressable style={styles.flex} onPress={() => openProfile(session.user.userName)} accessibilityRole="link">
             <Text style={styles.name}>{session.user.userName}</Text>
             <Text style={styles.muted}>{session.user.email}</Text>
-          </View>
+            <Text style={styles.profileLink}>{t.profile.viewMine}</Text>
+          </Pressable>
           <Pressable onPress={onSignOut} hitSlop={8}>
             <Text style={styles.signOut}>{t.history.signOut}</Text>
           </Pressable>
@@ -582,6 +583,7 @@ const styles = themed(() => StyleSheet.create({
   totalValue: { fontSize: 17, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   totalLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   longest: { marginTop: 10, textAlign: 'center' },
+  profileLink: { fontSize: 13, fontWeight: '600', color: colors.primaryDark, marginTop: 2 },
   heatmapButton: {
     marginTop: 12,
     height: 40,

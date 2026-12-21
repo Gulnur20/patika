@@ -287,6 +287,22 @@ export const tr = {
     myPlansHint: 'Keşfet haritasında ✏️ Planla ile kendi rotanı çiz; yokuşu ve süresi hesaplansın, sonra "Rotayı takip et" ile yürü.',
   },
 
+  profile: {
+    joined: (date: string) => `${date} tarihinden beri Patika'da`,
+    walks: 'Yürüyüş',
+    distance: 'Mesafe',
+    reviews: 'Yorum',
+    photos: 'Fotoğraf',
+    recentPhotos: 'Son fotoğrafları',
+    recentReviews: 'Son yorumları',
+    trails: (count: number) => `Herkese açık rotaları (${count})`,
+    onlyPublic: 'Sadece herkese açık rotalar, yorumlar ve fotoğraflar görünür.',
+    noTrails: 'Henüz herkese açık rotası yok.',
+    notFound: 'Bu kullanıcı bulunamadı.',
+    viewMine: 'Profilimi gör ›',
+    openA11y: (name: string) => `${name} profilini aç`,
+  },
+
   heatmap: {
     title: 'Isı haritam',
     open: '🔥 Isı haritam',

@@ -134,6 +134,18 @@ export type PlanTrailRequest = {
   points: { latitude: number; longitude: number }[];
 };
 
+/** Herkese açık profil: sadece herkese açık rotalar, yorumlar ve fotoğraflar sayılır. */
+export type UserProfile = {
+  userName: string;
+  joinedAt: string;
+  walkCount: number;
+  totalDistanceMeters: number;
+  reviewCount: number;
+  photoCount: number;
+  recentReviews: { trailId: string; trailTitle: string; rating: number; text: string | null; updatedAt: string }[];
+  recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
+};
+
 /** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
 export type TrailHeatmap = {
   walkCount: number;
@@ -393,6 +405,13 @@ export const api = {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
   },
+
+  getUserProfile: (userName: string) => request<UserProfile>(`/api/users/${encodeURIComponent(userName)}`),
+
+  listUserTrails: (userName: string, page = 1, pageSize = 20) =>
+    request<PagedResult<TrailSummary>>(
+      `/api/users/${encodeURIComponent(userName)}/trails?page=${page}&pageSize=${pageSize}`,
+    ),
 
   /** Bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil). */
   getMyHeatmap: () => request<TrailHeatmap>('/api/trails/mine/heatmap', {}, 60_000),

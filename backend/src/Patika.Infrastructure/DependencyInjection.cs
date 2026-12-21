@@ -11,6 +11,7 @@ using Patika.Infrastructure.Images;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
 using Patika.Infrastructure.Repositories;
+using Patika.Application.Users;
 using Patika.Application.Weather;
 using Patika.Infrastructure.Weather;
 
@@ -66,6 +67,7 @@ public static class DependencyInjection
         // Rota fotoğrafları: veritabanında saklanır, yüklenirken SkiaSharp ile küçültülür.
         services.AddScoped<ITrailPhotoRepository, TrailPhotoRepository>();
         services.AddScoped<ITrailReviewRepository, TrailReviewRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
 
         // Giriş: şifre özetleme ve JWT üretimi.
