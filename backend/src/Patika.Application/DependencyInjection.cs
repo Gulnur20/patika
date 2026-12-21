@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Patika.Application.Auth;
 using Patika.Application.Conditions;
 using Patika.Application.Elevation;
+using Patika.Application.Lists;
 using Patika.Application.Notifications;
 using Patika.Application.Osm;
 using Patika.Application.Photos;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ITrailReviewService, TrailReviewService>();
         services.AddScoped<ITrailConditionService, TrailConditionService>();
         services.AddScoped<INotifier, Notifier>();
+        services.AddScoped<ITrailListService, TrailListService>();
         services.AddScoped<INotificationInboxService, NotificationInboxService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         return services;

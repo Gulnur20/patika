@@ -18,6 +18,7 @@ import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
 import { inbox, useInbox } from '@/features/notifications/store';
 import { favorites, useFavoriteList } from '@/features/favorites/store';
+import { myLists, useMyLists } from '@/features/lists/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import { offlineTrails, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
 import { importGpxFromDevice } from '@/features/trails/importGpx';
@@ -51,6 +52,7 @@ export default function HistoryScreen() {
       else {
         void reload();
         void favorites.reloadList(); // haritada yıldız eklenip çıkarılmış olabilir
+        void myLists.reload();
       }
       void inbox.refreshCount(); // zil ve sekme rozeti
     }, [reload]),
@@ -107,6 +109,7 @@ export default function HistoryScreen() {
           onRefresh={() => {
             void history.reload();
             void favorites.reloadList();
+            void myLists.reload();
           }}
           colors={[colors.primary]}
         />
@@ -126,6 +129,7 @@ export default function HistoryScreen() {
           <ImportGpxButton onImported={() => void history.reload()} />
           <PlannedStrip trails={history.planned} onLongPress={showActions} />
           <FavoritesStrip accountId={userId} />
+          <ListsStrip accountId={userId} />
           <OfflineStrip />
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
@@ -230,6 +234,56 @@ function FavoritesStrip({ accountId }: { accountId: string | null }) {
               </Text>
             </Pressable>
           ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+/** Kendi rota listelerim ("Yaz rotaları"). Dokununca liste açılır; sondaki kartla yeni liste. */
+function ListsStrip({ accountId }: { accountId: string | null }) {
+  const state = useMyLists(accountId);
+  if (!state) return null;
+
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>
+        {t.lists.myLists}
+        {state.status === 'done' && state.lists.length > 0 ? ` (${state.lists.length})` : ''}
+      </Text>
+      {state.status === 'loading' && <ActivityIndicator style={styles.loading} color={colors.primary} />}
+      {state.status === 'error' && (
+        <Pressable onPress={() => void myLists.reload()}>
+          <Text style={styles.errorText}>{state.message}</Text>
+          <Text style={styles.retry}>{t.common.retry}</Text>
+        </Pressable>
+      )}
+      {state.status === 'done' && state.lists.length === 0 && <Text style={styles.hint}>{t.lists.hint}</Text>}
+      {state.status === 'done' && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
+          {state.lists.map((list) => (
+            <Pressable
+              key={list.id}
+              onPress={() => router.push({ pathname: '/list', params: { id: list.id } })}
+              style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.favoriteTitle} numberOfLines={2}>
+                📚 {list.title}
+              </Text>
+              <Text style={styles.muted}>
+                {t.lists.trailCount(list.trailCount)}
+                {list.isPublic ? '' : ' · 🔒'}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable
+            onPress={() => router.push('/edit-list')}
+            style={({ pressed }) => [styles.card, styles.favoriteCard, styles.newListCard, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.newListText}>＋ {t.lists.newList}</Text>
+          </Pressable>
         </ScrollView>
       )}
     </View>
@@ -631,6 +685,8 @@ const styles = themed(() => StyleSheet.create({
   favoriteRow: { gap: 10, paddingVertical: 6, paddingRight: 4 },
   favoriteCard: { width: 170, marginHorizontal: 0, marginTop: 0, padding: 12, gap: 4 },
   favoriteTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  newListCard: { width: 130, alignItems: 'center', justifyContent: 'center' },
+  newListText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark, textAlign: 'center' },
   hint: { fontSize: 12, color: colors.muted, marginTop: 2 },
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

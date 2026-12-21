@@ -455,6 +455,7 @@ function TrailCard({
           <Text style={styles.followText}>{t.trail.walkThis}</Text>
         </Pressable>
         <OfflineButton trailId={trail.id} />
+        <ListButton trail={trail} />
       </View>
       {profile && (
         <View style={styles.profile}>
@@ -645,6 +646,25 @@ function OfflineButton({ trailId }: { trailId: string }) {
     >
       {status.kind === 'downloading' && <ActivityIndicator size="small" color={colors.primary} />}
       <Text style={styles.offlineText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** ＋ Liste: rotayı kendi listelerimden birine ekler ("Yaz rotaları"). Giriş yapılmamışsa önce giriş ekranı. */
+function ListButton({ trail }: { trail: TrailSummary }) {
+  const signedIn = useAuth().status === 'signedIn';
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.offlineButton, pressed && { opacity: 0.7 }]}
+      onPress={() =>
+        signedIn
+          ? router.push({ pathname: '/add-to-list', params: { trailId: trail.id, title: trail.title } })
+          : router.push('/login')
+      }
+      accessibilityRole="button"
+      accessibilityLabel={t.lists.addA11y}
+    >
+      <Text style={styles.offlineText}>{t.lists.addButton}</Text>
     </Pressable>
   );
 }

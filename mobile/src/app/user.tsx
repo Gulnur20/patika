@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Stars } from '@/components/Stars';
-import { api, photoSource, type TrailSummary, type UserProfile } from '@/lib/api';
+import { api, photoSource, type TrailList, type TrailSummary, type UserProfile } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
 import { locale, t, useLanguage } from '@/lib/i18n';
@@ -15,7 +15,15 @@ const PAGE_SIZE = 20;
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string; notFound: boolean }
-  | { status: 'ready'; profile: UserProfile; trails: TrailSummary[]; total: number; page: number; loadingMore: boolean };
+  | {
+      status: 'ready';
+      profile: UserProfile;
+      lists: TrailList[];
+      trails: TrailSummary[];
+      total: number;
+      page: number;
+      loadingMore: boolean;
+    };
 
 /** Profil ekranı modal; rotayı göstermek için hepsini kapatıp haritaya git. */
 function openTrail(trailId: string) {
@@ -36,10 +44,22 @@ export default function UserScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.getUserProfile(name), api.listUserTrails(name, 1, PAGE_SIZE)])
-      .then(([profile, trails]) => {
+    Promise.all([
+      api.getUserProfile(name),
+      api.listUserTrails(name, 1, PAGE_SIZE),
+      api.listUserLists(name).catch((): TrailList[] => []), // listeler açılmazsa profil yine görünsün
+    ])
+      .then(([profile, trails, lists]) => {
         if (cancelled) return;
-        setState({ status: 'ready', profile, trails: trails.items, total: trails.totalCount, page: 1, loadingMore: false });
+        setState({
+          status: 'ready',
+          profile,
+          lists,
+          trails: trails.items,
+          total: trails.totalCount,
+          page: 1,
+          loadingMore: false,
+        });
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -102,7 +122,7 @@ export default function UserScreen() {
           renderItem={({ item }) => <TrailRow trail={item} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          ListHeaderComponent={<Header profile={state.profile} total={state.total} />}
+          ListHeaderComponent={<Header profile={state.profile} lists={state.lists} total={state.total} />}
           ListEmptyComponent={<Text style={[styles.muted, styles.padded]}>{t.profile.noTrails}</Text>}
           ListFooterComponent={
             state.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : undefined
@@ -113,7 +133,7 @@ export default function UserScreen() {
   );
 }
 
-function Header({ profile, total }: { profile: UserProfile; total: number }) {
+function Header({ profile, lists, total }: { profile: UserProfile; lists: TrailList[]; total: number }) {
   const joined = new Date(profile.joinedAt).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
   return (
     <View style={styles.header}>
@@ -176,6 +196,27 @@ function Header({ profile, total }: { profile: UserProfile; total: number }) {
               ) : null}
             </Pressable>
           ))}
+        </View>
+      )}
+
+      {lists.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t.lists.publicLists}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+            {lists.map((list) => (
+              <Pressable
+                key={list.id}
+                onPress={() => router.push({ pathname: '/list', params: { id: list.id } })}
+                style={({ pressed }) => [styles.card, styles.listCard, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.rowTitle} numberOfLines={2}>
+                  📚 {list.title}
+                </Text>
+                <Text style={styles.muted}>{t.lists.trailCount(list.trailCount)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       )}
 
@@ -252,6 +293,7 @@ const styles = themed(() => StyleSheet.create({
   photoRow: { gap: 8, paddingVertical: 6 },
   thumb: { width: 80, height: 80, borderRadius: 10, backgroundColor: colors.border },
   review: { marginHorizontal: 0, marginTop: 8, gap: 4 },
+  listCard: { width: 170, marginHorizontal: 0, marginTop: 0, padding: 12, gap: 4 },
   reviewTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reviewTrail: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
   row: { gap: 4, marginTop: 8 },

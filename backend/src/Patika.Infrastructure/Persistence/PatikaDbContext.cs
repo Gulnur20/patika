@@ -15,6 +15,8 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
     public DbSet<TrailCondition> TrailConditions => Set<TrailCondition>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushToken> PushTokens => Set<PushToken>();
+    public DbSet<TrailList> TrailLists => Set<TrailList>();
+    public DbSet<TrailListItem> TrailListItems => Set<TrailListItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

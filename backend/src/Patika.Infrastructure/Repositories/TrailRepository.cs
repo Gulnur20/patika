@@ -300,7 +300,7 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
     /// Sadece listede gereken sütunları çekiyoruz. "path" sütunu (binlerce nokta) hiç okunmuyor.
     /// Sıralama/sayfalama çağıran tarafından önceden uygulanmış olmalı.
     /// </summary>
-    private static async Task<List<TrailSummaryResponse>> ToSummariesAsync(IQueryable<Trail> source, CancellationToken ct)
+    internal static async Task<List<TrailSummaryResponse>> ToSummariesAsync(IQueryable<Trail> source, CancellationToken ct)
     {
         var rows = await source
             .AsNoTracking()

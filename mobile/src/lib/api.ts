@@ -46,6 +46,23 @@ export type TrailSummary = {
   isPlanned: boolean;
 };
 
+/** Rota listesi ("Yaz rotaları", "Çocuklarla"). trailCount: bakan kişinin görebildiği rotalar. */
+export type TrailList = {
+  id: string;
+  title: string;
+  description: string | null;
+  isPublic: boolean;
+  ownerUserName: string;
+  trailCount: number;
+  updatedAt: string;
+  /** Sadece "listMyLists(trailId)" ile sorulunca dolu: bu listede o rota var mı. */
+  containsTrail: boolean | null;
+};
+
+export type TrailListDetails = { list: TrailList; isMine: boolean; trails: TrailSummary[] };
+
+export type SaveTrailListRequest = { title: string; description: string | null; isPublic: boolean };
+
 export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
   description: string | null;
   durationSeconds: number | null;
@@ -466,6 +483,29 @@ export const api = {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
   },
+
+  /** Kendi listelerim. trailId verilirse her listede o rota var mı (containsTrail). */
+  listMyLists: (trailId?: string) =>
+    request<TrailList[]>(`/api/lists/mine${trailId ? `?trailId=${trailId}` : ''}`),
+
+  getList: (id: string) => request<TrailListDetails>(`/api/lists/${id}`),
+
+  createList: (body: SaveTrailListRequest) =>
+    request<TrailList>('/api/lists', { method: 'POST', body: JSON.stringify(body) }),
+
+  updateList: (id: string, body: SaveTrailListRequest) =>
+    request<TrailList>(`/api/lists/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  deleteList: (id: string) => request<void>(`/api/lists/${id}`, { method: 'DELETE' }),
+
+  addTrailToList: (listId: string, trailId: string) =>
+    request<void>(`/api/lists/${listId}/trails/${trailId}`, { method: 'PUT' }),
+
+  removeTrailFromList: (listId: string, trailId: string) =>
+    request<void>(`/api/lists/${listId}/trails/${trailId}`, { method: 'DELETE' }),
+
+  /** Bir kullanıcının herkese açık listeleri (profil ekranı). */
+  listUserLists: (userName: string) => request<TrailList[]>(`/api/users/${encodeURIComponent(userName)}/lists`),
 
   getUserProfile: (userName: string) => request<UserProfile>(`/api/users/${encodeURIComponent(userName)}`),
 

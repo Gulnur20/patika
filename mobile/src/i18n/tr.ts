@@ -53,6 +53,9 @@ export const tr = {
     resetPassword: 'Şifre sıfırlama',
     conditions: 'Yol durumu',
     notifications: 'Bildirimler',
+    addToList: 'Listeye ekle',
+    newList: 'Yeni liste',
+    editList: 'Listeyi düzenle',
   },
 
   settings: {
@@ -351,6 +354,33 @@ export const tr = {
     closeA11y: 'Planlamayı kapat',
     myPlans: 'Planladığım rotalar',
     myPlansHint: 'Keşfet haritasında ✏️ Planla ile kendi rotanı çiz; yokuşu ve süresi hesaplansın, sonra "Rotayı takip et" ile yürü.',
+  },
+
+  lists: {
+    myLists: 'Listelerim',
+    publicLists: 'Listeleri',
+    hint: 'Rotaları “Yaz rotaları”, “Çocuklarla” gibi listelerde topla: haritada rota kartındaki “＋ Liste” ile.',
+    addButton: '＋ Liste',
+    addA11y: 'Rotayı bir listeye ekle',
+    newList: 'Yeni liste',
+    create: 'Oluştur',
+    noneYet: 'Henüz listen yok. Aşağıdan ilkini oluştur.',
+    trailCount: (count: number) => `${count} rota`,
+    title: 'Ad',
+    titlePlaceholder: 'ör. Yaz rotaları',
+    description: 'Açıklama',
+    descriptionPlaceholder: 'Bu listede neler var? (isteğe bağlı)',
+    publicHint: 'Profilinde görünür, bağlantısı olan herkes açabilir. Gizli rotaların yine sadece sana görünür.',
+    privateHint: 'Listeyi sadece sen görürsün.',
+    byYou: 'Senin listen',
+    empty: 'Bu listede görebileceğin rota yok.',
+    emptyMine: 'Liste boş. Haritada bir rotaya dokunup “＋ Liste” ile ekleyebilirsin.',
+    removeHint: 'Listeden çıkarmak için rotaya basılı tut.',
+    removeTrail: 'Listeden çıkar',
+    deleteTitle: 'Liste silinsin mi?',
+    deleteBody: (title: string) => `“${title}” silinecek. İçindeki rotalar silinmez.`,
+    saveFailed: 'Liste değiştirilemedi',
+    notFound: 'Bu liste yok ya da gizli.',
   },
 
   profile: {

@@ -49,6 +49,9 @@ export default function RootLayout() {
         <Stack.Screen name="conditions" options={{ title: t.screens.conditions, presentation: 'modal' }} />
         <Stack.Screen name="notifications" options={{ title: t.screens.notifications, presentation: 'modal' }} />
         <Stack.Screen name="user" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="list" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="add-to-list" options={{ title: t.screens.addToList, presentation: 'modal' }} />
+        <Stack.Screen name="edit-list" options={{ title: t.screens.newList, presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: t.screens.deleteAccount, presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>

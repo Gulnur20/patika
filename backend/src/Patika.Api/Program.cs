@@ -164,6 +164,7 @@ app.MapPhotoEndpoints();
 app.MapReviewEndpoints();
 app.MapConditionEndpoints();
 app.MapNotificationEndpoints();
+app.MapListEndpoints();
 app.MapUserEndpoints();
 app.MapWebPages();
 
