@@ -5,6 +5,7 @@ import { File } from 'expo-file-system';
 import { i18n, t } from './i18n';
 import type { TrailRecord } from '@/features/records/recordText';
 import type { TrailCondition, TrailConditionType } from '@/features/conditions/conditionText';
+import type { AppNotification } from '@/features/notifications/notificationText';
 
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
 // Geliştirirken API bilgisayarında çalışıyor. Telefon "localhost" deyince kendisini
@@ -148,7 +149,9 @@ export type UserProfile = {
   recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
 };
 
-export type { TrailRecord, TrailCondition, TrailConditionType };
+export type { TrailRecord, TrailCondition, TrailConditionType, AppNotification };
+
+export type NotificationsPage = { items: AppNotification[]; unreadCount: number; page: number; pageSize: number };
 
 /** Isı haritası: her yürüyüş bir [enlem, boylam] dizisi. bounds = [güney, batı, kuzey, doğu], yürüyüş yoksa null. */
 export type TrailHeatmap = {
@@ -407,6 +410,23 @@ export const api = {
     request<void>(`/api/trails/${trailId}/review`, { method: 'PUT', body: JSON.stringify(body) }),
 
   deleteReview: (trailId: string) => request<void>(`/api/trails/${trailId}/review`, { method: 'DELETE' }),
+
+  listNotifications: (page = 1, pageSize = 20) =>
+    request<NotificationsPage>(`/api/notifications?page=${page}&pageSize=${pageSize}`),
+
+  unreadNotificationCount: () => request<{ count: number }>('/api/notifications/unread-count'),
+
+  /** ids boşsa hepsi okundu olur. */
+  markNotificationsRead: (ids: string[] | null) =>
+    request<void>('/api/notifications/read', { method: 'POST', body: JSON.stringify({ ids }) }),
+
+  /** Bu telefonun Expo push adresi: bildirimler buraya da gelsin. Metinler Accept-Language dilinde. */
+  savePushToken: (token: string) =>
+    request<void>('/api/notifications/push-token', { method: 'PUT', body: JSON.stringify({ token }) }),
+
+  /** Çıkışta: bu telefona artık bildirim gitmesin (giriş gerekmez). */
+  removePushToken: (token: string) =>
+    request<void>('/api/notifications/push-token', { method: 'DELETE', body: JSON.stringify({ token }) }),
 
   /** Süresi dolmamış yol uyarıları, yeniden eskiye. */
   listConditions: (trailId: string) => request<TrailCondition[]>(`/api/trails/${trailId}/conditions`),

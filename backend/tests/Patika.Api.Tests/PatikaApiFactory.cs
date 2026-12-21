@@ -46,8 +46,16 @@ public sealed class PatikaApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseEnvironment("Development");
 
         // E-postalar gerçekten gönderilmez, testler okuyabilsin diye burada toplanır.
-        builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
+        // Push bildirimleri de Expo'ya gitmez.
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IEmailSender>(Emails);
+            services.AddSingleton<IPushSender>(Pushes);
+        });
     }
+
+    /// <summary>API'nin "gönderdiği" bütün push bildirimleri.</summary>
+    public TestPushSender Pushes { get; } = new();
 
     /// <summary>API'nin "gönderdiği" bütün e-postalar.</summary>
     public TestEmailSender Emails { get; } = new();

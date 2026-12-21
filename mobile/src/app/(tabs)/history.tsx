@@ -16,6 +16,7 @@ import {
 import { ComingSoon } from '@/components/ComingSoon';
 import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
+import { inbox, useInbox } from '@/features/notifications/store';
 import { favorites, useFavoriteList } from '@/features/favorites/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import { offlineTrails, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
@@ -51,6 +52,7 @@ export default function HistoryScreen() {
         void reload();
         void favorites.reloadList(); // haritada yıldız eklenip çıkarılmış olabilir
       }
+      void inbox.refreshCount(); // zil ve sekme rozeti
     }, [reload]),
   );
 
@@ -445,9 +447,12 @@ function AccountCard() {
               </Pressable>
             )}
           </Pressable>
-          <Pressable onPress={onSignOut} hitSlop={8}>
-            <Text style={styles.signOut}>{t.history.signOut}</Text>
-          </Pressable>
+          <View style={styles.accountActions}>
+            <BellButton />
+            <Pressable onPress={onSignOut} hitSlop={8}>
+              <Text style={styles.signOut}>{t.history.signOut}</Text>
+            </Pressable>
+          </View>
         </>
       ) : (
         <>
@@ -462,6 +467,22 @@ function AccountCard() {
         </>
       )}
     </View>
+  );
+}
+
+/** 🔔 3: bildirimler ekranı. Sayı okunmamışlar. */
+function BellButton() {
+  const { unread } = useInbox();
+  return (
+    <Pressable
+      onPress={() => router.push('/notifications')}
+      hitSlop={8}
+      style={[styles.bell, unread > 0 && styles.bellUnread]}
+      accessibilityRole="button"
+      accessibilityLabel={t.notifications.openA11y(unread)}
+    >
+      <Text style={[styles.bellText, unread > 0 && styles.bellTextUnread]}>{t.notifications.open(unread)}</Text>
+    </Pressable>
   );
 }
 
@@ -589,6 +610,11 @@ const styles = themed(() => StyleSheet.create({
   totalLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
   longest: { marginTop: 10, textAlign: 'center' },
   profileLink: { fontSize: 13, fontWeight: '600', color: colors.primaryDark, marginTop: 2 },
+  accountActions: { alignItems: 'flex-end', gap: 10 },
+  bell: { borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: colors.border },
+  bellUnread: { backgroundColor: colors.danger, borderColor: colors.danger },
+  bellText: { fontSize: 14, color: colors.text },
+  bellTextUnread: { color: '#fff', fontWeight: '700' },
   verifyLink: { fontSize: 13, fontWeight: '600', color: colors.warning, marginTop: 6 },
   heatmapButton: {
     marginTop: 12,

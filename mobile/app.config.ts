@@ -7,10 +7,17 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 //   GOOGLE_MAPS_API_KEY  → Android'de harita kütüphanesi anahtarsız açılmaz (uygulama çöker).
 //                          Biz Google haritasını değil OpenTopoMap karelerini gösteriyoruz
 //                          ama haritanın kendisi yine Google Maps SDK'sı.
+//
+// İsteğe bağlı (telefona anlık bildirim için, bkz. docs/yayin.md):
+//   EAS_PROJECT_ID        → "eas init"in verdiği proje kimliği; Expo push adresi bununla alınır.
+//   GOOGLE_SERVICES_JSON  → Firebase'in google-services.json dosyası (EAS'ta "file" türü değişken).
+//   İkisi yoksa uygulama çalışır, bildirimler sadece uygulamanın içindeki bildirim kutusunda görünür.
 export default ({ config }: ConfigContext): ExpoConfig => {
   const isEasBuild = process.env.EAS_BUILD === 'true';
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
   const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
+  const easProjectId = process.env.EAS_PROJECT_ID;
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 
   if (isEasBuild) {
     const missing = [
@@ -30,6 +37,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: config.name ?? 'Patika',
     slug: config.slug ?? 'patika',
+    android: {
+      ...config.android,
+      ...(googleServicesFile ? { googleServicesFile } : {}),
+    },
+    extra: {
+      ...config.extra,
+      ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
+    },
     plugins: [
       ...(config.plugins ?? []),
       ['react-native-maps', { androidGoogleMapsApiKey: mapsKey }],

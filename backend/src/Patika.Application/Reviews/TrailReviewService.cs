@@ -1,5 +1,6 @@
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
+using Patika.Application.Notifications;
 using Patika.Application.Trails;
 
 namespace Patika.Application.Reviews;
@@ -61,7 +62,8 @@ public interface ITrailReviewService
     Task<bool> DeleteMineAsync(Guid trailId, CancellationToken ct = default);
 }
 
-public sealed class TrailReviewService(ITrailReviewRepository reviews, ICurrentUser currentUser, TimeProvider clock)
+public sealed class TrailReviewService(
+    ITrailReviewRepository reviews, ICurrentUser currentUser, TimeProvider clock, INotifier notifier)
     : ITrailReviewService
 {
     public async Task<TrailReviewsResponse?> ListAsync(Guid trailId, int page, int pageSize, CancellationToken ct = default)
@@ -83,8 +85,9 @@ public sealed class TrailReviewService(ITrailReviewRepository reviews, ICurrentU
             errors["rating"] = [Lang.Pick("Kendi rotanı değerlendiremezsin.", "You cannot review your own trail.")];
         if (errors.Count > 0) return new SaveReviewResult(false, errors);
 
-        await reviews.UpsertAsync(trailId, userId, request.Rating, TrailReviewValidator.Clean(request.Text),
+        var isNew = await reviews.UpsertAsync(trailId, userId, request.Rating, TrailReviewValidator.Clean(request.Text),
             clock.GetUtcNow().UtcDateTime, ct);
+        if (isNew) await notifier.ReviewAddedAsync(trailId, access.OwnerId, userId, request.Rating, ct);
         return new SaveReviewResult(false, []);
     }
 

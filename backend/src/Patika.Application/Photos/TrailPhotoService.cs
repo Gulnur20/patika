@@ -51,7 +51,8 @@ public interface ITrailPhotoService
 }
 
 public sealed class TrailPhotoService(
-    ITrailPhotoRepository photos, IImageProcessor images, ICurrentUser currentUser, TimeProvider clock) : ITrailPhotoService
+    ITrailPhotoRepository photos, IImageProcessor images, ICurrentUser currentUser, TimeProvider clock,
+    Notifications.INotifier notifier) : ITrailPhotoService
 {
     /// <summary>Veritabanı ücretsiz katmanda küçük (~0,5 GB): bir kişi bir rotayı galeriye çevirmesin.</summary>
     public const int MaxPhotosPerUserPerTrail = 30;
@@ -120,6 +121,7 @@ public sealed class TrailPhotoService(
             Image = new TrailPhotoImage { Full = processed.Full, Thumbnail = processed.Thumbnail }
         };
         await photos.AddAsync(photo, ct);
+        await notifier.PhotoAddedAsync(trailId, target.OwnerId, userId, ct);
 
         return new PhotoUploadResult(ToResponse(photo, target.UserName, canDelete: true), false, []);
     }

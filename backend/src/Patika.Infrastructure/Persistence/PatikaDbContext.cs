@@ -13,6 +13,8 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
     public DbSet<TrailReview> TrailReviews => Set<TrailReview>();
     public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
     public DbSet<TrailCondition> TrailConditions => Set<TrailCondition>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushToken> PushTokens => Set<PushToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -31,6 +31,12 @@
       "expo-secure-store",
       "expo-sharing",
       [
+        "expo-notifications",
+        {
+          "color": "#2E7D32"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Patika, yürüyüş fotoğraflarını rotalarına eklemen için galerine erişir.",

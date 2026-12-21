@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { t, useLanguage } from '@/lib/i18n';
@@ -7,6 +8,7 @@ import { colors, useThemeScheme, type Scheme } from '@/lib/theme';
 import '@/features/recording/tracker';
 import { auth } from '@/features/auth/store';
 import { pendingPhotos } from '@/features/photos/pendingPhotos';
+import { setupPush } from '@/features/notifications/push';
 
 // Kayıtlı oturumu (token) telefonun güvenli deposundan erkenden okumaya başla. Sonra, yürüyüşte
 // çekilip internet olmadığı için yüklenemeyen fotoğraflar varsa onları sessizce tekrar dene.
@@ -22,6 +24,11 @@ export const unstable_settings = { anchor: '(tabs)' };
 export default function RootLayout() {
   const scheme = useThemeScheme();
   useLanguage(); // ekran başlıkları da dil değişince güncellensin
+
+  // Telefon bildirimleri: gezinme hazır olduktan sonra (bildirime dokunarak açıldıysa rotaya gidilecek).
+  useEffect(() => {
+    setupPush().catch((e) => console.warn('Bildirimler kurulamadı', e));
+  }, []);
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -40,6 +47,7 @@ export default function RootLayout() {
         <Stack.Screen name="plan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="reviews" options={{ title: t.screens.reviews, presentation: 'modal' }} />
         <Stack.Screen name="conditions" options={{ title: t.screens.conditions, presentation: 'modal' }} />
+        <Stack.Screen name="notifications" options={{ title: t.screens.notifications, presentation: 'modal' }} />
         <Stack.Screen name="user" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: t.screens.deleteAccount, presentation: 'modal' }} />
       </Stack>

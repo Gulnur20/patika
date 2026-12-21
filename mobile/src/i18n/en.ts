@@ -51,6 +51,7 @@ export const en: Strings = {
     verifyEmail: 'Email verification',
     resetPassword: 'Password reset',
     conditions: 'Trail conditions',
+    notifications: 'Notifications',
   },
 
   settings: {
@@ -170,6 +171,26 @@ export const en: Strings = {
     failed: 'Could not report',
     markerA11y: (label: string) => `Trail warning: ${label}`,
     followWarning: (label: string, ago: string) => `${label} reported (${ago})`,
+  },
+
+  notifications: {
+    review: (actor: string, trail: string, rating: number) => `${actor} gave your trail “${trail}” ${plural(rating, 'star', 'stars')}`,
+    photo: (actor: string, trail: string, count: number) =>
+      count > 1 ? `${actor} added ${count} photos to your trail “${trail}”` : `${actor} added a photo to your trail “${trail}”`,
+    conditionOwn: (actor: string, trail: string, condition: string) => `${actor} reported on your trail “${trail}”: ${condition}`,
+    conditionFavorite: (actor: string, trail: string, condition: string) =>
+      `${actor} reported on your favorite trail “${trail}”: ${condition}`,
+    empty: 'No notifications yet. Reviews, photos and condition reports on your trails will show up here.',
+    markAllRead: 'Mark all as read',
+    open: (count: number) => (count > 0 ? `🔔 ${count}` : '🔔'),
+    openA11y: (count: number) => (count > 0 ? `Notifications, ${count} unread` : 'Notifications'),
+    pushTitle: 'Notify my phone too',
+    pushText: 'Get notifications on your phone even when the app is closed.',
+    pushEnable: 'Turn on',
+    pushOn: '✓ Phone notifications are on',
+    pushDenied: 'Notification permission denied. You can turn notifications on for Patika in your phone settings.',
+    pushUnavailable: 'Phone notifications are not available in this build (Expo Go). You will still see them here.',
+    channelName: 'Trail notifications',
   },
 
   weather: {

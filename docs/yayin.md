@@ -54,6 +54,15 @@ npx eas-cli@latest build --platform android --profile preview
 
 Derleme bitince verilen bağlantıdan APK telefona indirilip kurulur. Değişkenlerden biri eksikse derleme baştan durur.
 
+### Telefon bildirimleri (isteğe bağlı)
+
+Bildirimler her durumda uygulamanın içindeki 🔔 kutusunda görünür. Telefona da gelmesi için (sadece APK'da, Expo Go'da değil):
+
+1. `eas init`in yazdığı proje kimliğini değişken yap: `env:create --name EAS_PROJECT_ID --value <kimlik> --visibility plaintext`.
+2. [Firebase](https://console.firebase.google.com) → proje → Android uygulaması ekle (`com.patika.app`) → `google-services.json`'ı indir. EAS'a dosya olarak ekle: `env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json`.
+3. Firebase → Proje ayarları → Hizmet hesapları → yeni özel anahtar (JSON). `npx eas-cli@latest credentials` → Android → **FCM V1** → bu dosyayı yükle.
+4. APK'yı yeniden derle. Uygulamada 🔔 → **Telefonuma da bildir → Aç**.
+
 **Not:** Ücretsiz sunucu 15 dk boşta kalınca uyur. Uygulama açılışta onu uyandırır; ilk yükleme ~1 dk sürebilir.
 
 ## 5. Google Play için bağlantılar

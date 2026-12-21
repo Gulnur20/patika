@@ -8,6 +8,7 @@ using Patika.Application.Osm;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Elevation;
 using Patika.Infrastructure.Email;
+using Patika.Infrastructure.Notifications;
 using Patika.Infrastructure.Images;
 using Patika.Infrastructure.Osm;
 using Patika.Infrastructure.Persistence;
@@ -78,6 +79,14 @@ public static class DependencyInjection
         services.AddScoped<ITrailPhotoRepository, TrailPhotoRepository>();
         services.AddScoped<ITrailReviewRepository, TrailReviewRepository>();
         services.AddScoped<ITrailConditionRepository, TrailConditionRepository>();
+
+        // Bildirimler: kutu veritabanında; telefona anlık bildirim (push) arka planda Expo üzerinden.
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
+        services.AddHttpClient<IPushSender, ExpoPushSender>(http => http.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<PushQueue>();
+        services.AddSingleton<IPushQueue>(sp => sp.GetRequiredService<PushQueue>());
+        services.AddHostedService<PushDispatcher>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
 

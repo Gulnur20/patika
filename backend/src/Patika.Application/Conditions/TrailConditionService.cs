@@ -49,6 +49,10 @@ public static class TrailConditionRules
         _ => TimeSpan.FromDays(30) // kapalı, ağaç, bitki, hasar
     };
 
+    /// <summary>Yolu kullanılmaz yapanlar: favorisine ekleyenlere de bildirilir.</summary>
+    public static bool IsSerious(TrailConditionType type) =>
+        type is TrailConditionType.Closed or TrailConditionType.Damaged;
+
     public static Dictionary<string, string[]> Validate(ReportConditionRequest r)
     {
         var errors = new Dictionary<string, string[]>();
@@ -83,7 +87,8 @@ public interface ITrailConditionService
     Task<DeleteConditionResult> DeleteAsync(Guid conditionId, CancellationToken ct = default);
 }
 
-public sealed class TrailConditionService(ITrailConditionRepository conditions, ICurrentUser currentUser, TimeProvider clock)
+public sealed class TrailConditionService(
+    ITrailConditionRepository conditions, ICurrentUser currentUser, TimeProvider clock, Notifications.INotifier notifier)
     : ITrailConditionService
 {
     public async Task<IReadOnlyList<TrailConditionResponse>?> ListAsync(Guid trailId, CancellationToken ct = default)
@@ -125,6 +130,9 @@ public sealed class TrailConditionService(ITrailConditionRepository conditions, 
             ExpiresAt = now + TrailConditionRules.Lifetime(request.Type)
         };
         var id = await conditions.UpsertAsync(condition, ct);
+        // Dönen id bizim ürettiğimizse yeni bildirim; aynı türü tazelemek tekrar bildirim göndermez.
+        if (id == condition.Id)
+            await notifier.ConditionReportedAsync(trailId, access.OwnerId, userId, request.Type, ct);
 
         var saved = (await conditions.ListActiveAsync(trailId, access.OwnerId, userId, now, TrailConditionRules.MaxListed, ct))
             .FirstOrDefault(c => c.Id == id);

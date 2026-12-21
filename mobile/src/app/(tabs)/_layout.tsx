@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 
+import { useInbox } from '@/features/notifications/store';
 import { t, useLanguage } from '@/lib/i18n';
 import { colors, useThemeScheme } from '@/lib/theme';
 
@@ -13,6 +14,7 @@ const icon = (emoji: string) =>
 export default function TabsLayout() {
   const scheme = useThemeScheme(); // tema değişince yeniden çizilsin (bkz. lib/theme.ts)
   useLanguage(); // dil değişince sekme adları da
+  const { unread } = useInbox(); // Geçmiş sekmesinde okunmamış bildirim sayısı
   return (
     <Tabs
       screenOptions={{
@@ -22,7 +24,14 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t.screens.explore, headerShown: false, tabBarIcon: icon('🗺️') }} />
       <Tabs.Screen name="record" options={{ title: t.screens.record, tabBarIcon: icon('🥾') }} />
-      <Tabs.Screen name="history" options={{ title: t.screens.history, tabBarIcon: icon('📊') }} />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: t.screens.history,
+          tabBarIcon: icon('📊'),
+          tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
+        }}
+      />
     </Tabs>
   );
 }

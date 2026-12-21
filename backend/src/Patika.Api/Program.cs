@@ -163,6 +163,7 @@ app.MapTrailEndpoints();
 app.MapPhotoEndpoints();
 app.MapReviewEndpoints();
 app.MapConditionEndpoints();
+app.MapNotificationEndpoints();
 app.MapUserEndpoints();
 app.MapWebPages();
 

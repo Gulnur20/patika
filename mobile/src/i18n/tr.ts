@@ -52,6 +52,7 @@ export const tr = {
     verifyEmail: 'E-posta doğrulama',
     resetPassword: 'Şifre sıfırlama',
     conditions: 'Yol durumu',
+    notifications: 'Bildirimler',
   },
 
   settings: {
@@ -171,6 +172,26 @@ export const tr = {
     failed: 'Bildirilemedi',
     markerA11y: (label: string) => `Yol uyarısı: ${label}`,
     followWarning: (label: string, ago: string) => `${label} bildirildi (${ago})`,
+  },
+
+  notifications: {
+    review: (actor: string, trail: string, rating: number) => `${actor} “${trail}” rotana ${rating} yıldız verdi`,
+    photo: (actor: string, trail: string, count: number) =>
+      count > 1 ? `${actor} “${trail}” rotana ${count} fotoğraf ekledi` : `${actor} “${trail}” rotana fotoğraf ekledi`,
+    conditionOwn: (actor: string, trail: string, condition: string) => `${actor} “${trail}” rotan için bildirdi: ${condition}`,
+    conditionFavorite: (actor: string, trail: string, condition: string) =>
+      `${actor} favori rotan “${trail}” için bildirdi: ${condition}`,
+    empty: 'Henüz bildirim yok. Rotalarına yorum, fotoğraf ya da yol uyarısı gelince burada görünür.',
+    markAllRead: 'Tümünü okundu yap',
+    open: (count: number) => (count > 0 ? `🔔 ${count}` : '🔔'),
+    openA11y: (count: number) => (count > 0 ? `Bildirimler, ${count} okunmamış` : 'Bildirimler'),
+    pushTitle: 'Telefonuma da bildir',
+    pushText: 'Uygulama kapalıyken de telefonuna bildirim gelsin.',
+    pushEnable: 'Aç',
+    pushOn: '✓ Telefon bildirimleri açık',
+    pushDenied: 'Bildirim izni verilmedi. Telefonun ayarlarından Patika için bildirimleri açabilirsin.',
+    pushUnavailable: 'Telefon bildirimleri bu sürümde yok (Expo Go). Bildirimlerin burada görünmeye devam eder.',
+    channelName: 'Rota bildirimleri',
   },
 
   weather: {

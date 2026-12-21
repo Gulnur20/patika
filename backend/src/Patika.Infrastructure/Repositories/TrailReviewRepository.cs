@@ -13,19 +13,22 @@ public sealed class TrailReviewRepository(PatikaDbContext db) : ITrailReviewRepo
           .Select(t => new TrailAccess(t.UserId, t.IsPublic))
           .FirstOrDefaultAsync(ct);
 
-    public async Task UpsertAsync(Guid trailId, Guid userId, int rating, string? text, DateTime nowUtc,
+    public async Task<bool> UpsertAsync(Guid trailId, Guid userId, int rating, string? text, DateTime nowUtc,
         CancellationToken ct = default)
     {
         // Önce oku sonra yaz yerine tek komut: aynı anda iki gönderimde "zaten var" hatası olmaz.
         // Değerler parametre olarak gider (SQL enjeksiyonu yok); created_at güncellemede değişmez.
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        // Dönen id bizim ürettiğimizse satır yeni eklendi; güncellemede eski id döner.
+        var newId = Guid.NewGuid();
+        var ids = await db.Database.SqlQuery<Guid>(
             $"""
             INSERT INTO trail_reviews (id, trail_id, user_id, rating, text, created_at, updated_at)
-            VALUES ({Guid.NewGuid()}, {trailId}, {userId}, {rating}, {text}, {nowUtc}, {nowUtc})
+            VALUES ({newId}, {trailId}, {userId}, {rating}, {text}, {nowUtc}, {nowUtc})
             ON CONFLICT (trail_id, user_id)
             DO UPDATE SET rating = EXCLUDED.rating, text = EXCLUDED.text, updated_at = EXCLUDED.updated_at
-            """,
-            ct);
+            RETURNING id AS "Value"
+            """).ToListAsync(ct);
+        return ids.Single() == newId;
     }
 
     public async Task DeleteAsync(Guid trailId, Guid userId, CancellationToken ct = default) =>
