@@ -1,13 +1,14 @@
 import type { Difficulty } from './api';
+import { t } from './i18n';
 import { theme } from './theme';
 
 export const DIFFICULTIES: Difficulty[] = ['Easy', 'Moderate', 'Hard'];
 
-export const difficultyLabel: Record<Difficulty, string> = {
-  Easy: 'Kolay',
-  Moderate: 'Orta',
-  Hard: 'Zor',
-};
+/** Zorluk adı, o anki dilde. */
+export const difficultyLabel = {} as Record<Difficulty, string>;
+for (const d of DIFFICULTIES) {
+  Object.defineProperty(difficultyLabel, d, { get: () => t.difficulty[d], enumerable: true });
+}
 
 const light: Record<Difficulty, string> = { Easy: '#2E7D32', Moderate: '#EF6C00', Hard: '#C62828' };
 const dark: Record<Difficulty, string> = { Easy: '#66BB6A', Moderate: '#FFA726', Hard: '#EF5350' };

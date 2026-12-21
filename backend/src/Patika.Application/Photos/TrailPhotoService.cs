@@ -62,9 +62,9 @@ public sealed class TrailPhotoService(
     public async Task<PhotoUploadResult> UploadAsync(Guid trailId, Stream image, PhotoUploadInfo info, CancellationToken ct = default)
     {
         if (info.Latitude.HasValue != info.Longitude.HasValue)
-            return PhotoUploadResult.Invalid("location", "Enlem ve boylam birlikte gönderilmeli.");
+            return PhotoUploadResult.Invalid("location", Lang.Pick("Enlem ve boylam birlikte gönderilmeli.", "Latitude and longitude must be sent together."));
         if (info.Latitude is { } lat && (lat is < -90 or > 90 || info.Longitude is < -180 or > 180))
-            return PhotoUploadResult.Invalid("location", "Konum geçersiz.");
+            return PhotoUploadResult.Invalid("location", Lang.Pick("Konum geçersiz.", "Invalid location."));
 
         var location = info.Latitude is { } la && info.Longitude is { } lo ? Geography.Point(la, lo) : null;
         var userId = currentUser.RequireUserId();
@@ -73,7 +73,7 @@ public sealed class TrailPhotoService(
         var target = await photos.GetUploadTargetAsync(trailId, userId, location, MaxDistanceFromTrailMeters, ct);
         if (target is null) return PhotoUploadResult.NotFound();
         if (target.PhotoCount >= MaxPhotosPerTrail)
-            return PhotoUploadResult.Invalid("photo", $"Bir rotaya en fazla {MaxPhotosPerTrail} fotoğraf eklenebilir.");
+            return PhotoUploadResult.Invalid("photo", Lang.Pick($"Bir rotaya en fazla {MaxPhotosPerTrail} fotoğraf eklenebilir.", $"A trail can have at most {MaxPhotosPerTrail} photos."));
 
         ProcessedPhoto processed;
         try

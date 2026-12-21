@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, useThemeScheme, type Scheme } from '@/lib/theme';
 // Arka plan konum görevinin uygulama açılır açılmaz tanımlanması gerekiyor.
 import '@/features/recording/tracker';
@@ -20,20 +21,21 @@ export const unstable_settings = { anchor: '(tabs)' };
 // Kök: sekmeler + üstte açılan giriş, rota düzenleme, fotoğraf, rota takibi ve hesap silme ekranları.
 export default function RootLayout() {
   const scheme = useThemeScheme();
+  useLanguage(); // ekran başlıkları da dil değişince güncellensin
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerTitleStyle: { color: colors.text } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ title: 'Hesap', presentation: 'modal' }} />
-        <Stack.Screen name="edit-trail" options={{ title: 'Rotayı düzenle', presentation: 'modal' }} />
+        <Stack.Screen name="login" options={{ title: t.screens.account, presentation: 'modal' }} />
+        <Stack.Screen name="edit-trail" options={{ title: t.screens.editTrail, presentation: 'modal' }} />
         <Stack.Screen
           name="photos"
           options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Stack.Screen name="follow" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="reviews" options={{ title: 'Yorumlar', presentation: 'modal' }} />
-        <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil', presentation: 'modal' }} />
+        <Stack.Screen name="reviews" options={{ title: t.screens.reviews, presentation: 'modal' }} />
+        <Stack.Screen name="delete-account" options={{ title: t.screens.deleteAccount, presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

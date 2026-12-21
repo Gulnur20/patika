@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Patika.Application.Common;
 using Patika.Application.Photos;
 
 namespace Patika.Api.Endpoints;
@@ -21,10 +22,10 @@ public static class PhotoEndpoints
             if (photo is null || photo.Length == 0)
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    ["photo"] = ["Fotoğraf dosyası gönderilmedi (form alanı: photo)."]
+                    ["photo"] = [Lang.Pick("Fotoğraf dosyası gönderilmedi (form alanı: photo).", "No photo file was sent (form field: photo).")]
                 });
             if (photo.Length > MaxPhotoBytes)
-                return Results.Problem($"Fotoğraf en fazla {MaxPhotoBytes / 1024 / 1024} MB olabilir.",
+                return Results.Problem(Lang.Pick($"Fotoğraf en fazla {MaxPhotoBytes / 1024 / 1024} MB olabilir.", $"A photo can be at most {MaxPhotoBytes / 1024 / 1024} MB."),
                     statusCode: StatusCodes.Status413PayloadTooLarge);
 
             await using var stream = photo.OpenReadStream();

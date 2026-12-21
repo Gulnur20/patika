@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { pointAtDistance, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { formatDistance } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
 const PLOT_HEIGHT = 80;
@@ -50,12 +51,12 @@ export function ElevationChart({
   return (
     <View
       accessible
-      accessibilityLabel={`Yükseklik profili: en alçak ${meters(minElevation)}, en yüksek ${meters(maxElevation)}, uzunluk ${formatDistance(totalDistance)}`}
+      accessibilityLabel={t.charts.elevationA11y(meters(minElevation), meters(maxElevation), formatDistance(totalDistance))}
     >
       {/* Üst satır: seçili nokta varsa onun değeri, yoksa irtifa aralığı. (Ok işareti kullanmıyoruz:
           "↑ 684 m" tırmanış gibi okunuyordu, oysa en yüksek nokta.) */}
       <View style={styles.header}>
-        <Text style={styles.title}>Yükseklik profili</Text>
+        <Text style={styles.title}>{t.charts.elevationTitle}</Text>
         <Text style={styles.readout}>
           {selected
             ? `${formatDistance(selected.distance)} · ${meters(selected.elevation)}`

@@ -2,6 +2,7 @@ import { File } from 'expo-file-system';
 import { Alert } from 'react-native';
 
 import { api, type TrailDetails } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 const MAX_BYTES = 20 * 1024 * 1024; // sunucunun sınırıyla aynı
 
@@ -13,7 +14,7 @@ export async function importGpxFromDevice(): Promise<TrailDetails | null> {
   if (picked.canceled) return null;
 
   const file = picked.result;
-  if (file.size != null && file.size > MAX_BYTES) throw new Error('Dosya çok büyük (en fazla 20 MB).');
+  if (file.size != null && file.size > MAX_BYTES) throw new Error(t.history.gpxTooBig);
 
   const isPublic = await askVisibility();
   if (isPublic === null) return null;
@@ -25,12 +26,12 @@ export async function importGpxFromDevice(): Promise<TrailDetails | null> {
 function askVisibility(): Promise<boolean | null> {
   return new Promise((resolve) =>
     Alert.alert(
-      'Kimler görsün?',
-      'Herkese açık rotalar haritada diğer kullanıcılara da görünür.',
+      t.history.gpxWhoTitle,
+      t.history.gpxWhoBody,
       [
-        { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(null) },
-        { text: 'Herkese açık', onPress: () => resolve(true) },
-        { text: 'Sadece ben', onPress: () => resolve(false) },
+        { text: t.common.cancel, style: 'cancel', onPress: () => resolve(null) },
+        { text: t.history.gpxPublic, onPress: () => resolve(true) },
+        { text: t.history.gpxOnlyMe, onPress: () => resolve(false) },
       ],
       // Android'de diyalog dışına dokunup kapatmak da "vazgeç" sayılsın.
       { cancelable: true, onDismiss: () => resolve(null) },

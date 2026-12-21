@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { t } from '@/lib/i18n';
 
 /**
  * Google Play kuralı ("prominent disclosure"): arka planda konum izni istenmeden ÖNCE, uygulamanın
@@ -8,14 +9,11 @@ import { Alert } from 'react-native';
 export function confirmBackgroundLocation(): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(
-      'Ekran kapalıyken kayıt',
-      'Patika, yürüyüşünü kaydedebilmek için uygulama kapalıyken ya da kullanılmıyorken bile konum verilerini toplar.\n\n' +
-        'Konumun sadece sen kayıt yaparken (Başlat ile Bitir arasında) toplanır ve rotan olarak kaydedilir. ' +
-        'Rotanı sadece sen “herkese açık” seçersen başkaları görebilir. Konumun reklam için kullanılmaz, kimseyle paylaşılmaz.\n\n' +
-        'Sonraki ekranda “Her zaman izin ver”i seç.',
+      t.record.disclosureTitle,
+      t.record.disclosureBody,
       [
-        { text: 'Hayır, teşekkürler', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Devam', onPress: () => resolve(true) },
+        { text: t.record.disclosureDecline, style: 'cancel', onPress: () => resolve(false) },
+        { text: t.record.disclosureContinue, onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );

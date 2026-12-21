@@ -46,6 +46,36 @@ public class AuthTests(PatikaApiFactory api)
     }
 
     [Fact]
+    public async Task Messages_FollowAcceptLanguage_TurkishByDefault()
+    {
+        var turkish = await api.CreateClient().PostAsJsonAsync("/api/auth/register", new RegisterRequest("a", "mail-yok", "123"));
+
+        var englishClient = api.CreateClient();
+        englishClient.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-GB");
+        var english = await englishClient.PostAsJsonAsync("/api/auth/register", new RegisterRequest("a", "mail-yok", "123"));
+        var login = await englishClient.PostAsJsonAsync("/api/auth/login", new LoginRequest("kimse-yok", "yanlis-sifre"));
+
+        Assert.Contains("Geçerli bir e-posta adresi gir.", await turkish.Content.ReadAsStringAsync());
+        Assert.Contains("Enter a valid email address.", await english.Content.ReadAsStringAsync());
+        Assert.Contains("Wrong username/email or password.", await login.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Register_TakenUserName_InEnglish_AfterDatabaseQuery()
+    {
+        // Mesaj veritabanı sorgusundan (await) sonra seçiliyor: dil bilgisi istek boyunca kalmalı.
+        var (_, auth) = await api.CreateUserClientAsync("emre");
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+
+        var res = await client.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest(auth.User.UserName, "emre-baska@test.com", "cok-gizli-sifre"));
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        Assert.Contains("This username is taken.", await res.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Login_WrongPassword_Returns401_RightPassword_Returns200()
     {
         var (_, auth) = await api.CreateUserClientAsync("zeynep");

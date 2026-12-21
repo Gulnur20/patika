@@ -1,3 +1,4 @@
+using Patika.Application.Common;
 using Patika.Application.Trails;
 using Patika.Application.Weather;
 using Patika.Domain.Enums;
@@ -31,7 +32,7 @@ public static class TrailEndpoints
             if (!TrailStatsCalculator.TryResolveTimeZone(tz, out var timeZone))
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    ["tz"] = ["Saat dilimi tanınmadı. Örnek: Europe/Istanbul"]
+                    ["tz"] = [Lang.Pick("Saat dilimi tanınmadı. Örnek: Europe/Istanbul", "Unknown time zone. Example: Europe/Istanbul")]
                 });
 
             return Results.Ok(await trails.GetMyStatsAsync(timeZone, ct));
@@ -76,7 +77,7 @@ public static class TrailEndpoints
             var result = await weather.GetForTrailAsync(id, ct);
             if (!result.TrailFound) return Results.NotFound();
             if (result.Forecast is null)
-                return Results.Problem("Hava durumu şu an alınamadı.", statusCode: StatusCodes.Status503ServiceUnavailable);
+                return Results.Problem(Lang.Pick("Hava durumu şu an alınamadı.", "The weather is not available right now."), statusCode: StatusCodes.Status503ServiceUnavailable);
 
             http.Response.Headers.CacheControl = "private, max-age=600"; // telefon 10 dk tekrar sormasın
             return Results.Ok(result.Forecast);
@@ -149,7 +150,7 @@ public static class TrailEndpoints
         {
             var gpx = await ReadLimitedAsync(http.Body, MaxGpxBytes, ct);
             if (gpx is null)
-                return Results.Problem($"GPX dosyası en fazla {MaxGpxBytes / 1024 / 1024} MB olabilir.",
+                return Results.Problem(Lang.Pick($"GPX dosyası en fazla {MaxGpxBytes / 1024 / 1024} MB olabilir.", $"A GPX file can be at most {MaxGpxBytes / 1024 / 1024} MB."),
                     statusCode: StatusCodes.Status413PayloadTooLarge);
 
             var result = await trails.ImportGpxAsync(gpx, isPublic ?? false, fileName, ct);

@@ -16,6 +16,8 @@ import { Stars } from '@/components/Stars';
 import { useAuth } from '@/features/auth/store';
 import { reviews, useReviews } from '@/features/reviews/store';
 import { ApiError, type TrailReview } from '@/lib/api';
+import { formatDecimal } from '@/lib/format';
+import { locale, t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 const MAX_TEXT = 1000; // sunucudaki sınırla aynı
@@ -26,6 +28,7 @@ const MAX_TEXT = 1000; // sunucudaki sınırla aynı
  */
 export default function ReviewsScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const { trailId, title, mine } = useLocalSearchParams<{ trailId: string; title?: string; mine?: string }>();
   const state = useReviews(trailId);
   const session = useAuth();
@@ -46,32 +49,32 @@ export default function ReviewsScreen() {
         <View style={styles.summary}>
           {state.averageRating != null ? (
             <>
-              <Text style={styles.average}>{state.averageRating.toFixed(1).replace('.', ',')}</Text>
+              <Text style={styles.average}>{formatDecimal(state.averageRating)}</Text>
               <View>
                 <Stars value={state.averageRating} size={20} />
-                <Text style={styles.muted}>{state.reviewCount} yorum</Text>
+                <Text style={styles.muted}>{t.reviews.count(state.reviewCount)}</Text>
               </View>
             </>
           ) : (
-            <Text style={styles.muted}>Henüz yorum yok.</Text>
+            <Text style={styles.muted}>{t.reviews.noneYet}</Text>
           )}
         </View>
       )}
 
       {mine === '1' ? (
-        <Text style={[styles.card, styles.muted]}>Bu senin rotan: başkalarının yorumlarını okuyabilirsin.</Text>
+        <Text style={[styles.card, styles.muted]}>{t.reviews.ownTrail}</Text>
       ) : session.status !== 'signedIn' ? (
         <View style={[styles.card, styles.signInRow]}>
-          <Text style={[styles.muted, styles.flex]}>Yorum yazmak için giriş yap.</Text>
+          <Text style={[styles.muted, styles.flex]}>{t.reviews.signInToWrite}</Text>
           <Pressable onPress={() => router.push('/login')} style={styles.primaryButton}>
-            <Text style={styles.primaryText}>Giriş yap</Text>
+            <Text style={styles.primaryText}>{t.common.signIn}</Text>
           </Pressable>
         </View>
       ) : state?.status === 'done' ? (
         <ReviewForm key={state.myReview?.updatedAt ?? 'new'} trailId={trailId} existing={state.myReview} />
       ) : null}
 
-      {state?.status === 'done' && state.items.length > 0 && <Text style={styles.sectionTitle}>Yorumlar</Text>}
+      {state?.status === 'done' && state.items.length > 0 && <Text style={styles.sectionTitle}>{t.reviews.list}</Text>}
     </View>
   );
 
@@ -92,7 +95,7 @@ export default function ReviewsScreen() {
           ) : state?.status === 'error' ? (
             <Pressable onPress={() => void reviews.reload(trailId)} style={styles.card}>
               <Text style={styles.error}>{state.message}</Text>
-              <Text style={styles.retry}>Tekrar dene</Text>
+              <Text style={styles.retry}>{t.common.retry}</Text>
             </Pressable>
           ) : undefined
         }
@@ -117,7 +120,7 @@ function ReviewForm({ trailId, existing }: { trailId: string; existing: TrailRev
 
   async function save() {
     if (rating === 0) {
-      setError('Önce yıldızlardan birini seç.');
+      setError(t.reviews.pickStar);
       return;
     }
     setBusy(true);
@@ -133,16 +136,16 @@ function ReviewForm({ trailId, existing }: { trailId: string; existing: TrailRev
   }
 
   function confirmDelete() {
-    Alert.alert('Yorumun silinsin mi?', undefined, [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t.reviews.deleteConfirm, undefined, [
+      { text: t.common.cancel, style: 'cancel' },
       {
-        text: 'Sil',
+        text: t.common.delete,
         style: 'destructive',
         onPress: () => {
           setBusy(true);
           reviews
             .remove(trailId)
-            .catch((e: Error) => Alert.alert('Silinemedi', e.message))
+            .catch((e: Error) => Alert.alert(t.common.deleteFailed, e.message))
             .finally(() => setBusy(false));
         },
       },
@@ -151,13 +154,13 @@ function ReviewForm({ trailId, existing }: { trailId: string; existing: TrailRev
 
   return (
     <View style={styles.card}>
-      <Text style={styles.formTitle}>{existing ? 'Yorumun' : 'Bu rotayı yürüdün mü?'}</Text>
+      <Text style={styles.formTitle}>{existing ? t.reviews.yourReview : t.reviews.didYouWalk}</Text>
       <Stars value={rating} size={32} onChange={setRating} />
       <TextInput
         style={styles.input}
         value={text}
         onChangeText={setText}
-        placeholder="Patika nasıldı? İşaretler, su, çamur, manzara… (isteğe bağlı)"
+        placeholder={t.reviews.placeholder}
         placeholderTextColor={colors.muted}
         multiline
         maxLength={MAX_TEXT}
@@ -172,7 +175,7 @@ function ReviewForm({ trailId, existing }: { trailId: string; existing: TrailRev
       <View style={styles.formButtons}>
         {existing && (
           <Pressable onPress={confirmDelete} disabled={busy} hitSlop={8}>
-            <Text style={styles.delete}>Sil</Text>
+            <Text style={styles.delete}>{t.common.delete}</Text>
           </Pressable>
         )}
         <View style={styles.flex} />
@@ -182,7 +185,7 @@ function ReviewForm({ trailId, existing }: { trailId: string; existing: TrailRev
           style={[styles.primaryButton, (busy || !changed) && styles.disabled]}
           accessibilityRole="button"
         >
-          {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>Kaydet</Text>}
+          {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>{t.common.save}</Text>}
         </Pressable>
       </View>
     </View>
@@ -196,14 +199,14 @@ function ReviewRow({ review }: { review: TrailReview }) {
       <View style={styles.rowHeader}>
         <Text style={styles.userName}>
           {review.userName}
-          {review.isMine ? ' (sen)' : ''}
+          {review.isMine ? t.reviews.you : ''}
         </Text>
         <Stars value={review.rating} size={14} />
       </View>
       {review.text ? <Text style={styles.text}>{review.text}</Text> : null}
       <Text style={styles.date}>
-        {new Date(review.updatedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
-        {edited ? ' · düzenlendi' : ''}
+        {new Date(review.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
+        {edited ? t.reviews.edited : ''}
       </Text>
     </View>
   );

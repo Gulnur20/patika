@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Patika.Application.Auth;
+using Patika.Application.Common;
 
 namespace Patika.Api.Endpoints;
 
@@ -22,7 +23,7 @@ public static class AuthEndpoints
             return result.Response is { } response
                 ? Results.Created("/api/auth/me", response)
                 : Results.ValidationProblem(result.Conflicts!, statusCode: StatusCodes.Status409Conflict,
-                    title: "Bu bilgilerle zaten bir hesap var.");
+                    title: Lang.Pick("Bu bilgilerle zaten bir hesap var.", "An account with these details already exists."));
         })
         .RequireRateLimiting(RateLimitPolicy)
         .WithName("Register")
@@ -39,7 +40,7 @@ public static class AuthEndpoints
             return await auth.LoginAsync(request, ct) is { } response
                 ? Results.Ok(response)
                 : Results.Problem(
-                    title: "Kullanıcı adı/e-posta veya şifre hatalı.",
+                    title: Lang.Pick("Kullanıcı adı/e-posta veya şifre hatalı.", "Wrong username/email or password."),
                     statusCode: StatusCodes.Status401Unauthorized);
         })
         .RequireRateLimiting(RateLimitPolicy)
@@ -62,7 +63,7 @@ public static class AuthEndpoints
             {
                 DeleteAccountResult.Deleted => Results.NoContent(),
                 DeleteAccountResult.WrongPassword => Results.ValidationProblem(
-                    new Dictionary<string, string[]> { ["password"] = ["Şifre hatalı."] }),
+                    new Dictionary<string, string[]> { ["password"] = [Lang.Pick("Şifre hatalı.", "Wrong password.")] }),
                 _ => Results.Unauthorized()
             })
         .RequireAuthorization()

@@ -15,9 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { photoStore, useTrailPhotos } from '@/features/photos/store';
 import { api, photoSource, type TrailPhoto } from '@/lib/api';
+import { t, useLanguage } from '@/lib/i18n';
 
 /** Tam ekran fotoğraflar: sağa sola kaydırarak gezilir. Rotanın sahibi silebilir. */
 export default function PhotosScreen() {
+  useLanguage(); // dil değişince yeniden çizilsin (bkz. lib/i18n.ts)
   const params = useLocalSearchParams<{ trailId: string; index?: string; mine?: string }>();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -35,10 +37,10 @@ export default function PhotosScreen() {
 
   function confirmDelete() {
     if (!current) return;
-    Alert.alert('Fotoğraf silinsin mi?', 'Bu işlem geri alınamaz.', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t.photos.deleteTitle, t.photos.deleteBody, [
+      { text: t.common.cancel, style: 'cancel' },
       {
-        text: 'Sil',
+        text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
           setDeleting(true);
@@ -47,7 +49,7 @@ export default function PhotosScreen() {
             photoStore.removed(params.trailId, current.id);
             setIndex((i) => Math.max(0, Math.min(i, photos.length - 2)));
           } catch (e) {
-            Alert.alert('Silinemedi', e instanceof Error ? e.message : String(e));
+            Alert.alert(t.common.deleteFailed, e instanceof Error ? e.message : String(e));
           } finally {
             setDeleting(false);
           }
@@ -75,7 +77,7 @@ export default function PhotosScreen() {
       )}
 
       <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Kapat">
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t.common.close}>
           <Text style={styles.icon}>✕</Text>
         </Pressable>
         <View style={styles.caption}>
@@ -87,7 +89,7 @@ export default function PhotosScreen() {
           {current?.takenAt && <Text style={styles.date}>{formatTakenAt(current.takenAt)}</Text>}
         </View>
         {params.mine === '1' && current ? (
-          <Pressable onPress={confirmDelete} disabled={deleting} hitSlop={12} accessibilityLabel="Fotoğrafı sil">
+          <Pressable onPress={confirmDelete} disabled={deleting} hitSlop={12} accessibilityLabel={t.photos.deleteA11y}>
             {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.icon}>🗑</Text>}
           </Pressable>
         ) : (

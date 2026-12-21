@@ -1,4 +1,5 @@
 using Patika.Application.Abstractions;
+using Patika.Application.Common;
 using SkiaSharp;
 
 namespace Patika.Infrastructure.Images;
@@ -31,13 +32,13 @@ public sealed class SkiaImageProcessor : IImageProcessor
     {
         using var data = SKData.Create(image);
         using var codec = (data is null ? null : SKCodec.Create(data))
-            ?? throw new FormatException("Dosya açılamadı: JPEG, PNG ya da WebP biçiminde bir fotoğraf seç.");
+            ?? throw new FormatException(Lang.Pick("Dosya açılamadı: JPEG, PNG ya da WebP biçiminde bir fotoğraf seç.", "Could not open the file: choose a JPEG, PNG or WebP photo."));
 
         var info = codec.Info;
         if (info.Width <= 0 || info.Height <= 0)
-            throw new FormatException("Fotoğraf okunamadı.");
+            throw new FormatException(Lang.Pick("Fotoğraf okunamadı.", "Could not read the photo."));
         if ((long)info.Width * info.Height > MaxSourcePixels)
-            throw new FormatException($"Fotoğraf çok büyük (en fazla {MaxSourcePixels / 1_000_000} megapiksel).");
+            throw new FormatException(Lang.Pick($"Fotoğraf çok büyük (en fazla {MaxSourcePixels / 1_000_000} megapiksel).", $"The photo is too large (at most {MaxSourcePixels / 1_000_000} megapixels)."));
 
         using var decoded = Decode(codec, FullMaxEdge);
         using var source = SKImage.FromBitmap(decoded);
@@ -67,7 +68,7 @@ public sealed class SkiaImageProcessor : IImageProcessor
         if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
         {
             bitmap.Dispose();
-            throw new FormatException("Fotoğraf okunamadı: dosya bozuk olabilir.");
+            throw new FormatException(Lang.Pick("Fotoğraf okunamadı: dosya bozuk olabilir.", "Could not read the photo: the file may be damaged."));
         }
         bitmap.SetImmutable();
         return bitmap;
@@ -85,7 +86,7 @@ public sealed class SkiaImageProcessor : IImageProcessor
         var targetHeight = Math.Max(1, (int)Math.Round(height * scale));
 
         using var surface = SKSurface.Create(new SKImageInfo(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul))
-            ?? throw new FormatException("Fotoğraf işlenemedi.");
+            ?? throw new FormatException(Lang.Pick("Fotoğraf işlenemedi.", "Could not process the photo."));
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.White); // JPEG'de saydamlık yok: saydam PNG siyah değil beyaz zeminde görünsün
         canvas.Scale((float)targetWidth / width, (float)targetHeight / height);

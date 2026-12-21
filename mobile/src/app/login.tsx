@@ -14,6 +14,7 @@ import {
 
 import { auth } from '@/features/auth/store';
 import { ApiError } from '@/lib/api';
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 type Mode = 'login' | 'register';
@@ -21,6 +22,7 @@ type Mode = 'login' | 'register';
 /** Giriş yap / Kayıt ol. Rota kaydederken ya da Geçmiş sekmesinden açılır. */
 export default function LoginScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const [mode, setMode] = useState<Mode>('login');
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
@@ -63,36 +65,36 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={styles.container} behavior="padding">
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.emoji}>🥾</Text>
-        <Text style={styles.title}>{isRegister ? 'Patika’ya katıl' : 'Tekrar hoş geldin'}</Text>
+        <Text style={styles.title}>{isRegister ? t.auth.joinTitle : t.auth.welcomeBack}</Text>
         <Text style={styles.subtitle}>
           {isRegister
-            ? 'Yürüyüşlerini kaydetmek ve paylaşmak için bir hesap aç.'
-            : 'Yürüyüşlerini kaydetmek için giriş yap.'}
+            ? t.auth.joinText
+            : t.auth.signInText}
         </Text>
 
         {isRegister ? (
           <>
             <Field
-              label="Kullanıcı adı"
+              label={t.auth.userName}
               value={userName}
               onChangeText={setUserName}
               errors={fieldErrors.userName}
               autoComplete="username-new"
-              placeholder="ör. gulnur_20"
+              placeholder={t.auth.userNamePlaceholder}
             />
             <Field
-              label="E-posta"
+              label={t.auth.email}
               value={email}
               onChangeText={setEmail}
               errors={fieldErrors.email}
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="ornek@mail.com"
+              placeholder={t.auth.emailPlaceholder}
             />
           </>
         ) : (
           <Field
-            label="Kullanıcı adı ya da e-posta"
+            label={t.auth.login}
             value={login}
             onChangeText={setLogin}
             errors={fieldErrors.login}
@@ -101,13 +103,13 @@ export default function LoginScreen() {
         )}
 
         <Field
-          label="Şifre"
+          label={t.auth.password}
           value={password}
           onChangeText={setPassword}
           errors={fieldErrors.password}
           secureTextEntry
           autoComplete={isRegister ? 'new-password' : 'current-password'}
-          placeholder={isRegister ? 'En az 8 karakter' : undefined}
+          placeholder={isRegister ? t.auth.passwordPlaceholder : undefined}
           returnKeyType="done"
           onSubmitEditing={() => canSubmit && !busy && onSubmit()}
         />
@@ -122,14 +124,14 @@ export default function LoginScreen() {
           {busy ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>{isRegister ? 'Kayıt ol' : 'Giriş yap'}</Text>
+            <Text style={styles.buttonText}>{isRegister ? t.common.register : t.common.signIn}</Text>
           )}
         </Pressable>
 
         <Pressable onPress={switchMode} disabled={busy} style={styles.switch}>
           <Text style={styles.switchText}>
-            {isRegister ? 'Zaten hesabın var mı? ' : 'Hesabın yok mu? '}
-            <Text style={styles.link}>{isRegister ? 'Giriş yap' : 'Kayıt ol'}</Text>
+            {isRegister ? t.auth.haveAccount : t.auth.noAccount}
+            <Text style={styles.link}>{isRegister ? t.common.signIn : t.common.register}</Text>
           </Text>
         </Pressable>
       </ScrollView>

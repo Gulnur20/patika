@@ -25,6 +25,7 @@ import { useRecording } from '@/features/recording/store';
 import { startTracking } from '@/features/recording/tracker';
 import { api, type TrailDetails } from '@/lib/api';
 import { formatDistance, formatMinutes } from '@/lib/format';
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
 
 /** Bundan kötü doğruluktaki konum sapma hesabına katılmaz (binada, vadide GPS 100 m sapabiliyor). */
@@ -36,6 +37,7 @@ const MAX_ACCURACY_M = 40;
  */
 export default function FollowScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
@@ -96,7 +98,7 @@ export default function FollowScreen() {
     (async () => {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== 'granted') {
-        setError('Rotayı takip etmek için konum izni gerekiyor.');
+        setError(t.follow.permissionNeeded);
         return;
       }
       if (stopped) return;
@@ -152,9 +154,9 @@ export default function FollowScreen() {
   async function startRecording() {
     try {
       const result = await startTracking();
-      if (!result.ok) Alert.alert('Kayıt başlatılamadı', result.reason);
+      if (!result.ok) Alert.alert(t.record.startFailed, result.reason);
     } catch (e) {
-      Alert.alert('Kayıt başlatılamadı', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.record.startFailed, e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -177,8 +179,8 @@ export default function FollowScreen() {
         {lines.rest.length > 1 && <Polyline coordinates={lines.rest} strokeColor={ROUTE_COLOR} strokeWidth={6} />}
         {route && route.points.length > 0 && (
           <>
-            <Marker coordinate={route.points[0]} pinColor="green" title="Başlangıç" />
-            <Marker coordinate={route.points[route.points.length - 1]} pinColor="red" title="Bitiş" />
+            <Marker coordinate={route.points[0]} pinColor="green" title={t.follow.start} />
+            <Marker coordinate={route.points[route.points.length - 1]} pinColor="red" title={t.follow.end} />
           </>
         )}
       </OsmMap>
@@ -186,9 +188,9 @@ export default function FollowScreen() {
       <View style={[styles.top, { top: insets.top + 8 }]}>
         <View style={styles.header}>
           <Text style={styles.title} numberOfLines={1}>
-            🧭 {trail?.title ?? 'Rota yükleniyor…'}
+            🧭 {trail?.title ?? t.follow.loading}
           </Text>
-          <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Takibi bitir">
+          <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.follow.stopA11y}>
             <Text style={styles.close}>✕</Text>
           </Pressable>
         </View>
@@ -208,25 +210,25 @@ export default function FollowScreen() {
         ) : (
           <>
             <View style={styles.stats}>
-              <Stat label="Gidilen" value={progress ? formatDistance(progress.alongMeters) : '—'} />
-              <Stat label="Kalan" value={progress ? formatDistance(progress.remainingMeters) : '—'} />
-              <Stat label="Tahmini kalan süre" value={remainingMinutes != null ? formatMinutes(remainingMinutes) : '—'} />
+              <Stat label={t.follow.walked} value={progress ? formatDistance(progress.alongMeters) : '—'} />
+              <Stat label={t.follow.remaining} value={progress ? formatDistance(progress.remainingMeters) : '—'} />
+              <Stat label={t.follow.remainingTime} value={remainingMinutes != null ? formatMinutes(remainingMinutes) : '—'} />
             </View>
             <View style={styles.row}>
               {!following && (
                 <Pressable style={[styles.button, styles.secondary]} onPress={() => setFollow(true)}>
-                  <Text style={styles.secondaryText}>📍 Beni göster</Text>
+                  <Text style={styles.secondaryText}>{t.follow.showMe}</Text>
                 </Pressable>
               )}
               {rec.status === 'idle' ? (
                 <Pressable style={[styles.button, styles.secondary]} onPress={startRecording}>
-                  <Text style={styles.secondaryText}>⏺ Kaydı da başlat</Text>
+                  <Text style={styles.secondaryText}>{t.follow.alsoRecord}</Text>
                 </Pressable>
               ) : (
-                rec.status === 'recording' && <Text style={styles.recording}>● Kayıt sürüyor</Text>
+                rec.status === 'recording' && <Text style={styles.recording}>{t.follow.recording}</Text>
               )}
               <Pressable style={[styles.button, styles.primary]} onPress={() => router.back()}>
-                <Text style={styles.primaryText}>Bitir</Text>
+                <Text style={styles.primaryText}>{t.common.finish}</Text>
               </Pressable>
             </View>
           </>
@@ -252,17 +254,23 @@ function StatusBanner(props: {
     text = error;
     tone = 'warn';
   } else if (!progress || !here) {
-    text = 'Konumun bekleniyor…';
+    text = t.follow.waitingForLocation;
   } else if (props.finished) {
-    text = '🎉 Rotayı tamamladın!';
+    text = t.follow.completed;
     tone = 'ok';
   } else if (props.offRoute) {
-    text = `⚠️ Rotadan ${formatDistance(progress.distanceToRoute)} saptın · rota ${directionName(here, progress.nearest)} yönünde`;
+    text = t.follow.offRoute(
+      formatDistance(progress.distanceToRoute),
+      directionName(here, progress.nearest, t.follow.directions),
+    );
     tone = 'warn';
   } else if (!props.onRouteOnce) {
-    text = `Rotaya ${formatDistance(progress.distanceToRoute)} · ${directionName(here, progress.nearest)} yönünde`;
+    text = t.follow.toRoute(
+      formatDistance(progress.distanceToRoute),
+      directionName(here, progress.nearest, t.follow.directions),
+    );
   } else {
-    text = '✓ Rotadasın';
+    text = t.follow.onRoute;
     tone = 'ok';
   }
 

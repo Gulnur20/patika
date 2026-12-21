@@ -1,4 +1,5 @@
 using Patika.Application.Abstractions;
+using Patika.Application.Common;
 using Patika.Application.Trails;
 
 namespace Patika.Application.Reviews;
@@ -38,9 +39,9 @@ public static class TrailReviewValidator
     {
         var errors = new Dictionary<string, string[]>();
         if (request.Rating is < 1 or > 5)
-            errors["rating"] = ["Puan 1 ile 5 arasında olmalı."];
+            errors["rating"] = [Lang.Pick("Puan 1 ile 5 arasında olmalı.", "Rating must be between 1 and 5.")];
         if (Clean(request.Text) is { Length: > MaxTextLength })
-            errors["text"] = [$"Yorum en fazla {MaxTextLength} karakter olabilir."];
+            errors["text"] = [Lang.Pick($"Yorum en fazla {MaxTextLength} karakter olabilir.", $"A review can be at most {MaxTextLength} characters.")];
         return errors;
     }
 
@@ -79,7 +80,7 @@ public sealed class TrailReviewService(ITrailReviewRepository reviews, ICurrentU
         var errors = TrailReviewValidator.Validate(request);
         // Kendi rotasına 5 yıldız vermek ortalamayı anlamsız kılar.
         if (access.OwnerId == userId)
-            errors["rating"] = ["Kendi rotanı değerlendiremezsin."];
+            errors["rating"] = [Lang.Pick("Kendi rotanı değerlendiremezsin.", "You cannot review your own trail.")];
         if (errors.Count > 0) return new SaveReviewResult(false, errors);
 
         await reviews.UpsertAsync(trailId, userId, request.Rating, TrailReviewValidator.Clean(request.Text),

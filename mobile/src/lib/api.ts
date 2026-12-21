@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import type { WeatherForecast } from '@/features/weather/weather';
 import { File } from 'expo-file-system';
 
+import { i18n, t } from './i18n';
+
 // ─── Sunucu adresi ──────────────────────────────────────────────────────────────
 // Geliştirirken API bilgisayarında çalışıyor. Telefon "localhost" deyince kendisini
 // anlar, bilgisayarı değil. Bu yüzden Expo'nun bağlandığı bilgisayar IP'sini
@@ -226,6 +228,8 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
       ...init,
       headers: {
         Accept: 'application/json',
+        // Sunucu hata mesajlarını (ör. "Şifre hatalı.") bu dilde yazar.
+        'Accept-Language': i18n.getLanguage(),
         // FormData (dosya yükleme) için Content-Type'ı fetch kendisi yazar: içinde parça sınırı (boundary) olmalı.
         ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -238,8 +242,8 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
     if (__DEV__) console.warn(`[api] ${init?.method ?? 'GET'} ${path} gönderilemedi:`, e);
     throw new ApiError(
       IS_REMOTE
-        ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.'
-        : `Sunucuya ulaşılamadı (${API_URL}). API çalışıyor mu, telefon ile bilgisayar aynı Wi-Fi'da mı?`,
+        ? t.api.unreachable
+        : t.api.unreachableDev(API_URL),
       null,
     );
   } finally {
@@ -252,11 +256,11 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
   // Token gönderdik ama sunucu kabul etmedi: süresi dolmuş ya da geçersiz → çıkış yap.
   if (res.status === 401 && token) {
     authHandlers.onUnauthorized(token);
-    throw new ApiError('Oturumun sona erdi, lütfen tekrar giriş yap.', 401);
+    throw new ApiError(t.api.sessionExpired, 401);
   }
 
   // ASP.NET doğrulama hataları: { errors: { title: ["Rota adı boş olamaz."] } }
-  let message = `Sunucu hatası (${res.status})`;
+  let message = t.api.serverError(res.status);
   let fields: Record<string, string[]> = {};
   try {
     const body = await res.json();
@@ -267,7 +271,7 @@ async function send(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): P
   } catch {
     // gövde JSON değil, genel mesajla devam
   }
-  if (res.status === 429) message = 'Çok fazla deneme yaptın, bir dakika sonra tekrar dene.';
+  if (res.status === 429) message = t.api.tooManyRequests;
   throw new ApiError(message, res.status, fields);
 }
 

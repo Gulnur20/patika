@@ -9,6 +9,9 @@ import {
   locateOnRoute,
   updateFollowState,
 } from './routeProgress.ts';
+import { tr } from '../../i18n/tr.ts';
+
+const names = tr.follow.directions;
 
 // Kuzeye düz 2 km: 0,009° enlem ≈ 1 km.
 const north = buildRoute([
@@ -33,7 +36,7 @@ test('rotanın yanında: dik uzaklık ve en yakın nokta', () => {
   const p = locateOnRoute(north, { latitude: 37.209, longitude: 28.361 });
   near(p.distanceToRoute, 88.6, 1.5, 'rotaya uzaklık');
   near(p.alongMeters, 1000, 3, 'ilerleme');
-  assert.equal(directionName({ latitude: 37.209, longitude: 28.361 }, p.nearest), 'batı');
+  assert.equal(directionName({ latitude: 37.209, longitude: 28.361 }, p.nearest, names), 'batı');
 });
 
 test('rotanın başından önce ve sonundan sonra uçlara sıkışır', () => {
@@ -71,7 +74,7 @@ test('sapma uyarısı: tek GPS sıçraması uyarmaz, iki konum dışarıdaysa bi
 
 test('pusula yönleri', () => {
   const o = { latitude: 37.2, longitude: 28.36 };
-  assert.equal(directionName(o, { latitude: 37.21, longitude: 28.36 }), 'kuzey');
-  assert.equal(directionName(o, { latitude: 37.21, longitude: 28.373 }), 'kuzeydoğu');
-  assert.equal(directionName(o, { latitude: 37.19, longitude: 28.36 }), 'güney');
+  assert.equal(directionName(o, { latitude: 37.21, longitude: 28.36 }, names), 'kuzey');
+  assert.equal(directionName(o, { latitude: 37.21, longitude: 28.373 }, names), 'kuzeydoğu');
+  assert.equal(directionName(o, { latitude: 37.19, longitude: 28.36 }, names), 'güney');
 });

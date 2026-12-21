@@ -30,6 +30,7 @@ import { api } from '@/lib/api';
 import { difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatDuration, formatElevation } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
+import { locale, t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
 
@@ -38,6 +39,7 @@ const CLOSE_ZOOM = { latitudeDelta: 0.01, longitudeDelta: 0.01 }; // ~1 km'lik a
 
 export default function RecordScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const rec = useRecording();
   const session = useAuth();
   const signedIn = session.status === 'signedIn';
@@ -92,19 +94,19 @@ export default function RecordScreen() {
     try {
       const result = await startTracking();
       if (result.ok) setMode(result.mode);
-      else Alert.alert('Kayıt başlatılamadı', result.reason);
+      else Alert.alert(t.record.startFailed, result.reason);
     } catch (e) {
-      Alert.alert('Kayıt başlatılamadı', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.record.startFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
 
   function onFinish() {
-    Alert.alert('Yürüyüşü bitir?', 'Kayıt duracak ve özet gösterilecek.', [
-      { text: 'Devam et', style: 'cancel' },
+    Alert.alert(t.record.finishTitle, t.record.finishBody, [
+      { text: t.record.keepGoing, style: 'cancel' },
       {
-        text: 'Bitir',
+        text: t.common.finish,
         style: 'destructive',
         onPress: async () => {
           setBusy(true);
@@ -121,7 +123,7 @@ export default function RecordScreen() {
 
   async function onSave() {
     if (rec.points.length < 2) {
-      Alert.alert('Rota çok kısa', 'Kaydetmek için biraz daha yürümek gerekiyor (en az 2 GPS noktası).');
+      Alert.alert(t.record.tooShortTitle, t.record.tooShortBody);
       return;
     }
 
@@ -146,12 +148,12 @@ export default function RecordScreen() {
       setTitle('');
 
       Alert.alert(
-        'Rota kaydedildi 🎉',
-        `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} yokuş · ${difficultyLabel[saved.difficulty]}` +
-          (photoCount > 0 ? `\n\n📷 ${photoCount} fotoğraf yükleniyor.` : ''),
+        t.record.savedTitle,
+        `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} ${t.trail.climbSuffix} · ${difficultyLabel[saved.difficulty]}` +
+          (photoCount > 0 ? `\n\n${t.record.photosUploading(photoCount)}` : ''),
         [
-          { text: 'Tamam', style: 'cancel' },
-          { text: 'Haritada göster', onPress: () => showTrailOnMap(saved.id) },
+          { text: t.common.ok, style: 'cancel' },
+          { text: t.common.showOnMap, onPress: () => showTrailOnMap(saved.id) },
         ],
       );
 
@@ -159,18 +161,18 @@ export default function RecordScreen() {
       if (photoCount > 0) void pendingPhotos.upload().then(reportPhotoUpload);
     } catch (e) {
       // Kayıt telefonda duruyor; kullanıcı internet gelince tekrar deneyebilir.
-      Alert.alert('Kaydedilemedi', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.record.saveFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
 
   function onDiscard() {
-    const photos = photoCount > 0 ? ` Çektiğin ${photoCount} fotoğraf da silinecek.` : '';
-    Alert.alert('Kaydı sil?', `Bu yürüyüş kalıcı olarak silinecek.${photos}`, [
-      { text: 'Vazgeç', style: 'cancel' },
+    const photos = photoCount > 0 ? t.record.discardPhotos(photoCount) : '';
+    Alert.alert(t.record.discardTitle, t.record.discardBody(photos), [
+      { text: t.common.cancel, style: 'cancel' },
       {
-        text: 'Sil',
+        text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
           await pendingPhotos.discardUnassigned();
@@ -185,7 +187,7 @@ export default function RecordScreen() {
     try {
       await pendingPhotos.capture();
     } catch (e) {
-      Alert.alert('Fotoğraf çekilemedi', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.record.photoFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setCapturing(false);
     }
@@ -201,29 +203,29 @@ export default function RecordScreen() {
         {rec.status === 'recording' && mode === 'foreground' && (
           <Text style={styles.notice}>
             {isExpoGo
-              ? '📱 Expo Go modu: kayıt sadece uygulama açıkken sürer, ekranı açık tutuyoruz.'
-              : '📱 Arka plan izni verilmedi: kayıt sadece uygulama açıkken sürer.'}
+              ? t.record.expoGoNotice
+              : t.record.foregroundNotice}
           </Text>
         )}
 
         {rec.status !== 'idle' && (
           <>
             <View style={styles.stats}>
-              <Stat label="Süre" value={formatDuration(summary.durationSeconds)} />
-              <Stat label="Mesafe" value={formatDistance(summary.distanceMeters)} />
-              <Stat label="Yokuş" value={`${Math.round(summary.elevationGainMeters)} m`} />
+              <Stat label={t.record.duration} value={formatDuration(summary.durationSeconds)} />
+              <Stat label={t.record.distance} value={formatDistance(summary.distanceMeters)} />
+              <Stat label={t.record.climb} value={`${Math.round(summary.elevationGainMeters)} m`} />
             </View>
             <Text style={styles.meta}>
-              {rec.points.length} nokta
-              {lastPoint?.accuracy != null ? ` · GPS doğruluğu ±${Math.round(lastPoint.accuracy)} m` : ''}
+              {t.record.points(rec.points.length)}
+              {lastPoint?.accuracy != null ? t.record.gpsAccuracy(Math.round(lastPoint.accuracy)) : ''}
             </Text>
           </>
         )}
 
         {rec.status === 'idle' && (
           <>
-            <Text style={styles.hint}>Yürüyüşe hazır mısın? Başlat’a bas, telefonu cebine koy.</Text>
-            <BigButton label="Başlat" color={colors.primary} onPress={onStart} busy={busy} />
+            <Text style={styles.hint}>{t.record.ready}</Text>
+            <BigButton label={t.record.start} color={colors.primary} onPress={onStart} busy={busy} />
           </>
         )}
 
@@ -236,16 +238,16 @@ export default function RecordScreen() {
               busy={capturing}
               disabled={busy}
               style={{ flex: 1 }}
-              accessibilityLabel={`Fotoğraf çek${photoCount > 0 ? `, ${photoCount} fotoğraf çekildi` : ''}`}
+              accessibilityLabel={t.record.takePhotoA11y(photoCount)}
             />
-            <BigButton label="Bitir" color={colors.danger} onPress={onFinish} busy={busy} style={{ flex: 2 }} />
+            <BigButton label={t.common.finish} color={colors.danger} onPress={onFinish} busy={busy} style={{ flex: 2 }} />
           </View>
         )}
 
         {rec.status === 'finished' && (
           <>
-            <Text style={styles.done}>🎉 Tebrikler, yürüyüş bitti!</Text>
-            {photoCount > 0 && <Text style={styles.meta}>📷 {photoCount} fotoğraf rotayla birlikte yüklenecek.</Text>}
+            <Text style={styles.done}>{t.record.done}</Text>
+            {photoCount > 0 && <Text style={styles.meta}>{t.record.photosWillUpload(photoCount)}</Text>}
             <TextInput
               style={styles.input}
               value={title}
@@ -256,20 +258,20 @@ export default function RecordScreen() {
               returnKeyType="done"
             />
             <View style={[styles.row, styles.switchRow]}>
-              <Text style={styles.switchLabel}>{isPublic ? '🌍 Herkes görebilir' : '🔒 Sadece ben'}</Text>
+              <Text style={styles.switchLabel}>{isPublic ? t.common.public : t.common.onlyMe}</Text>
               <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.primary }} />
             </View>
             <View style={styles.row}>
-              <BigButton label="Sil" color={colors.muted} onPress={onDiscard} disabled={busy} style={{ flex: 1 }} />
+              <BigButton label={t.common.delete} color={colors.muted} onPress={onDiscard} disabled={busy} style={{ flex: 1 }} />
               <BigButton
-                label={signedIn ? 'Kaydet' : 'Giriş yap ve kaydet'}
+                label={signedIn ? t.common.save : t.record.signInAndSave}
                 color={colors.primary}
                 onPress={onSave}
                 busy={busy}
                 style={{ flex: 2 }}
               />
             </View>
-            {!signedIn && <Text style={styles.meta}>Rotan bu telefonda saklı, giriş yapınca kaydedebilirsin.</Text>}
+            {!signedIn && <Text style={styles.meta}>{t.record.keptOnPhone}</Text>}
           </>
         )}
       </View>
@@ -277,18 +279,18 @@ export default function RecordScreen() {
   );
 }
 
-/** "15 Aralık yürüyüşü" */
+/** "15 Aralık yürüyüşü" / "Walk on 15 December" */
 function defaultTitle(startedAt: string | null) {
   const date = startedAt ? new Date(startedAt) : new Date();
-  return `${date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} yürüyüşü`;
+  return t.record.defaultTitle(date.toLocaleDateString(locale(), { day: 'numeric', month: 'long' }));
 }
 
 /** Yüklenemeyen fotoğraf telefonda bekler; uygulama bir sonraki açılışta tekrar dener. */
 function reportPhotoUpload({ failed, dropped }: UploadResult) {
   const lines: string[] = [];
-  if (failed > 0) lines.push(`${failed} fotoğraf şimdilik yüklenemedi. İnternet gelince uygulama tekrar deneyecek.`);
-  if (dropped > 0) lines.push(`${dropped} fotoğrafı sunucu kabul etmedi (bozuk dosya ya da rotanın fotoğraf sınırı dolu).`);
-  if (lines.length) Alert.alert('Fotoğraflar', lines.join('\n\n'));
+  if (failed > 0) lines.push(t.record.photosNotUploaded(failed));
+  if (dropped > 0) lines.push(t.record.photosRejected(dropped));
+  if (lines.length) Alert.alert(t.record.photos, lines.join('\n\n'));
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

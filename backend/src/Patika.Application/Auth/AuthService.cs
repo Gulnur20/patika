@@ -1,4 +1,5 @@
 using Patika.Application.Abstractions;
+using Patika.Application.Common;
 using Patika.Domain.Entities;
 
 namespace Patika.Application.Auth;
@@ -46,9 +47,9 @@ public sealed class AuthService(
 
         var conflicts = new Dictionary<string, string[]>();
         if (await users.UserNameExistsAsync(normalizedUserName, ct))
-            conflicts["userName"] = ["Bu kullanıcı adı alınmış."];
+            conflicts["userName"] = [Lang.Pick("Bu kullanıcı adı alınmış.", "This username is taken.")];
         if (await users.EmailExistsAsync(normalizedEmail, ct))
-            conflicts["email"] = ["Bu e-postayla zaten bir hesap var."];
+            conflicts["email"] = [Lang.Pick("Bu e-postayla zaten bir hesap var.", "An account with this email already exists.")];
         if (conflicts.Count > 0)
             return RegisterResult.Conflict(conflicts);
 

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 import { recording } from '@/features/recording/store';
 import { ApiError, api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 import { shrink } from './addPhotos';
 import { photoStore } from './store';
@@ -139,7 +140,7 @@ export const pendingPhotos = {
   async capture(): Promise<boolean> {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      throw new Error('Kamera izni verilmedi. Telefonun ayarlarından Patika için kamera iznini açabilirsin.');
+      throw new Error(t.record.cameraDenied);
     }
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
     if (result.canceled || result.assets.length === 0) return false;

@@ -21,7 +21,8 @@ import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from 
 import { shareTrailGpx } from '@/features/trails/shareGpx';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
-import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
+import { formatBytes, formatDecimal, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
@@ -40,6 +41,7 @@ type SearchResult = { key: string; search: Search };
 
 export default function ExploreScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const location = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
   const insets = useSafeAreaInsets();
@@ -115,7 +117,7 @@ export default function ExploreScreen() {
       .getTrail(id)
       // İnternet yoksa telefondaki kopya (Geçmiş'teki "Telefondaki rotalar"dan gelindiyse).
       .catch(async (e: unknown) => (await offlineTrails.get(id))?.details ?? Promise.reject(e))
-      .then((t) => select({ ...t, distanceFromYouMeters: null }))
+      .then((found) => select({ ...found, distanceFromYouMeters: null }))
       .catch(() => {}); // rota silinmiş olabilir; harita normal açılır
   }, [params.trailId, params.at]);
 
@@ -187,27 +189,27 @@ export default function ExploreScreen() {
         onPress={clearSelection}
       >
         {search.status === 'done' &&
-          search.trails.map((t) => (
+          search.trails.map((trail) => (
             <Marker
-              key={t.id}
-              coordinate={{ latitude: t.startLatitude, longitude: t.startLongitude }}
-              pinColor={difficultyColor[t.difficulty]}
+              key={trail.id}
+              coordinate={{ latitude: trail.startLatitude, longitude: trail.startLongitude }}
+              pinColor={difficultyColor[trail.difficulty]}
               onPress={(e) => {
                 e.stopPropagation();
-                void select(t);
+                void select(trail);
               }}
             />
           ))}
         {/* İnternet yoksa yakındaki arama çalışmaz: telefona indirilmiş rotaları göster. */}
         {search.status === 'error' &&
-          offline.trails.map((t) => (
+          offline.trails.map((trail) => (
             <Marker
-              key={`offline-${t.id}`}
-              coordinate={{ latitude: t.startLatitude, longitude: t.startLongitude }}
-              pinColor={difficultyColor[t.difficulty]}
+              key={`offline-${trail.id}`}
+              coordinate={{ latitude: trail.startLatitude, longitude: trail.startLongitude }}
+              pinColor={difficultyColor[trail.difficulty]}
               onPress={(e) => {
                 e.stopPropagation();
-                void selectOffline(t.id);
+                void selectOffline(trail.id);
               }}
             />
           ))}
@@ -247,12 +249,12 @@ export default function ExploreScreen() {
         </View>
 
         {/* İsimle arama: sonuca dokununca rota seçilir ve harita ona gider (uzakta olsa bile). */}
-        <TrailSearch near={center} onPick={(t) => void select(t)} onOpenChange={setSearchOpen} />
+        <TrailSearch near={center} onPick={(picked) => void select(picked)} onOpenChange={setSearchOpen} />
 
         {/* Arama listesi açıkken bunlar listenin altına itilip yarım görünüyordu. */}
         {!searchOpen && (
           <View style={styles.chips}>
-            <Chip label="Tümü" active={difficulty === null} onPress={() => setDifficulty(null)} />
+            <Chip label={t.map.all} active={difficulty === null} onPress={() => setDifficulty(null)} />
             {DIFFICULTIES.map((d) => (
               <Chip key={d} label={difficultyLabel[d]} active={difficulty === d} onPress={() => setDifficulty(d)} />
             ))}
@@ -261,7 +263,7 @@ export default function ExploreScreen() {
 
         {movedAway && !searchOpen && (
           <Pressable style={styles.searchHere} onPress={() => mapCenter && setChosenCenter(mapCenter)}>
-            <Text style={styles.searchHereText}>🔍 Bu bölgede ara</Text>
+            <Text style={styles.searchHereText}>{t.map.searchHere}</Text>
           </Pressable>
         )}
       </View>
@@ -287,7 +289,7 @@ function SearchStatus({ search, onRetry }: { search: Search; onRetry: () => void
     return (
       <View style={styles.row}>
         <ActivityIndicator size="small" color={colors.primary} />
-        <Text style={styles.subtitle}>  Yakındaki rotalar aranıyor…</Text>
+        <Text style={styles.subtitle}>  {t.map.searching}</Text>
       </View>
     );
   }
@@ -295,15 +297,15 @@ function SearchStatus({ search, onRetry }: { search: Search; onRetry: () => void
     return (
       <Pressable onPress={onRetry}>
         <Text style={[styles.subtitle, { color: colors.warning }]}>{search.message}</Text>
-        <Text style={[styles.subtitle, { color: colors.primary, fontWeight: '600' }]}>Tekrar dene</Text>
+        <Text style={[styles.subtitle, { color: colors.primary, fontWeight: '600' }]}>{t.common.retry}</Text>
       </Pressable>
     );
   }
   return (
     <Text style={styles.subtitle}>
       {search.total === 0
-        ? `${RADIUS_KM} km içinde rota yok. İlk rotayı sen kaydet! 🥾`
-        : `${RADIUS_KM} km içinde ${search.total} rota bulundu`}
+        ? t.map.noneNearby(RADIUS_KM)
+        : t.map.found(RADIUS_KM, search.total)}
     </Text>
   );
 }
@@ -350,15 +352,15 @@ function TrailCard({
           {difficultyLabel[trail.difficulty]}
         </Text>
         {trail.ownerUserName ? ` · ${trail.ownerUserName}` : ''}
-        {trail.isPublic ? '' : ' · 🔒 Gizli'}
-        {trail.distanceFromYouMeters != null ? ` · ${formatDistance(trail.distanceFromYouMeters)} uzakta` : ''}
+        {trail.isPublic ? '' : ` · 🔒 ${t.common.private}`}
+        {trail.distanceFromYouMeters != null ? ` · ${t.trail.away(formatDistance(trail.distanceFromYouMeters))}` : ''}
       </Text>
       <View style={styles.stats}>
-        <Stat label="Uzunluk" value={formatDistance(trail.distanceMeters)} />
-        <Stat label="Yokuş" value={formatElevation(trail)} />
+        <Stat label={t.trail.length} value={formatDistance(trail.distanceMeters)} />
+        <Stat label={t.trail.climb} value={formatElevation(trail)} />
         {/* İrtifa bilinmiyorsa tahmin sadece mesafeden: yokuşlar hesaba katılmadı. */}
         <Stat
-          label={trail.hasElevation ? 'Tahmini süre' : 'Süre (yokuş hariç)'}
+          label={trail.hasElevation ? t.trail.estimatedTime : t.trail.timeWithoutClimb}
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
@@ -370,7 +372,7 @@ function TrailCard({
           onPress={() => router.push({ pathname: '/follow', params: { trailId: trail.id } })}
           accessibilityRole="button"
         >
-          <Text style={styles.followText}>🧭 Bu rotayı yürü</Text>
+          <Text style={styles.followText}>{t.trail.walkThis}</Text>
         </Pressable>
         <OfflineButton trailId={trail.id} />
       </View>
@@ -402,13 +404,13 @@ function ReviewSummary({ trail, isMine }: { trail: TrailSummary; isMine: boolean
         <>
           <Stars value={state.averageRating} size={15} />
           <Text style={styles.reviewText}>
-            {state.averageRating.toFixed(1).replace('.', ',')} · {state.reviewCount} yorum
+            {t.reviews.summary(formatDecimal(state.averageRating), state.reviewCount)}
           </Text>
         </>
       ) : (
-        <Text style={styles.reviewText}>{isMine ? 'Henüz yorum yok' : 'Henüz yorum yok · ilk yorumu sen yaz'}</Text>
+        <Text style={styles.reviewText}>{isMine ? t.reviews.none : t.reviews.noneBeFirst}</Text>
       )}
-      <Text style={styles.reviewMore}>Yorumlar ›</Text>
+      <Text style={styles.reviewMore}>{t.reviews.more}</Text>
     </Pressable>
   );
 }
@@ -424,7 +426,7 @@ function FavoriteButton({ trailId }: { trailId: string }) {
       router.push('/login');
       return;
     }
-    favorites.toggle(trailId).catch((e: Error) => Alert.alert('Favori kaydedilemedi', e.message));
+    favorites.toggle(trailId).catch((e: Error) => Alert.alert(t.trail.favoriteFailed, e.message));
   }
 
   return (
@@ -435,7 +437,7 @@ function FavoriteButton({ trailId }: { trailId: string }) {
       style={styles.favoriteButton}
       accessibilityRole="button"
       accessibilityState={{ selected: isFavorite === true }}
-      accessibilityLabel={isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      accessibilityLabel={isFavorite ? t.trail.removeFavorite : t.trail.addFavorite}
     >
       <Text style={[styles.favoriteText, isFavorite && styles.favoriteTextActive]}>{isFavorite ? '★' : '☆'}</Text>
     </Pressable>
@@ -455,23 +457,23 @@ function OfflineButton({ trailId }: { trailId: string }) {
       .then((saved) => {
         if (saved.missingTiles > 0) {
           Alert.alert(
-            'Haritanın bir kısmı inmedi',
-            `İnternet kesildiği için ${saved.missingTiles} harita karesi indirilemedi. Rota kaydedildi; bağlantı düzelince tekrar indirebilirsin.`,
+            t.offline.partialTitle,
+            t.offline.partialBody(saved.missingTiles),
           );
         }
       })
-      .catch((e: Error) => Alert.alert('İndirilemedi', e.message));
+      .catch((e: Error) => Alert.alert(t.offline.failed, e.message));
   }
 
   function showSaved(saved: OfflineTrail) {
-    const missing = saved.missingTiles > 0 ? `\n\n${saved.missingTiles} harita karesi eksik.` : '';
+    const missing = saved.missingTiles > 0 ? `\n\n${t.offline.missingTiles(saved.missingTiles)}` : '';
     Alert.alert(
-      'Telefonda kayıtlı',
-      `Rota ve çevresinin haritası telefonunda (${formatBytes(saved.bytes)}). İnternet olmadan da haritada açıp takip edebilirsin.${missing}`,
+      t.offline.savedTitle,
+      t.offline.savedBody(formatBytes(saved.bytes)) + missing,
       [
-        { text: 'Sil', style: 'destructive', onPress: () => void offlineTrails.remove(trailId) },
-        ...(saved.missingTiles > 0 ? [{ text: 'Eksikleri indir', onPress: download }] : []),
-        { text: 'Tamam', style: 'cancel' as const },
+        { text: t.common.delete, style: 'destructive', onPress: () => void offlineTrails.remove(trailId) },
+        ...(saved.missingTiles > 0 ? [{ text: t.offline.downloadMissing, onPress: download }] : []),
+        { text: t.common.ok, style: 'cancel' as const },
       ],
     );
   }
@@ -479,13 +481,13 @@ function OfflineButton({ trailId }: { trailId: string }) {
   const label =
     status.kind === 'downloading'
       ? status.progress.total > 0
-        ? `%${Math.floor((status.progress.done / status.progress.total) * 100)}`
+        ? t.weather.percent(Math.floor((status.progress.done / status.progress.total) * 100))
         : '…'
       : status.kind === 'saved'
         ? status.trail.missingTiles > 0
-          ? '⚠ Eksik'
-          : '✓ Telefonda'
-        : '⬇ İndir';
+          ? t.offline.incomplete
+          : t.offline.saved
+        : t.offline.download;
 
   return (
     <Pressable
@@ -494,7 +496,7 @@ function OfflineButton({ trailId }: { trailId: string }) {
       disabled={status.kind === 'downloading'}
       accessibilityRole="button"
       accessibilityLabel={
-        status.kind === 'saved' ? 'Telefonda kayıtlı, ayrıntılar' : 'Rotayı internetsiz kullanmak için indir'
+        status.kind === 'saved' ? t.offline.savedA11y : t.offline.downloadA11y
       }
     >
       {status.kind === 'downloading' && <ActivityIndicator size="small" color={colors.primary} />}
@@ -512,7 +514,7 @@ function GpxButton({ trailId }: { trailId: string }) {
     try {
       await shareTrailGpx(trailId);
     } catch (e) {
-      Alert.alert('GPX paylaşılamadı', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.trail.gpxFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -525,7 +527,7 @@ function GpxButton({ trailId }: { trailId: string }) {
       hitSlop={8}
       style={styles.gpxButton}
       accessibilityRole="button"
-      accessibilityLabel="Rotayı GPX dosyası olarak paylaş"
+      accessibilityLabel={t.trail.gpxShare}
     >
       {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.gpxText}>GPX ↗</Text>}
     </Pressable>

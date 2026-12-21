@@ -14,6 +14,7 @@ import {
 
 import { auth, useAuth } from '@/features/auth/store';
 import { ApiError } from '@/lib/api';
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 /**
@@ -22,19 +23,20 @@ import { colors, themed, useThemeScheme } from '@/lib/theme';
  */
 export default function DeleteAccountScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const session = useAuth();
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (session.status !== 'signedIn') {
-    return <Text style={[styles.content, styles.muted]}>Hesap silmek için önce giriş yapmalısın.</Text>;
+    return <Text style={[styles.content, styles.muted]}>{t.deleteAccount.mustSignIn}</Text>;
   }
 
   function confirm() {
-    Alert.alert('Emin misin?', 'Hesabın ve bütün yürüyüşlerin kalıcı olarak silinecek. Bu geri alınamaz.', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Evet, sil', style: 'destructive', onPress: () => void onDelete() },
+    Alert.alert(t.deleteAccount.confirmTitle, t.deleteAccount.confirmBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.deleteAccount.confirmYes, style: 'destructive', onPress: () => void onDelete() },
     ]);
   }
 
@@ -44,7 +46,7 @@ export default function DeleteAccountScreen() {
     try {
       await auth.deleteAccount(password);
       router.back();
-      Alert.alert('Hesabın silindi', 'Bütün bilgilerin ve yürüyüşlerin silindi. Yolun açık olsun! 🥾');
+      Alert.alert(t.deleteAccount.doneTitle, t.deleteAccount.doneBody);
     } catch (e) {
       setError(e instanceof ApiError ? (e.fields.password?.[0] ?? e.message) : String(e));
       setDeleting(false);
@@ -54,20 +56,22 @@ export default function DeleteAccountScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior="padding">
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Hesabını silmek üzeresin</Text>
+        <Text style={styles.title}>{t.deleteAccount.title}</Text>
         <View style={styles.warning}>
           <Text style={styles.text}>
-            <Text style={styles.bold}>{session.user.userName}</Text> hesabı ve kaydettiğin{' '}
-            <Text style={styles.bold}>bütün yürüyüşler</Text> (herkese açık olanlar dahil) kalıcı olarak silinir. Bu işlem
-            geri alınamaz.
+            {t.deleteAccount.warningBefore}
+            <Text style={styles.bold}>{session.user.userName}</Text>
+            {t.deleteAccount.warningAccount}
+            <Text style={styles.bold}>{t.deleteAccount.warningWalks}</Text>
+            {t.deleteAccount.warningAfter}
           </Text>
           <Text style={styles.muted}>
-            İpucu: Yürüyüşlerini saklamak istersen önce Keşfet ekranında rota kartındaki “GPX” düğmesiyle dışa aktarabilirsin.
+            {t.deleteAccount.tip}
           </Text>
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Onaylamak için şifreni yaz</Text>
+          <Text style={styles.label}>{t.deleteAccount.confirmLabel}</Text>
           <TextInput
             style={[styles.input, error && styles.inputError]}
             value={password}
@@ -79,7 +83,7 @@ export default function DeleteAccountScreen() {
             autoCapitalize="none"
             autoComplete="current-password"
             returnKeyType="done"
-            accessibilityLabel="Şifre"
+            accessibilityLabel={t.auth.password}
           />
           {error && <Text style={styles.error}>{error}</Text>}
         </View>
@@ -90,10 +94,10 @@ export default function DeleteAccountScreen() {
           disabled={deleting || !password}
           accessibilityRole="button"
         >
-          {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Hesabımı kalıcı olarak sil</Text>}
+          {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t.deleteAccount.button}</Text>}
         </Pressable>
         <Pressable onPress={() => router.back()} style={styles.cancel} hitSlop={8}>
-          <Text style={styles.cancelText}>Vazgeç</Text>
+          <Text style={styles.cancelText}>{t.common.cancel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

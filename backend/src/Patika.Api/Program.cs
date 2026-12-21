@@ -9,6 +9,7 @@ using Patika.Api.Endpoints;
 using Patika.Api.Services;
 using Patika.Application;
 using Patika.Application.Abstractions;
+using Patika.Application.Common;
 using Patika.Infrastructure;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
@@ -132,6 +133,13 @@ if (!app.Environment.IsDevelopment())
     // bu yüzden https yönlendirmesini sadece yayında açıyoruz.
     app.UseHttpsRedirection();
 }
+
+// Mesaj dili: uygulama "Accept-Language: en" gönderirse hata mesajları İngilizce döner.
+app.Use(async (context, next) =>
+{
+    Lang.IsEnglish = Lang.PrefersEnglish(context.Request.Headers.AcceptLanguage);
+    await next(context);
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

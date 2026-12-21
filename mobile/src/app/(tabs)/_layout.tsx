@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, useThemeScheme } from '@/lib/theme';
 
 // Alt menü (tab bar): Keşfet · Kaydet · Geçmiş
@@ -11,6 +12,7 @@ const icon = (emoji: string) =>
 
 export default function TabsLayout() {
   const scheme = useThemeScheme(); // tema değişince yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince sekme adları da
   return (
     <Tabs
       screenOptions={{
@@ -18,9 +20,9 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Keşfet', headerShown: false, tabBarIcon: icon('🗺️') }} />
-      <Tabs.Screen name="record" options={{ title: 'Kaydet', tabBarIcon: icon('🥾') }} />
-      <Tabs.Screen name="history" options={{ title: 'Geçmiş', tabBarIcon: icon('📊') }} />
+      <Tabs.Screen name="index" options={{ title: t.screens.explore, headerShown: false, tabBarIcon: icon('🗺️') }} />
+      <Tabs.Screen name="record" options={{ title: t.screens.record, tabBarIcon: icon('🥾') }} />
+      <Tabs.Screen name="history" options={{ title: t.screens.history, tabBarIcon: icon('📊') }} />
     </Tabs>
   );
 }

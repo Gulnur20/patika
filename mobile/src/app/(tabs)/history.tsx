@@ -24,6 +24,7 @@ import { API_URL, type TrailStats, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatBytes, formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
+import { i18n, locale, t, useLanguage, useLanguagePreference, type LanguagePreference } from '@/lib/i18n';
 import {
   colors,
   theme,
@@ -35,6 +36,7 @@ import {
 
 export default function HistoryScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const session = useAuth();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   const history = useMyHistory(userId);
@@ -59,8 +61,8 @@ export default function HistoryScreen() {
         <OfflineStrip hideWhenEmpty />
         <ComingSoon
           emoji="📊"
-          title="Geçmiş yürüyüşler"
-          text="Giriş yapınca kaydettiğin yürüyüşler ve “Bu ay 42 km yürüdün” gibi istatistikler burada görünür."
+          title={t.history.comingSoonTitle}
+          text={t.history.comingSoonText}
         />
         <FooterLinks />
       </View>
@@ -70,20 +72,20 @@ export default function HistoryScreen() {
   /** Basılı tutunca: düzenle ya da sil. */
   function showActions(trail: TrailSummary) {
     Alert.alert(trail.title, undefined, [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => confirmDelete(trail) },
-      { text: 'Düzenle', onPress: () => router.push({ pathname: '/edit-trail', params: { id: trail.id } }) },
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.common.delete, style: 'destructive', onPress: () => confirmDelete(trail) },
+      { text: t.common.edit, onPress: () => router.push({ pathname: '/edit-trail', params: { id: trail.id } }) },
     ]);
   }
 
   function confirmDelete(trail: TrailSummary) {
-    Alert.alert('Rotayı sil?', `“${trail.title}” kalıcı olarak silinecek.`, [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t.history.deleteTitle, t.history.deleteBody(trail.title), [
+      { text: t.common.cancel, style: 'cancel' },
       {
-        text: 'Sil',
+        text: t.common.delete,
         style: 'destructive',
         onPress: () =>
-          history.remove(trail.id).catch((e: Error) => Alert.alert('Silinemedi', e.message)),
+          history.remove(trail.id).catch((e: Error) => Alert.alert(t.common.deleteFailed, e.message)),
       },
     ]);
   }
@@ -93,7 +95,7 @@ export default function HistoryScreen() {
       style={styles.container}
       contentContainerStyle={styles.listContent}
       data={history.trails}
-      keyExtractor={(t) => t.id}
+      keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
         <TrailRow trail={item} onPress={() => showTrailOnMap(item.id)} onLongPress={() => showActions(item)} />
       )}
@@ -115,7 +117,7 @@ export default function HistoryScreen() {
           {history.error && (
             <Pressable onPress={() => void history.reload()} style={styles.errorBox}>
               <Text style={styles.errorText}>{history.error}</Text>
-              <Text style={styles.retry}>Tekrar dene</Text>
+              <Text style={styles.retry}>{t.common.retry}</Text>
             </Pressable>
           )}
           {history.stats && <StatsCard stats={history.stats} />}
@@ -124,8 +126,8 @@ export default function HistoryScreen() {
           <OfflineStrip />
           {history.status === 'ready' && history.total > 0 && (
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Yürüyüşlerim ({history.total})</Text>
-              <Text style={styles.hint}>Haritada görmek için dokun, düzenlemek ya da silmek için basılı tut</Text>
+              <Text style={styles.sectionTitle}>{t.history.myWalks(history.total)}</Text>
+              <Text style={styles.hint}>{t.history.myWalksHint}</Text>
             </View>
           )}
         </>
@@ -136,7 +138,7 @@ export default function HistoryScreen() {
         ) : history.status === 'ready' ? (
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>🥾</Text>
-            <Text style={styles.emptyText}>Henüz yürüyüş yok. Kaydet sekmesinden ilk yürüyüşünü başlat ya da GPX dosyası ekle!</Text>
+            <Text style={styles.emptyText}>{t.history.empty}</Text>
           </View>
         ) : undefined
       }
@@ -155,36 +157,37 @@ function FavoritesStrip({ accountId }: { accountId: string | null }) {
   return (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>
-        Favorilerim{list.status === 'done' && list.total > 0 ? ` (${list.total})` : ''}
+        {t.history.favorites}
+        {list.status === 'done' && list.total > 0 ? ` (${list.total})` : ''}
       </Text>
       {list.status === 'loading' && <ActivityIndicator style={styles.loading} color={colors.primary} />}
       {list.status === 'error' && (
         <Pressable onPress={() => void favorites.reloadList()}>
           <Text style={styles.errorText}>{list.message}</Text>
-          <Text style={styles.retry}>Tekrar dene</Text>
+          <Text style={styles.retry}>{t.common.retry}</Text>
         </Pressable>
       )}
       {list.status === 'done' && list.trails.length === 0 && (
-        <Text style={styles.hint}>Haritada bir rotaya dokunup ☆ ile favorilerine ekleyebilirsin.</Text>
+        <Text style={styles.hint}>{t.history.favoritesHint}</Text>
       )}
       {list.status === 'done' && list.trails.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
-          {list.trails.map((t) => (
+          {list.trails.map((trail) => (
             <Pressable
-              key={t.id}
-              onPress={() => showTrailOnMap(t.id)}
+              key={trail.id}
+              onPress={() => showTrailOnMap(trail.id)}
               style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
               accessibilityRole="button"
-              accessibilityLabel={`${t.title}, haritada göster`}
+              accessibilityLabel={t.history.showOnMapA11y(trail.title)}
             >
               <Text style={styles.favoriteTitle} numberOfLines={2}>
-                ★ {t.title}
+                ★ {trail.title}
               </Text>
               <Text style={styles.muted}>
-                <Text style={{ color: difficultyColor[t.difficulty], fontWeight: '700' }}>
-                  {difficultyLabel[t.difficulty]}
+                <Text style={{ color: difficultyColor[trail.difficulty], fontWeight: '700' }}>
+                  {difficultyLabel[trail.difficulty]}
                 </Text>
-                {` · ${formatDistance(t.distanceMeters)}`}
+                {` · ${formatDistance(trail.distanceMeters)}`}
               </Text>
             </Pressable>
           ))}
@@ -202,15 +205,15 @@ function OfflineStrip({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   const { trails } = useOfflineTrails();
   if (hideWhenEmpty && trails.length === 0) return null;
 
-  const total = trails.reduce((sum, t) => sum + t.bytes, 0);
+  const total = trails.reduce((sum, trail) => sum + trail.bytes, 0);
 
   function confirmRemove(trail: OfflineTrail) {
     Alert.alert(
-      'Telefondan silinsin mi?',
-      `“${trail.title}” ve haritası telefondan silinecek. Rota sunucuda kalır, sonra yine indirebilirsin.`,
+      t.offline.removeTitle,
+      t.offline.removeBody(trail.title),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Sil', style: 'destructive', onPress: () => void offlineTrails.remove(trail.id) },
+        { text: t.common.cancel, style: 'cancel' },
+        { text: t.common.delete, style: 'destructive', onPress: () => void offlineTrails.remove(trail.id) },
       ],
     );
   }
@@ -218,28 +221,29 @@ function OfflineStrip({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   return (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>
-        Telefondaki rotalar{trails.length > 0 ? ` (${trails.length} · ${formatBytes(total)})` : ''}
+        {t.offline.section}
+        {trails.length > 0 ? ` (${trails.length} · ${formatBytes(total)})` : ''}
       </Text>
       {trails.length === 0 ? (
-        <Text style={styles.hint}>Haritada bir rotanın kartındaki ⬇ İndir ile internetsiz de açıp takip edebilirsin.</Text>
+        <Text style={styles.hint}>{t.offline.hint}</Text>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteRow}>
-          {trails.map((t) => (
+          {trails.map((trail) => (
             <Pressable
-              key={t.id}
-              onPress={() => showTrailOnMap(t.id)}
-              onLongPress={() => confirmRemove(t)}
+              key={trail.id}
+              onPress={() => showTrailOnMap(trail.id)}
+              onLongPress={() => confirmRemove(trail)}
               style={({ pressed }) => [styles.card, styles.favoriteCard, pressed && { opacity: 0.7 }]}
               accessibilityRole="button"
-              accessibilityLabel={`${t.title}, haritada göster; silmek için basılı tut`}
+              accessibilityLabel={t.offline.itemA11y(trail.title)}
             >
               <Text style={styles.favoriteTitle} numberOfLines={2}>
-                📥 {t.title}
+                📥 {trail.title}
               </Text>
               <Text style={styles.muted}>
-                {formatDistance(t.distanceMeters)} · {formatBytes(t.bytes)}
+                {formatDistance(trail.distanceMeters)} · {formatBytes(trail.bytes)}
               </Text>
-              {t.missingTiles > 0 && <Text style={styles.errorText}>Harita eksik</Text>}
+              {trail.missingTiles > 0 && <Text style={styles.errorText}>{t.offline.mapIncomplete}</Text>}
             </Pressable>
           ))}
         </ScrollView>
@@ -258,12 +262,12 @@ function ImportGpxButton({ onImported }: { onImported: () => void }) {
       const trail = await importGpxFromDevice();
       if (!trail) return; // vazgeçildi
       onImported();
-      Alert.alert('Rota eklendi', `“${trail.title}” · ${formatDistance(trail.distanceMeters)}`, [
-        { text: 'Tamam', style: 'cancel' },
-        { text: 'Haritada göster', onPress: () => showTrailOnMap(trail.id) },
+      Alert.alert(t.history.gpxAdded, `“${trail.title}” · ${formatDistance(trail.distanceMeters)}`, [
+        { text: t.common.ok, style: 'cancel' },
+        { text: t.common.showOnMap, onPress: () => showTrailOnMap(trail.id) },
       ]);
     } catch (e) {
-      Alert.alert('GPX eklenemedi', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.history.gpxFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -275,14 +279,14 @@ function ImportGpxButton({ onImported }: { onImported: () => void }) {
       disabled={busy}
       style={[styles.card, styles.importButton]}
       accessibilityRole="button"
-      accessibilityLabel="GPX dosyasından yürüyüş ekle"
+      accessibilityLabel={t.history.gpxButtonA11y}
     >
       {busy ? (
         <ActivityIndicator color={colors.primary} />
       ) : (
         <>
-          <Text style={styles.importTitle}>📥 GPX dosyasından ekle</Text>
-          <Text style={styles.hint}>Başka uygulamada kaydettiğin yürüyüşleri getir</Text>
+          <Text style={styles.importTitle}>{t.history.gpxButton}</Text>
+          <Text style={styles.hint}>{t.history.gpxButtonHint}</Text>
         </>
       )}
     </Pressable>
@@ -297,7 +301,7 @@ function FooterLinks() {
   const session = useAuth();
   return (
     <>
-      <ThemePicker />
+      <SettingsCard />
       <View style={styles.footer}>
         <Pressable
           onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
@@ -305,11 +309,11 @@ function FooterLinks() {
           hitSlop={8}
           accessibilityRole="link"
         >
-          <Text style={styles.footerLinkText}>Gizlilik politikası</Text>
+          <Text style={styles.footerLinkText}>{t.history.privacyPolicy}</Text>
         </Pressable>
         {session.status === 'signedIn' && (
           <Pressable onPress={() => router.push('/delete-account')} style={styles.footerLink} hitSlop={8}>
-            <Text style={styles.footerLinkText}>Hesabımı sil</Text>
+            <Text style={styles.footerLinkText}>{t.history.deleteAccount}</Text>
           </Pressable>
         )}
       </View>
@@ -317,28 +321,58 @@ function FooterLinks() {
   );
 }
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: 'Sistem' },
-  { value: 'light', label: 'Açık' },
-  { value: 'dark', label: 'Koyu' },
-];
-
-/** Görünüm: telefonun ayarına uy ya da hep açık / hep koyu. */
-function ThemePicker() {
-  const preference = useThemePreference();
+/** Görünüm ve dil: telefonun ayarına uy ya da elle seç. */
+function SettingsCard() {
+  const themePreference = useThemePreference();
+  const languagePreference = useLanguagePreference();
+  const themeOptions: { value: ThemePreference; label: string }[] = [
+    { value: 'system', label: t.settings.system },
+    { value: 'light', label: t.settings.light },
+    { value: 'dark', label: t.settings.dark },
+  ];
+  // Dil adları her dilde kendi dilinde yazılır: İngilizce görünen biri "Türkçe"yi yine bulabilsin.
+  const languageOptions: { value: LanguagePreference; label: string }[] = [
+    { value: 'system', label: t.settings.system },
+    { value: 'tr', label: 'Türkçe' },
+    { value: 'en', label: 'English' },
+  ];
   return (
-    <View style={[styles.card, styles.themeRow]}>
-      <Text style={[styles.flex, styles.themeLabel]}>Görünüm</Text>
-      <View style={styles.segments} accessibilityRole="radiogroup">
-        {THEME_OPTIONS.map((o) => (
+    <View style={[styles.card, styles.settings]}>
+      <Segmented
+        label={t.settings.appearance}
+        options={themeOptions}
+        value={themePreference}
+        onChange={(v) => theme.setPreference(v)}
+      />
+      <Segmented
+        label={t.settings.language}
+        options={languageOptions}
+        value={languagePreference}
+        onChange={(v) => i18n.setPreference(v)}
+      />
+    </View>
+  );
+}
+
+function Segmented<T extends string>(props: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.themeRow}>
+      <Text style={[styles.flex, styles.themeLabel]}>{props.label}</Text>
+      <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel={props.label}>
+        {props.options.map((o) => (
           <Pressable
             key={o.value}
-            onPress={() => theme.setPreference(o.value)}
-            style={[styles.segment, preference === o.value && styles.segmentActive]}
+            onPress={() => props.onChange(o.value)}
+            style={[styles.segment, props.value === o.value && styles.segmentActive]}
             accessibilityRole="radio"
-            accessibilityState={{ checked: preference === o.value }}
+            accessibilityState={{ checked: props.value === o.value }}
           >
-            <Text style={[styles.segmentText, preference === o.value && styles.segmentTextActive]}>{o.label}</Text>
+            <Text style={[styles.segmentText, props.value === o.value && styles.segmentTextActive]}>{o.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -351,9 +385,9 @@ function AccountCard() {
   const session = useAuth();
 
   function onSignOut() {
-    Alert.alert('Çıkış yap?', 'Kaydettiğin rotalar silinmez, tekrar giriş yapınca görürsün.', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Çıkış yap', style: 'destructive', onPress: () => void auth.signOut() },
+    Alert.alert(t.history.signOutTitle, t.history.signOutBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.history.signOut, style: 'destructive', onPress: () => void auth.signOut() },
     ]);
   }
 
@@ -369,17 +403,17 @@ function AccountCard() {
             <Text style={styles.muted}>{session.user.email}</Text>
           </View>
           <Pressable onPress={onSignOut} hitSlop={8}>
-            <Text style={styles.signOut}>Çıkış yap</Text>
+            <Text style={styles.signOut}>{t.history.signOut}</Text>
           </Pressable>
         </>
       ) : (
         <>
           <Text style={[styles.flex, styles.muted]}>
-            {session.status === 'loading' ? 'Oturum kontrol ediliyor…' : 'Yürüyüşlerini kaydetmek için giriş yap.'}
+            {session.status === 'loading' ? t.history.checkingSession : t.history.signInToSave}
           </Text>
           {session.status === 'signedOut' && (
             <Pressable onPress={() => router.push('/login')} style={styles.signIn}>
-              <Text style={styles.signInText}>Giriş yap</Text>
+              <Text style={styles.signInText}>{t.common.signIn}</Text>
             </Pressable>
           )}
         </>
@@ -393,13 +427,13 @@ function StatsCard({ stats }: { stats: TrailStats }) {
   const { thisMonth, allTime, longest } = stats;
   return (
     <View style={styles.card}>
-      <Text style={styles.muted}>Bu ay</Text>
+      <Text style={styles.muted}>{t.history.thisMonth}</Text>
       <Text style={styles.hero}>
-        {thisMonth.trailCount > 0 ? `${formatDistance(thisMonth.distanceMeters)} yürüdün` : 'Henüz yürümedin'}
+        {thisMonth.trailCount > 0 ? t.history.walkedDistance(formatDistance(thisMonth.distanceMeters)) : t.history.notYet}
       </Text>
       {thisMonth.trailCount > 0 && (
         <Text style={styles.muted}>
-          {thisMonth.trailCount} yürüyüş · {Math.round(thisMonth.elevationGainMeters)} m yokuş
+          {t.history.monthSummary(thisMonth.trailCount, Math.round(thisMonth.elevationGainMeters))}
           {thisMonth.durationSeconds > 0 ? ` · ${formatMinutes(thisMonth.durationSeconds / 60)}` : ''}
         </Text>
       )}
@@ -409,13 +443,13 @@ function StatsCard({ stats }: { stats: TrailStats }) {
       </View>
 
       <View style={styles.totals}>
-        <Total label="Toplam yürüyüş" value={String(allTime.trailCount)} />
-        <Total label="Toplam mesafe" value={formatDistance(allTime.distanceMeters)} />
-        <Total label="Toplam yokuş" value={`${Math.round(allTime.elevationGainMeters)} m`} />
+        <Total label={t.history.totalWalks} value={String(allTime.trailCount)} />
+        <Total label={t.history.totalDistance} value={formatDistance(allTime.distanceMeters)} />
+        <Total label={t.history.totalClimb} value={`${Math.round(allTime.elevationGainMeters)} m`} />
       </View>
       {longest && (
         <Text style={[styles.muted, styles.longest]} numberOfLines={1}>
-          🏆 En uzun: {longest.title} ({formatDistance(longest.distanceMeters)})
+          {t.history.longest(longest.title, formatDistance(longest.distanceMeters))}
         </Text>
       )}
     </View>
@@ -432,7 +466,7 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 function TrailRow({ trail, onPress, onLongPress }: { trail: TrailSummary; onPress: () => void; onLongPress: () => void }) {
-  const date = new Date(trail.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(trail.createdAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
   const duration =
     trail.durationSeconds != null ? formatMinutes(trail.durationSeconds / 60) : `~${formatMinutes(trail.estimatedMinutes)}`;
   return (
@@ -454,7 +488,7 @@ function TrailRow({ trail, onPress, onLongPress }: { trail: TrailSummary; onPres
         </Text>
         <Text style={styles.rowStats}>
           {formatDistance(trail.distanceMeters)}
-          {trail.hasElevation ? ` · ${formatElevation(trail)} yokuş` : ''} · {duration}
+          {trail.hasElevation ? t.history.climb(formatElevation(trail)) : ''} · {duration}
         </Text>
       </View>
       <Text style={styles.chevron}>›</Text>
@@ -480,7 +514,8 @@ const styles = themed(() => StyleSheet.create({
   name: { fontSize: 17, fontWeight: '700', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   signOut: { fontSize: 15, fontWeight: '600', color: colors.danger },
-  themeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
+  settings: { marginTop: 24, gap: 12 },
+  themeRow: { flexDirection: 'row', alignItems: 'center' },
   themeLabel: { fontSize: 15, fontWeight: '600', color: colors.text },
   segments: { flexDirection: 'row', borderRadius: 18, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   segment: { paddingHorizontal: 12, paddingVertical: 7 },

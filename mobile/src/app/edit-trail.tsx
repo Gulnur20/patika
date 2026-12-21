@@ -14,6 +14,7 @@ import {
 
 import { api, ApiError, type Difficulty, type UpdateTrailRequest } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
+import { t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
@@ -21,6 +22,7 @@ type Load = { status: 'loading' } | { status: 'error'; message: string } | { sta
 /** Kendi rotasının adını, açıklamasını, zorluğunu ve gizliliğini değiştirme. Geçmiş ekranından açılır. */
 export default function EditTrailScreen() {
   useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [form, setForm] = useState<UpdateTrailRequest>({ title: '', description: null, difficulty: 'Easy', isPublic: true });
@@ -33,9 +35,9 @@ export default function EditTrailScreen() {
     let cancelled = false;
     api
       .getTrail(id)
-      .then((t) => {
+      .then((trail) => {
         if (cancelled) return;
-        setForm({ title: t.title, description: t.description, difficulty: t.difficulty, isPublic: t.isPublic });
+        setForm({ title: trail.title, description: trail.description, difficulty: trail.difficulty, isPublic: trail.isPublic });
         setLoad({ status: 'ready' });
       })
       .catch((e: Error) => !cancelled && setLoad({ status: 'error', message: e.message }));
@@ -69,7 +71,7 @@ export default function EditTrailScreen() {
     <KeyboardAvoidingView style={styles.container} behavior="padding">
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.field}>
-          <Text style={styles.label}>Rota adı</Text>
+          <Text style={styles.label}>{t.editTrail.title}</Text>
           <TextInput
             style={[styles.input, fieldErrors.title && styles.inputError]}
             value={form.title}
@@ -81,12 +83,12 @@ export default function EditTrailScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Açıklama</Text>
+          <Text style={styles.label}>{t.editTrail.description}</Text>
           <TextInput
             style={[styles.input, styles.multiline, fieldErrors.description && styles.inputError]}
             value={form.description ?? ''}
             onChangeText={(v) => set('description', v)}
-            placeholder="Yol nasıl, su var mı, nereden başlanıyor…"
+            placeholder={t.editTrail.descriptionPlaceholder}
             placeholderTextColor={colors.muted}
             maxLength={2000}
             multiline
@@ -96,7 +98,7 @@ export default function EditTrailScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Zorluk</Text>
+          <Text style={styles.label}>{t.editTrail.difficulty}</Text>
           <View style={styles.chips}>
             {DIFFICULTIES.map((d: Difficulty) => {
               const active = form.difficulty === d;
@@ -117,7 +119,7 @@ export default function EditTrailScreen() {
         </View>
 
         <View style={[styles.field, styles.switchRow]}>
-          <Text style={styles.label}>{form.isPublic ? '🌍 Herkes görebilir' : '🔒 Sadece ben'}</Text>
+          <Text style={styles.label}>{form.isPublic ? t.common.public : t.common.onlyMe}</Text>
           <Switch
             value={form.isPublic}
             onValueChange={(v) => set('isPublic', v)}
@@ -132,7 +134,7 @@ export default function EditTrailScreen() {
           onPress={onSave}
           disabled={saving || !form.title.trim()}
         >
-          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Kaydet</Text>}
+          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t.common.save}</Text>}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

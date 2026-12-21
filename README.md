@@ -35,6 +35,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Hava durumu ve gün batımı:** Open-Meteo sunucu üzerinden, ~1 km'lik karelerle 30 dk önbellekli; "şimdi başlarsan karanlıkta kalırsın" uyarısı rotanın yerel saatiyle.
 - **Rota yorumları:** 1–5 yıldız ve isteğe bağlı not; kullanıcı başına tek yorum (`ON CONFLICT DO UPDATE` + benzersiz indeks + CHECK kısıtı), kendi rotasını puanlayamaz, gizli rotada yorumlar da gizli.
 - **Karanlık tema:** Sistem / Açık / Koyu; renkler okunduğu anda temadan geliyor, stiller tema başına bir kez hesaplanıyor (Proxy), tema değişince uygulama yeniden başlamıyor.
+- **Türkçe / English:** Telefonun diline göre açılıyor, elle değiştirilebiliyor; metinler tipli sözlüklerde (eksik çeviri derlemede yakalanıyor), sunucu hata mesajlarını `Accept-Language`'a göre veriyor.
 - **Favoriler:** Rota kartında ☆ ile kaydediliyor; çift dokunuşa dayanıklı (`ON CONFLICT DO NOTHING`), sonradan gizlenen rota listeden düşüyor.
 
 ## Çalıştırma

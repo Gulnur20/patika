@@ -164,7 +164,7 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
         // Ad: dosyanın içindeki ad, yoksa dosya adı ("sabah-yuruyusu.gpx" → "sabah-yuruyusu").
         var fromFileName = Path.GetFileNameWithoutExtension(fileName ?? "").Trim();
-        var title = parsed.Name ?? (fromFileName.Length > 0 ? fromFileName : "İçe aktarılan rota");
+        var title = parsed.Name ?? (fromFileName.Length > 0 ? fromFileName : Lang.Pick("İçe aktarılan rota", "Imported trail"));
         var request = new CreateTrailRequest(
             Truncate(title, CreateTrailValidator.MaxTitleLength),
             parsed.Description is { } d ? Truncate(d, CreateTrailValidator.MaxDescriptionLength) : null,

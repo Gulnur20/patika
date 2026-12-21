@@ -124,17 +124,18 @@ export function updateFollowState(state: FollowState, distanceToRoute: number): 
   return { offRoute, outsideCount, justLeft: offRoute };
 }
 
-const DIRECTIONS = ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı'];
-
-/** a'dan b'ye pusula yönü, sekiz yönden biri: "kuzeydoğu". */
-export function directionName(from: LatLon, to: LatLon) {
+/**
+ * a'dan b'ye pusula yönü, sekiz yönden biri. names: kuzeyden saat yönünde sekiz ad, o anki dilde
+ * (t.follow.directions): ["kuzey", "kuzeydoğu", ...] → "kuzeydoğu".
+ */
+export function directionName(from: LatLon, to: LatLon, names: readonly string[]) {
   const φ1 = toRad(from.latitude);
   const φ2 = toRad(to.latitude);
   const Δλ = toRad(to.longitude - from.longitude);
   const y = Math.sin(Δλ) * Math.cos(φ2);
   const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
   const bearing = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-  return DIRECTIONS[Math.round(bearing / 45) % 8];
+  return names[Math.round(bearing / 45) % 8];
 }
 
 /** Bitişe bu kadar yaklaşınca (ve rotadaysan) rota tamamlanmış sayılır. */

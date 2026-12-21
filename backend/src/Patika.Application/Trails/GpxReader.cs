@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using Patika.Application.Common;
 
 namespace Patika.Application.Trails;
 
@@ -34,12 +35,12 @@ public static class GpxReader
         }
         catch (XmlException)
         {
-            throw new FormatException("Dosya okunamadı: geçerli bir GPX (XML) dosyası değil.");
+            throw new FormatException(Lang.Pick("Dosya okunamadı: geçerli bir GPX (XML) dosyası değil.", "Could not read the file: not a valid GPX (XML) file."));
         }
 
         var root = doc.Root;
         if (root is null || root.Name.LocalName != "gpx")
-            throw new FormatException("Bu bir GPX dosyası değil.");
+            throw new FormatException(Lang.Pick("Bu bir GPX dosyası değil.", "This is not a GPX file."));
 
         // Önce kaydedilmiş iz (track); yoksa planlanmış rota (route). Tek tek işaretler (wpt) yol değil.
         var tracks = Children(root, "trk").ToList();
@@ -49,7 +50,7 @@ public static class GpxReader
             : routes.SelectMany(r => Children(r, "rtept")).ToList();
 
         if (pointElements.Count == 0)
-            throw new FormatException("Dosyada yürüyüş izi (track) ya da rota bulunamadı.");
+            throw new FormatException(Lang.Pick("Dosyada yürüyüş izi (track) ya da rota bulunamadı.", "No track or route found in the file."));
 
         var points = pointElements.Select((e, i) => ReadPoint(e, i + 1)).ToList();
 

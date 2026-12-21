@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { api, type TrailDetails, type TrailFeature } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { TILE_USER_AGENT, tileUrl } from '@/lib/mapTiles';
 
 import { planTiles, tilesForTrail } from './tiles';
@@ -178,7 +179,7 @@ export const offlineTrails = {
    */
   async download(trailId: string): Promise<OfflineTrail> {
     await ensureLoaded();
-    if (snapshot.downloads[trailId]) throw new Error('Bu rota zaten indiriliyor.');
+    if (snapshot.downloads[trailId]) throw new Error(t.offline.alreadyDownloading);
     setProgress(trailId, { done: 0, total: 0 });
     try {
       const [details, path] = await Promise.all([api.getTrail(trailId), api.getTrailPath(trailId)]);

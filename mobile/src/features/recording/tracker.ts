@@ -6,6 +6,7 @@ import * as TaskManager from 'expo-task-manager';
 import { colors } from '@/lib/theme';
 import { confirmBackgroundLocation } from './disclosure';
 import { recording } from './store';
+import { t } from '@/lib/i18n';
 
 // GPS'i dinlemenin iki yolu var:
 //
@@ -71,8 +72,8 @@ async function startBackground({ askUser }: { askUser: boolean }): Promise<boole
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: 'Patika yürüyüşünü kaydediyor 🥾',
-        notificationBody: 'Bitirmek için uygulamayı aç ve “Bitir”e dokun.',
+        notificationTitle: t.record.notificationTitle,
+        notificationBody: t.record.notificationBody,
         notificationColor: colors.primary,
       },
     });
@@ -84,7 +85,7 @@ async function startBackground({ askUser }: { askUser: boolean }): Promise<boole
 async function startListening({ askUser }: { askUser: boolean }): Promise<StartResult> {
   const fg = await Location.requestForegroundPermissionsAsync();
   if (fg.status !== 'granted') {
-    return { ok: false, reason: 'Konum izni olmadan yürüyüş kaydedilemez. Ayarlardan izin verebilirsin.' };
+    return { ok: false, reason: t.record.locationDenied };
   }
 
   if (await startBackground({ askUser })) return { ok: true, mode: 'background' };

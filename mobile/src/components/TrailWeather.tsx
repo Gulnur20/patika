@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { dayLabel, daylightNote, describeWeather, type WeatherForecast } from '@/features/weather/weather';
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
 /** Kart her açıldığında aynı rotanın havası tekrar sorulmasın (sunucu da 30 dk saklıyor). */
@@ -33,8 +34,8 @@ export function TrailWeather({ trailId, estimatedMinutes }: { trailId: string; e
 
   if (!forecast) return null;
   const now = forecast.current;
-  const nowWeather = now ? describeWeather(now.weatherCode) : null;
-  const note = daylightNote(new Date(), estimatedMinutes, forecast.days[0]);
+  const nowWeather = now ? describeWeather(now.weatherCode, t.weather) : null;
+  const note = daylightNote(new Date(), estimatedMinutes, forecast.days[0], t.weather);
 
   return (
     <View style={styles.box} accessible accessibilityLabel={accessibilityText(forecast)}>
@@ -46,13 +47,13 @@ export function TrailWeather({ trailId, estimatedMinutes }: { trailId: string; e
         )}
         {forecast.days.slice(1, 3).map((d, i) => (
           <Text key={d.date} style={styles.day}>
-            {dayLabel(d.date, i + 1)} {describeWeather(d.weatherCode).emoji} {range(d.minC, d.maxC)}
-            {d.precipitationProbability != null && d.precipitationProbability >= 20 ? ` · %${d.precipitationProbability}` : ''}
+            {dayLabel(d.date, i + 1, t.weather)} {describeWeather(d.weatherCode, t.weather).emoji} {range(d.minC, d.maxC)}
+            {d.precipitationProbability != null && d.precipitationProbability >= 20 ? ` · ${t.weather.precipitation(d.precipitationProbability)}` : ''}
           </Text>
         ))}
       </View>
       {note && <Text style={[styles.note, note.tone === 'warn' && styles.warn]}>{note.text}</Text>}
-      <Text style={styles.source}>Hava: Open-Meteo.com</Text>
+      <Text style={styles.source}>{t.weather.source}</Text>
     </View>
   );
 }
@@ -68,12 +69,14 @@ function range(min: number | null, max: number | null) {
 }
 
 function accessibilityText(f: WeatherForecast) {
-  const now = f.current ? `Şu an ${Math.round(f.current.temperatureC)} derece, ${describeWeather(f.current.weatherCode).text}. ` : '';
+  const now = f.current
+    ? t.weather.nowA11y(Math.round(f.current.temperatureC), describeWeather(f.current.weatherCode, t.weather).text)
+    : '';
   const days = f.days
     .slice(1, 3)
-    .map((d, i) => `${dayLabel(d.date, i + 1)} ${describeWeather(d.weatherCode).text}, ${range(d.minC, d.maxC)}`)
+    .map((d, i) => `${dayLabel(d.date, i + 1, t.weather)} ${describeWeather(d.weatherCode, t.weather).text}, ${range(d.minC, d.maxC)}`)
     .join('. ');
-  return `Hava durumu. ${now}${days}`;
+  return `${t.weather.a11yPrefix}${now}${days}`;
 }
 
 const styles = themed(() => StyleSheet.create({

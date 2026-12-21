@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Tex
 import { pickAndAddPhotos, type AddPhotosResult } from '@/features/photos/addPhotos';
 import type { PhotosState } from '@/features/photos/store';
 import { photoSource } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
 const SIZE = 64;
@@ -28,7 +29,7 @@ export function PhotoStrip({ trailId, state, canAdd, onOpen }: Props) {
       const result = await pickAndAddPhotos(trailId, (done, total) => setProgress({ done, total }));
       if (result) report(result);
     } catch (e) {
-      Alert.alert('Fotoğraf eklenemedi', e instanceof Error ? e.message : String(e));
+      Alert.alert(t.photos.addFailed, e instanceof Error ? e.message : String(e));
     } finally {
       setProgress(null);
     }
@@ -41,7 +42,7 @@ export function PhotoStrip({ trailId, state, canAdd, onOpen }: Props) {
           key={photo.id}
           onPress={() => onOpen(index)}
           accessibilityRole="imagebutton"
-          accessibilityLabel={`Fotoğraf ${index + 1} / ${photos.length}`}
+          accessibilityLabel={t.photos.photoA11y(index + 1, photos.length)}
         >
           <Image source={photoSource(photo.thumbnailUrl)} style={styles.thumb} />
           {photo.latitude != null && <Text style={styles.pin}>📍</Text>}
@@ -54,7 +55,7 @@ export function PhotoStrip({ trailId, state, canAdd, onOpen }: Props) {
           disabled={progress != null}
           style={[styles.thumb, styles.add]}
           accessibilityRole="button"
-          accessibilityLabel="Rotaya fotoğraf ekle"
+          accessibilityLabel={t.photos.addA11y}
         >
           {progress ? (
             <>
@@ -66,7 +67,7 @@ export function PhotoStrip({ trailId, state, canAdd, onOpen }: Props) {
           ) : (
             <>
               <Text style={styles.plus}>＋</Text>
-              <Text style={styles.addText}>Fotoğraf</Text>
+              <Text style={styles.addText}>{t.photos.add}</Text>
             </>
           )}
         </Pressable>
@@ -88,10 +89,10 @@ function report({ added, withoutLocation, errors }: AddPhotosResult) {
   if (withoutLocation > 0) {
     lines.push(
       // Konum ya fotoğraftan ya da çekilme saatinden (yürüyüşün o anındaki yer) bulunuyor.
-      `${withoutLocation} fotoğrafın yeri bulunamadı (yürüyüş sırasında çekilmemiş ya da rotadan uzakta): galeride görünür, haritada görünmez.`,
+      t.photos.withoutLocation(withoutLocation),
     );
   }
-  if (lines.length) Alert.alert(added ? `${added} fotoğraf eklendi` : 'Fotoğraf eklenemedi', lines.join('\n\n'));
+  if (lines.length) Alert.alert(added ? t.photos.added(added) : t.photos.addFailed, lines.join('\n\n'));
 }
 
 const styles = themed(() => StyleSheet.create({

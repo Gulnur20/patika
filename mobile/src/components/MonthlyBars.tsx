@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { MonthStats } from '@/lib/api';
 import { formatDistance } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const PLOT_HEIGHT = 84;
 const BAR_WIDTH = 14; // ince çubuk; dokunma alanı ise sütunun tamamı
 
@@ -23,7 +23,7 @@ export function MonthlyBars({ months }: { months: MonthStats[] }) {
       {months.map((m, i) => {
         const height = max > 0 ? Math.round((m.distanceMeters / max) * PLOT_HEIGHT) : 0;
         const isSelected = i === selected;
-        const label = `${MONTHS[m.month - 1]}: ${formatDistance(m.distanceMeters)}, ${m.trailCount} yürüyüş`;
+        const label = t.charts.monthA11y(t.charts.months[m.month - 1], formatDistance(m.distanceMeters), m.trailCount);
         return (
           <Pressable
             key={`${m.year}-${m.month}`}
@@ -44,7 +44,7 @@ export function MonthlyBars({ months }: { months: MonthStats[] }) {
               ) : null}
             </View>
             <View style={styles.baseline} />
-            <Text style={[styles.month, isSelected && styles.monthSelected]}>{MONTHS[m.month - 1]}</Text>
+            <Text style={[styles.month, isSelected && styles.monthSelected]}>{t.charts.months[m.month - 1]}</Text>
           </Pressable>
         );
       })}

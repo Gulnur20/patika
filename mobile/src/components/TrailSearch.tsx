@@ -4,6 +4,7 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import { api, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
 const MIN_CHARS = 2; // sunucunun kuralıyla aynı
@@ -71,14 +72,14 @@ export function TrailSearch({
           style={styles.input}
           value={text}
           onChangeText={setText}
-          placeholder="Rota ara: Karia, Likya…"
+          placeholder={t.search.placeholder}
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           autoCorrect={false}
-          accessibilityLabel="Rota adıyla ara"
+          accessibilityLabel={t.search.a11y}
         />
         {text.length > 0 && (
-          <Pressable onPress={() => setText('')} hitSlop={12} accessibilityLabel="Aramayı temizle">
+          <Pressable onPress={() => setText('')} hitSlop={12} accessibilityLabel={t.search.clear}>
             <Text style={styles.clear}>✕</Text>
           </Pressable>
         )}
@@ -87,24 +88,24 @@ export function TrailSearch({
       {active && !current && <ActivityIndicator style={styles.status} size="small" color={colors.primary} />}
       {current?.status === 'error' && <Text style={[styles.status, styles.error]}>{current.message}</Text>}
       {current?.status === 'done' && current.items.length === 0 && (
-        <Text style={[styles.status, styles.muted]}>“{query}” adında herkese açık rota bulunamadı.</Text>
+        <Text style={[styles.status, styles.muted]}>{t.search.none(query)}</Text>
       )}
       {current?.status === 'done' &&
-        current.items.map((t) => (
-          <Pressable key={t.id} onPress={() => pick(t)} style={styles.row} accessibilityRole="button">
+        current.items.map((trail) => (
+          <Pressable key={trail.id} onPress={() => pick(trail)} style={styles.row} accessibilityRole="button">
             <Text style={styles.title} numberOfLines={1}>
-              {t.title}
+              {trail.title}
             </Text>
             <Text style={styles.muted} numberOfLines={1}>
-              <Text style={{ color: difficultyColor[t.difficulty], fontWeight: '700' }}>{difficultyLabel[t.difficulty]}</Text>
-              {` · ${formatDistance(t.distanceMeters)}`}
-              {t.distanceFromYouMeters != null ? ` · ${formatDistance(t.distanceFromYouMeters)} uzakta` : ''}
+              <Text style={{ color: difficultyColor[trail.difficulty], fontWeight: '700' }}>{difficultyLabel[trail.difficulty]}</Text>
+              {` · ${formatDistance(trail.distanceMeters)}`}
+              {trail.distanceFromYouMeters != null ? ` · ${t.trail.away(formatDistance(trail.distanceFromYouMeters))}` : ''}
             </Text>
           </Pressable>
         ))}
       {current?.status === 'done' && current.total > current.items.length && (
         <Text style={[styles.status, styles.muted]}>
-          {current.total} sonuçtan en iyi {current.items.length} tanesi. Daha fazla harf yazarak daralt.
+          {t.search.more(current.total, current.items.length)}
         </Text>
       )}
     </View>
