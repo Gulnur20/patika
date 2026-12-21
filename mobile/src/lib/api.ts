@@ -122,6 +122,25 @@ export type TrailPhoto = {
 /** Fotoğrafla birlikte gönderilen, fotoğrafın kendi bilgilerinden (EXIF) okunan değerler. */
 export type PhotoInfo = { latitude?: number; longitude?: number; takenAt?: string };
 
+export type TrailReview = {
+  id: string;
+  userName: string;
+  rating: number; // 1-5
+  text: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isMine: boolean;
+};
+
+export type TrailReviews = {
+  averageRating: number | null; // hiç yorum yoksa null
+  reviewCount: number;
+  myReview: TrailReview | null; // giriş yapanın kendi yorumu (formu doldurmak için)
+  items: TrailReview[]; // son güncellenen önce
+  page: number;
+  pageSize: number;
+};
+
 export type User = { id: string; userName: string; email: string; createdAt: string };
 
 export type AuthResponse = { accessToken: string; expiresAt: string; user: User };
@@ -313,6 +332,15 @@ export const api = {
 
   /** Rotanın başlangıcındaki hava (sunucu Open-Meteo'dan alıp 30 dk saklıyor). */
   getTrailWeather: (trailId: string) => request<WeatherForecast>(`/api/trails/${trailId}/weather`),
+
+  listReviews: (trailId: string, page = 1, pageSize = 20) =>
+    request<TrailReviews>(`/api/trails/${trailId}/reviews?page=${page}&pageSize=${pageSize}`),
+
+  /** Kendi yorumum: yoksa eklenir, varsa güncellenir. Kendi rotanda ya da kurala uymazsa ApiError.fields dolu. */
+  saveReview: (trailId: string, body: { rating: number; text: string | null }) =>
+    request<void>(`/api/trails/${trailId}/review`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  deleteReview: (trailId: string) => request<void>(`/api/trails/${trailId}/review`, { method: 'DELETE' }),
 
   /** Favoriler, son eklenen önce. */
   listFavorites: (page = 1, pageSize = 20) =>

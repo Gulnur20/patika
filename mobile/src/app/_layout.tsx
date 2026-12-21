@@ -31,6 +31,7 @@ export default function RootLayout() {
           options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Stack.Screen name="follow" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="reviews" options={{ title: 'Yorumlar', presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil', presentation: 'modal' }} />
       </Stack>
     </>

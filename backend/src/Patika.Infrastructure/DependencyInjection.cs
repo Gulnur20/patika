@@ -65,6 +65,7 @@ public static class DependencyInjection
 
         // Rota fotoğrafları: veritabanında saklanır, yüklenirken SkiaSharp ile küçültülür.
         services.AddScoped<ITrailPhotoRepository, TrailPhotoRepository>();
+        services.AddScoped<ITrailReviewRepository, TrailReviewRepository>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
 
         // Giriş: şifre özetleme ve JWT üretimi.

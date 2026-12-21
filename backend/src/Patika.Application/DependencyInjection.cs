@@ -3,6 +3,7 @@ using Patika.Application.Auth;
 using Patika.Application.Elevation;
 using Patika.Application.Osm;
 using Patika.Application.Photos;
+using Patika.Application.Reviews;
 using Patika.Application.Trails;
 using Patika.Application.Weather;
 
@@ -18,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IElevationEnricher, ElevationEnricher>();
         services.AddScoped<ITrailPhotoService, TrailPhotoService>();
         services.AddScoped<ITrailWeatherService, TrailWeatherService>();
+        services.AddScoped<ITrailReviewService, TrailReviewService>();
         return services;
     }
 }

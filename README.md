@@ -33,6 +33,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.
 - **Çevrimdışı rota:** Rota ve sadece çizginin 300 m çevresindeki harita kareleri (z12–16) telefona iniyor; harita ve takip internetsiz çalışıyor, ortak kareler rotalar arasında paylaşılıp silerken korunuyor.
 - **Hava durumu ve gün batımı:** Open-Meteo sunucu üzerinden, ~1 km'lik karelerle 30 dk önbellekli; "şimdi başlarsan karanlıkta kalırsın" uyarısı rotanın yerel saatiyle.
+- **Rota yorumları:** 1–5 yıldız ve isteğe bağlı not; kullanıcı başına tek yorum (`ON CONFLICT DO UPDATE` + benzersiz indeks + CHECK kısıtı), kendi rotasını puanlayamaz, gizli rotada yorumlar da gizli.
 - **Favoriler:** Rota kartında ☆ ile kaydediliyor; çift dokunuşa dayanıklı (`ON CONFLICT DO NOTHING`), sonradan gizlenen rota listeden düşüyor.
 
 ## Çalıştırma

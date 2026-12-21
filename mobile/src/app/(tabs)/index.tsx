@@ -8,12 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ElevationChart } from '@/components/ElevationChart';
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { PhotoStrip } from '@/components/PhotoStrip';
+import { Stars } from '@/components/Stars';
 import { TrailWeather } from '@/components/TrailWeather';
 import { TrailSearch } from '@/components/TrailSearch';
 import { useAuth } from '@/features/auth/store';
 import { favorites, useIsFavorite } from '@/features/favorites/store';
 import { offlineTrails, useOfflineStatus, useOfflineTrails, type OfflineTrail } from '@/features/offline/store';
 import { useTrailPhotos, type PhotosState } from '@/features/photos/store';
+import { useReviews } from '@/features/reviews/store';
 import { distanceMeters } from '@/features/recording/metrics';
 import { buildElevationProfile, type ElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { shareTrailGpx } from '@/features/trails/shareGpx';
@@ -131,9 +133,10 @@ export default function ExploreScreen() {
           { latitude: north, longitude: east },
         ],
         // Alttaki kart, yükseklik profili varsa daha uzun: rota kartın arkasında kalmasın.
-        // Fotoğraf şeridi için ~80 px, "Bu rotayı yürü" düğmesi için ~50 px, hava durumu için ~70 px pay.
+        // Fotoğraf şeridi için ~80 px, "Bu rotayı yürü" düğmesi için ~50 px, hava durumu için ~70 px,
+        // yorum satırı için ~30 px pay.
         {
-          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80 + 50 + 70, left: 50 },
+          edgePadding: { top: 220, right: 50, bottom: (trail.hasElevation ? 380 : 260) + 80 + 50 + 70 + 30, left: 50 },
           animated: true,
         },
       );
@@ -358,6 +361,7 @@ function TrailCard({
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
+      <ReviewSummary trail={trail} isMine={isMine} />
       <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
       <View style={styles.actions}>
         <Pressable
@@ -376,6 +380,35 @@ function TrailCard({
       )}
       <PhotoStrip trailId={trail.id} state={photos} canAdd={isMine} onOpen={onOpenPhoto} />
     </View>
+  );
+}
+
+/** ★ 4,3 · 12 yorum ›: dokununca yorumlar ekranı (okuma, kendi yorumunu yazma). */
+function ReviewSummary({ trail, isMine }: { trail: TrailSummary; isMine: boolean }) {
+  const state = useReviews(trail.id);
+  if (state?.status !== 'done') return null; // yüklenirken ya da internet yokken yer kaplamasın
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.reviewRow, pressed && { opacity: 0.6 }]}
+      onPress={() =>
+        router.push({ pathname: '/reviews', params: { trailId: trail.id, title: trail.title, mine: isMine ? '1' : '0' } })
+      }
+      hitSlop={6}
+      accessibilityRole="button"
+    >
+      {state.averageRating != null ? (
+        <>
+          <Stars value={state.averageRating} size={15} />
+          <Text style={styles.reviewText}>
+            {state.averageRating.toFixed(1).replace('.', ',')} · {state.reviewCount} yorum
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.reviewText}>{isMine ? 'Henüz yorum yok' : 'Henüz yorum yok · ilk yorumu sen yaz'}</Text>
+      )}
+      <Text style={styles.reviewMore}>Yorumlar ›</Text>
+    </Pressable>
   );
 }
 
@@ -582,6 +615,9 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   gpxText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  reviewText: { flex: 1, fontSize: 14, color: colors.muted },
+  reviewMore: { fontSize: 14, fontWeight: '700', color: colors.primaryDark },
   favoriteButton: { marginLeft: 8, paddingHorizontal: 4 },
   favoriteText: { fontSize: 24, lineHeight: 28, color: colors.muted },
   favoriteTextActive: { color: colors.warning },

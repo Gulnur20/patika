@@ -210,6 +210,57 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("trail_photo_images", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.TrailReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TrailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trail_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trail_reviews");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_trail_reviews_user_id");
+
+                    b.HasIndex("TrailId", "UpdatedAt")
+                        .HasDatabaseName("ix_trail_reviews_trail_id_updated_at");
+
+                    b.HasIndex("TrailId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trail_reviews_trail_id_user_id");
+
+                    b.ToTable("trail_reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_trail_reviews_rating", "rating BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -317,6 +368,27 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_trail_photo_images_trail_photos_photo_id");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.TrailReview", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.Trail", "Trail")
+                        .WithMany()
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_reviews_trails_trail_id");
+
+                    b.HasOne("Patika.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_reviews_users_user_id");
+
+                    b.Navigation("Trail");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Patika.Domain.Entities.TrailPhoto", b =>
