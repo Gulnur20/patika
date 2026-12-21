@@ -356,6 +356,18 @@ export const en: Strings = {
     myPlansHint: 'Draw your own route with ✏️ Plan on the Explore map; its climb and time are calculated, then walk it with "Follow route".',
   },
 
+  recommendations: {
+    title: 'For you',
+    hint: 'Based on your recent walks: similar or a little longer, nearby and well-rated trails.',
+    hintNearby: 'Well-rated trails nearby. Record a few walks and the suggestions will fit you.',
+    reasons: {
+      SimilarLength: 'Your usual length',
+      StepUp: 'A bit longer, challenge yourself',
+      Nearby: 'Nearby',
+      HighlyRated: 'Highly rated',
+    },
+  },
+
   lists: {
     myLists: 'My lists',
     publicLists: 'Lists',

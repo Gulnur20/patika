@@ -356,6 +356,18 @@ export const tr = {
     myPlansHint: 'Keşfet haritasında ✏️ Planla ile kendi rotanı çiz; yokuşu ve süresi hesaplansın, sonra "Rotayı takip et" ile yürü.',
   },
 
+  recommendations: {
+    title: 'Senin için',
+    hint: 'Son yürüyüşlerine göre: benzer ya da biraz daha uzun, yakında ve beğenilen rotalar.',
+    hintNearby: 'Yakındaki beğenilen rotalar. Birkaç yürüyüş kaydedince öneriler sana göre olur.',
+    reasons: {
+      SimilarLength: 'Alıştığın uzunlukta',
+      StepUp: 'Biraz daha uzun, kendini dene',
+      Nearby: 'Yakında',
+      HighlyRated: 'Çok beğenilmiş',
+    },
+  },
+
   lists: {
     myLists: 'Listelerim',
     publicLists: 'Listeleri',

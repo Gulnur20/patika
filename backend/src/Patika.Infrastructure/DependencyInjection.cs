@@ -83,6 +83,7 @@ public static class DependencyInjection
         // Bildirimler: kutu veritabanında; telefona anlık bildirim (push) arka planda Expo üzerinden.
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ITrailListRepository, TrailListRepository>();
+        services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
         services.AddHttpClient<IPushSender, ExpoPushSender>(http => http.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<PushQueue>();

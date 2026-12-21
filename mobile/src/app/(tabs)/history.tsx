@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { ComingSoon } from '@/components/ComingSoon';
+import { ForYouStrip } from '@/components/ForYouStrip';
 import { MonthlyBars } from '@/components/MonthlyBars';
 import { auth, useAuth } from '@/features/auth/store';
 import { inbox, useInbox } from '@/features/notifications/store';
@@ -126,6 +127,7 @@ export default function HistoryScreen() {
             </Pressable>
           )}
           {history.stats && <StatsCard stats={history.stats} />}
+          {userId && <ForYouStrip accountId={userId} />}
           <ImportGpxButton onImported={() => void history.reload()} />
           <PlannedStrip trails={history.planned} onLongPress={showActions} />
           <FavoritesStrip accountId={userId} />

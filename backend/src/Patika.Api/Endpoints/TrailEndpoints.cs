@@ -1,4 +1,5 @@
 using Patika.Application.Common;
+using Patika.Application.Recommendations;
 using Patika.Application.Trails;
 using Patika.Application.Weather;
 using Patika.Domain.Enums;
@@ -105,6 +106,18 @@ public static class TrailEndpoints
         .Produces<WeatherForecast>()
         .Produces(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        // "Senin için": /api/trails/recommended?lat=37.21&lon=28.36
+        // Konum verilmezse son yürüyüşün başladığı yere göre. Giriş yapılmamışsa yakındaki beğenilen rotalar.
+        group.MapGet("/recommended", async (double? lat, double? lon, double? radiusKm, int? max,
+            IRecommendationService recommendations, CancellationToken ct) =>
+        {
+            var (result, errors) = await recommendations.RecommendAsync(new RecommendationQuery(lat, lon, radiusKm, max), ct);
+            return errors.Count > 0 ? Results.ValidationProblem(errors) : Results.Ok(result);
+        })
+        .WithName("RecommendTrails")
+        .Produces<RecommendationsResponse>()
+        .ProducesValidationProblem();
 
         // ⭐ Yakınımdaki rotalar:
         // /api/trails/nearby?lat=37.21&lon=28.36&radiusKm=10&minLengthKm=3&maxLengthKm=7&difficulty=Easy

@@ -61,6 +61,22 @@ export type TrailList = {
 
 export type TrailListDetails = { list: TrailList; isMine: boolean; trails: TrailSummary[] };
 
+export type RecommendationReason = 'SimilarLength' | 'StepUp' | 'Nearby' | 'HighlyRated';
+
+export type RecommendedTrail = {
+  trail: TrailSummary;
+  reasons: RecommendationReason[];
+  averageRating: number | null;
+  reviewCount: number;
+};
+
+export type Recommendations = {
+  items: RecommendedTrail[];
+  /** Yürüyüş geçmişine göre mi, yoksa yakındaki beğenilen rotalar mı. */
+  personalized: boolean;
+  targetDistanceMeters: number | null;
+};
+
 export type SaveTrailListRequest = { title: string; description: string | null; isPublic: boolean };
 
 export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
@@ -482,6 +498,12 @@ export const api = {
   getMyStats: () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
+  },
+
+  /** "Senin için" önerileri. Konum verilmezse sunucu son yürüyüşün başladığı yere göre önerir. */
+  recommendTrails(near?: { latitude: number; longitude: number }) {
+    const params = near ? `?lat=${near.latitude}&lon=${near.longitude}` : '';
+    return request<Recommendations>(`/api/trails/recommended${params}`);
   },
 
   /** Kendi listelerim. trailId verilirse her listede o rota var mı (containsTrail). */

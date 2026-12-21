@@ -44,6 +44,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Türkçe / English:** Telefonun diline göre açılıyor, elle değiştirilebiliyor; metinler tipli sözlüklerde (eksik çeviri derlemede yakalanıyor), sunucu hata mesajlarını `Accept-Language`'a göre veriyor.
 - **Kullanıcı profili:** Ada dokununca herkese açık rotalar, son yorumlar ve fotoğraflar; sonradan gizlenen rotadaki yorum ve fotoğraf profilden de düşüyor, e-posta hiç görünmüyor.
 - **Favoriler:** Rota kartında ☆ ile kaydediliyor; çift dokunuşa dayanıklı (`ON CONFLICT DO NOTHING`), sonradan gizlenen rota listeden düşüyor.
+- **Rota önerileri ("Senin için"):** Son 20 yürüyüşün ortanca uzunluğu ve yokuşundan %15 fazlası hedefleniyor; yakındaki (GiST) açık rotalar uzunluk (oran olarak), yokuş, yakınlık ve yorumlarla (az yorumda etkisi zayıf) puanlanıyor, kendi ve yorum yaptığın rotalar çıkıyor. Konum yoksa son yürüyüşün başladığı yer, geçmiş yoksa yakındaki beğenilen rotalar.
 - **Rota listeleri:** "Yaz rotaları" gibi listeler; herkese açık olanlar profilde görünüyor. Başkasının gizli rotası listeye eklenemiyor, sonradan gizlenen rota başkalarına sayılmıyor ve gösterilmiyor; liste ya da rota silinince kayıtlar cascade ile gidiyor.
 
 ## Çalıştırma
