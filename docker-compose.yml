@@ -42,6 +42,8 @@ services:
       Email__SmtpUserName: ${SMTP_USERNAME:-}
       Email__SmtpPassword: ${SMTP_PASSWORD:-}
       Email__FromAddress: ${EMAIL_FROM:-}
+      # Yerel test: SMTP yokken kodları API günlüğüne yaz (EMAIL_LOG_CODES=true docker compose up -d). Sunucuda açma.
+      Email__LogBodiesWhenNotConfigured: ${EMAIL_LOG_CODES:-false}
     ports:
       - "5083:8080" # telefon uygulaması geliştirmedeki gibi :5083'e bağlanır
     restart: unless-stopped
