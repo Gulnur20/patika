@@ -90,6 +90,14 @@ export function FooterLinks() {
       <SettingsCard />
       <View style={styles.footer}>
         <Pressable
+          onPress={() => router.push('/onboarding')}
+          style={styles.footerLink}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.footerLinkText}>{t.onboarding.replay}</Text>
+        </Pressable>
+        <Pressable
           onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
           style={styles.footerLink}
           hitSlop={8}

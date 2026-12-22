@@ -1,8 +1,10 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 
 import { useInbox } from '@/features/notifications/store';
 import { t, useLanguage } from '@/lib/i18n';
+import { onboarding } from '@/lib/onboarding';
 import { colors, useThemeScheme } from '@/lib/theme';
 
 // Alt menü (tab bar): Keşfet · Kaydet · Geçmiş
@@ -15,6 +17,11 @@ export default function TabsLayout() {
   const scheme = useThemeScheme(); // tema değişince yeniden çizilsin (bkz. lib/theme.ts)
   useLanguage(); // dil değişince sekme adları da
   const { unread } = useInbox(); // Geçmiş sekmesinde okunmamış bildirim sayısı
+
+  // İlk açılışta tanıtım (sekmeler kurulduktan sonra: gezinme hazır olsun).
+  useEffect(() => {
+    void onboarding.shouldShow().then((show) => show && router.push('/onboarding'));
+  }, []);
   return (
     <Tabs
       screenOptions={{

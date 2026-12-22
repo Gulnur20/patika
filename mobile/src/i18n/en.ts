@@ -372,6 +372,40 @@ export const en: Strings = {
     },
   },
 
+  onboarding: {
+    skip: 'Skip',
+    next: 'Next',
+    start: 'Get started',
+    replay: 'Intro',
+    pageA11y: (page: number, total: number) => `Page ${page} of ${total}`,
+    discover: {
+      title: 'Discover trails nearby',
+      points: [
+        'The map shows hiking trails around where you are.',
+        'Search trails by name, filter by difficulty; zoomed out, nearby trails are grouped into numbered bubbles.',
+        'Tap a trail: length, climb, reviews, trail conditions and weather are on the card.',
+      ],
+    },
+    record: {
+      title: 'Record your walk',
+      points: [
+        'Start on the Record tab; recording continues with the screen off.',
+        'Take photos while walking; they are added to the trail with their location when you finish.',
+        'History shows your monthly summary, heatmap and personal records.',
+      ],
+    },
+    follow: {
+      title: 'Follow a trail',
+      points: [
+        'Use “Walk this trail” on the card to see distance and time left; your phone vibrates if you go off the trail.',
+        '“⬇ Download” saves the trail and its map on your phone: it opens offline in the mountains.',
+        'Collect trails in lists, add favorites, and use “Report condition” if something is wrong on the path.',
+      ],
+    },
+    settingsTitle: 'Make it yours',
+    settingsText: 'Choose appearance, color and language. You can change them later at the bottom of History.',
+  },
+
   lists: {
     myLists: 'My lists',
     publicLists: 'Lists',

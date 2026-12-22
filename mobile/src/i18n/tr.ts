@@ -372,6 +372,40 @@ export const tr = {
     },
   },
 
+  onboarding: {
+    skip: 'Atla',
+    next: 'İleri',
+    start: 'Başla',
+    replay: 'Tanıtım',
+    pageA11y: (page: number, total: number) => `Sayfa ${page} / ${total}`,
+    discover: {
+      title: 'Yakındaki rotaları keşfet',
+      points: [
+        'Harita bulunduğun yerin çevresindeki yürüyüş rotalarını gösterir.',
+        'Rotaları adıyla ara, zorluğa göre süz; uzaktan bakınca yakın rotalar sayılı balonlarda toplanır.',
+        'Rotaya dokun: uzunluk, yokuş, yorumlar, yol durumu ve hava durumu kartta.',
+      ],
+    },
+    record: {
+      title: 'Yürüyüşünü kaydet',
+      points: [
+        'Kaydet sekmesinde başlat; ekran kapalıyken de kayıt sürer.',
+        'Yürürken fotoğraf çek, yürüyüş bitince yeriyle birlikte rotaya eklenir.',
+        'Geçmiş ekranında aylık özetin, ısı haritan ve rekorların.',
+      ],
+    },
+    follow: {
+      title: 'Rotayı takip et',
+      points: [
+        'Rota kartındaki “Bu rotayı yürü” ile kalan mesafeyi ve süreyi gör; yoldan sapınca telefon titrer.',
+        '“⬇ İndir” ile rotayı ve haritasını telefona kaydet: dağda internetsiz de açılır.',
+        'Rotaları listelere topla, favorile, yolda bir sorun varsa “Durum bildir”.',
+      ],
+    },
+    settingsTitle: 'Sana göre ayarla',
+    settingsText: 'Görünümü, rengi ve dili seç. Sonra Geçmiş ekranının altından değiştirebilirsin.',
+  },
+
   lists: {
     myLists: 'Listelerim',
     publicLists: 'Listeleri',
