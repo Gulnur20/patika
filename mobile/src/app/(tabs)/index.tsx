@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type MapView from 'react-native-maps';
 import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { useTrailPhotos } from '@/features/photos/store';
 import { conditionEmoji, isSerious } from '@/features/conditions/conditionText';
 import { useConditions } from '@/features/conditions/store';
 import { distanceMeters } from '@/features/recording/metrics';
+import { clusterLabel, clusterPoints, isSameSpot, NO_CLUSTER_BELOW_DELTA } from '@/features/trails/clusters';
 import { buildElevationProfile, type ProfilePoint } from '@/features/trails/elevationProfile';
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
@@ -31,6 +32,9 @@ type Search =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'done'; trails: TrailSummary[]; total: number };
+
+/** Haritadaki bir rota işareti: yakındaki aramadan ya da (internet yokken) telefondaki rotalardan. */
+type MapTrail = { id: string; title: string; difficulty: Difficulty; latitude: number; longitude: number; pick: () => void };
 
 /** Hangi arama için gelen sonuç olduğunu bilmek için cevabı arama anahtarıyla saklıyoruz. */
 type SearchResult = { key: string; search: Search };
@@ -53,6 +57,8 @@ export default function ExploreScreen() {
   const [scrubPoint, setScrubPoint] = useState<ProfilePoint | null>(null); // profilde parmağın olduğu yer
   const [searchOpen, setSearchOpen] = useState(false); // isim aramasının sonuç listesi açık mı
   const lastRegion = useRef<Region | null>(null); // planlama ekranı aynı yerden açılsın
+  const [zoom, setZoom] = useState(ZOOM); // kümeleme için haritanın ne kadar alanı gösterdiği
+  const [spot, setSpot] = useState<MapTrail[] | null>(null); // aynı noktadan başlayan rotalar listesi
 
   const session = useAuth();
   const offline = useOfflineTrails();
@@ -87,7 +93,7 @@ export default function ExploreScreen() {
     if (!center || !searchKey) return;
     let cancelled = false;
     api
-      .searchNearby({ ...center, radiusKm: RADIUS_KM, difficulties: difficulty ? [difficulty] : undefined, pageSize: 50 })
+      .searchNearby({ ...center, radiusKm: RADIUS_KM, difficulties: difficulty ? [difficulty] : undefined, pageSize: 200 })
       .then((r) => {
         if (!cancelled) setResult({ key: searchKey, search: { status: 'done', trails: r.items, total: r.totalCount } });
       })
@@ -179,9 +185,56 @@ export default function ExploreScreen() {
   }
 
   function clearSelection() {
+    setSpot(null);
     setSelected(null);
     setPath(null);
     setScrubPoint(null);
+  }
+
+  // İşaretler: internet varsa yakındaki arama, yoksa telefona indirilmiş rotalar.
+  const mapTrails: MapTrail[] = useMemo(() => {
+    if (search.status === 'done')
+      return search.trails.map((trail) => ({
+        id: trail.id,
+        title: trail.title,
+        difficulty: trail.difficulty,
+        latitude: trail.startLatitude,
+        longitude: trail.startLongitude,
+        pick: () => void select(trail),
+      }));
+    if (search.status === 'error')
+      return offline.trails.map((trail) => ({
+        id: `offline-${trail.id}`,
+        title: trail.title,
+        difficulty: trail.difficulty,
+        latitude: trail.startLatitude,
+        longitude: trail.startLongitude,
+        pick: () => void selectOffline(trail.id),
+      }));
+    return [];
+    // select/selectOffline her çizimde yeni ama aynı işi yapıyor; sadece veriler değişince yeniden hesapla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, offline.trails]);
+
+  // Uzaktan bakınca yakın başlangıçlar tek balon olur (bkz. features/trails/clusters.ts).
+  const markers = useMemo(
+    () => clusterPoints(mapTrails, (m) => m, (m) => m.id, zoom),
+    [mapTrails, zoom],
+  );
+
+  /** Kümeye dokununca: yaklaş; rotalar aynı noktadansa (ya da zaten çok yakındaysak) liste göster. */
+  function openCluster(items: MapTrail[], bounds: { south: number; west: number; north: number; east: number }) {
+    if (isSameSpot(bounds) || zoom.latitudeDelta < NO_CLUSTER_BELOW_DELTA * 2) {
+      setSpot(items);
+      return;
+    }
+    mapRef.current?.fitToCoordinates(
+      [
+        { latitude: bounds.south, longitude: bounds.west },
+        { latitude: bounds.north, longitude: bounds.east },
+      ],
+      { edgePadding: { top: 260, right: 60, bottom: 160, left: 60 }, animated: true },
+    );
   }
 
   // GeoJSON [boylam, enlem] → haritanın beklediği { latitude, longitude }
@@ -204,34 +257,40 @@ export default function ExploreScreen() {
         onRegionChangeComplete={(r: Region) => {
           lastRegion.current = r;
           setMapCenter({ latitude: r.latitude, longitude: r.longitude });
+          setZoom({ latitudeDelta: r.latitudeDelta, longitudeDelta: r.longitudeDelta });
         }}
         onPress={clearSelection}
       >
-        {search.status === 'done' &&
-          search.trails.map((trail) => (
+        {markers.map((m) =>
+          m.kind === 'single' ? (
             <Marker
-              key={trail.id}
-              coordinate={{ latitude: trail.startLatitude, longitude: trail.startLongitude }}
-              pinColor={difficultyColor[trail.difficulty]}
+              key={m.key}
+              coordinate={{ latitude: m.latitude, longitude: m.longitude }}
+              pinColor={difficultyColor[m.item.difficulty]}
               onPress={(e) => {
                 e.stopPropagation();
-                void select(trail);
+                setSpot(null);
+                m.item.pick();
               }}
             />
-          ))}
-        {/* İnternet yoksa yakındaki arama çalışmaz: telefona indirilmiş rotaları göster. */}
-        {search.status === 'error' &&
-          offline.trails.map((trail) => (
+          ) : (
             <Marker
-              key={`offline-${trail.id}`}
-              coordinate={{ latitude: trail.startLatitude, longitude: trail.startLongitude }}
-              pinColor={difficultyColor[trail.difficulty]}
+              key={`${m.key}-${m.items.length}`} // sayı değişince balon yeniden çizilsin
+              coordinate={{ latitude: m.latitude, longitude: m.longitude }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              accessibilityLabel={t.map.clusterA11y(m.items.length)}
               onPress={(e) => {
                 e.stopPropagation();
-                void selectOffline(trail.id);
+                openCluster(m.items, m.bounds);
               }}
-            />
-          ))}
+            >
+              <View style={[styles.cluster, m.items.length >= 10 && styles.clusterLarge]}>
+                <Text style={styles.clusterText}>{clusterLabel(m.items.length)}</Text>
+              </View>
+            </Marker>
+          ),
+        )}
         {line.length > 1 && <Polyline coordinates={line} strokeColor={ROUTE_COLOR} strokeWidth={5} />}
         {/* Fotoğrafın çekildiği yer (konumu bilinenler). Dokununca tam ekran açılır. */}
         {photos?.status === 'done' &&
@@ -310,7 +369,9 @@ export default function ExploreScreen() {
         )}
       </View>
 
-      {!selected && !searchOpen && (
+      {spot && !selected && <SpotList trails={spot} onClose={() => setSpot(null)} />}
+
+      {!selected && !spot && !searchOpen && (
         <Pressable
           style={({ pressed }) => [styles.planButton, pressed && { opacity: 0.85 }]}
           onPress={openPlanner}
@@ -334,6 +395,39 @@ export default function ExploreScreen() {
           onClose={clearSelection}
         />
       )}
+    </View>
+  );
+}
+
+/** Aynı noktadan başlayan rotalar (ör. bir parkurun etapları): yaklaşmak ayırmadığı için listeden seçilir. */
+function SpotList({ trails, onClose }: { trails: MapTrail[]; onClose: () => void }) {
+  return (
+    <View style={styles.spotCard}>
+      <View style={styles.row}>
+        <Text style={styles.spotTitle}>{t.map.spotTitle(trails.length)}</Text>
+        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.common.close}>
+          <Text style={styles.spotClose}>✕</Text>
+        </Pressable>
+      </View>
+      <ScrollView style={styles.spotList}>
+        {trails.map((trail) => (
+          <Pressable
+            key={trail.id}
+            onPress={() => {
+              onClose();
+              trail.pick();
+            }}
+            style={({ pressed }) => [styles.spotRow, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+          >
+            <View style={[styles.spotDot, { backgroundColor: difficultyColor[trail.difficulty] }]} />
+            <Text style={styles.spotName} numberOfLines={1}>
+              {trail.title}
+            </Text>
+            <Text style={styles.spotChevron}>›</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -429,6 +523,37 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   photoMarkerText: { fontSize: 14 },
+  cluster: {
+    minWidth: 34,
+    height: 34,
+    borderRadius: 17,
+    paddingHorizontal: 6,
+    backgroundColor: colors.primary,
+    borderWidth: 3,
+    borderColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clusterLarge: { minWidth: 42, height: 42, borderRadius: 21 },
+  clusterText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  spotCard: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: MAP_ATTRIBUTION_HEIGHT + 4,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    elevation: 6,
+  },
+  spotTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  spotClose: { fontSize: 18, color: colors.muted, paddingLeft: 12 },
+  spotList: { maxHeight: 260 },
+  spotRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  spotDot: { width: 12, height: 12, borderRadius: 6 },
+  spotName: { flex: 1, fontSize: 15, color: colors.text },
+  spotChevron: { fontSize: 22, color: colors.muted },
   // Haritada profildeki noktayı gösteren işaret (beyaz halkalı, ≥ 8 px).
   scrubDot: {
     width: 16,

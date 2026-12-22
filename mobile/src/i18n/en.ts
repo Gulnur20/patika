@@ -71,6 +71,8 @@ export const en: Strings = {
     found: (km: number, count: number) => `${plural(count, 'trail', 'trails')} within ${km} km`,
     all: 'All',
     searchHere: '🔍 Search this area',
+    clusterA11y: (count: number) => `${plural(count, 'trail', 'trails')}, tap to zoom in`,
+    spotTitle: (count: number) => `${plural(count, 'trail starts', 'trails start')} here`,
   },
 
   trail: {

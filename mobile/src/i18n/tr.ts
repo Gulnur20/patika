@@ -72,6 +72,8 @@ export const tr = {
     found: (km: number, count: number) => `${km} km içinde ${count} rota bulundu`,
     all: 'Tümü',
     searchHere: '🔍 Bu bölgede ara',
+    clusterA11y: (count: number) => `${count} rota, yaklaşmak için dokun`,
+    spotTitle: (count: number) => `Bu noktadan ${count} rota başlıyor`,
   },
 
   trail: {

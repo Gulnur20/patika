@@ -55,6 +55,6 @@ public class TrailNearbyQueryValidatorTests
         var q = (Valid with { Page = 0, PageSize = 1000 }).Normalize();
 
         Assert.Equal(1, q.Page);
-        Assert.Equal(TrailListQuery.MaxPageSize, q.PageSize);
+        Assert.Equal(TrailNearbyQuery.MaxPageSize, q.PageSize); // harita için 200
     }
 }

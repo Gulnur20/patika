@@ -19,10 +19,16 @@ public sealed record TrailNearbyQuery(
     public const double DefaultRadiusKm = 10;
     public const double MaxRadiusKm = 100;
 
+    /// <summary>
+    /// Harita tek seferde bu kadar işaret alabilir (listelerdeki 50'den fazla): telefon yakın olanları
+    /// kümelediği için 200 işaret de okunur kalıyor. Sorgu sadece özet sütunları okuyor, yine hızlı.
+    /// </summary>
+    public const int MaxPageSize = 200;
+
     public TrailNearbyQuery Normalize() => this with
     {
         Page = Math.Max(1, Page),
-        PageSize = Math.Clamp(PageSize, 1, TrailListQuery.MaxPageSize)
+        PageSize = Math.Clamp(PageSize, 1, MaxPageSize)
     };
 }
 
