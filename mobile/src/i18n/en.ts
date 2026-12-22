@@ -63,6 +63,8 @@ export const en: Strings = {
     light: 'Light',
     dark: 'Dark',
     language: 'Language',
+    color: 'Color',
+    accents: { forest: 'Forest green', sea: 'Sea blue', sunset: 'Sunset', lavender: 'Lavender' },
   },
 
   map: {

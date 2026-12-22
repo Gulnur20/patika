@@ -3,12 +3,16 @@ import * as SystemUI from 'expo-system-ui';
 import { Appearance } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
-// Uygulamanın renkleri tek yerde: açık ve koyu tema. Değiştirmek istersen sadece burayı düzenle.
+// Uygulamanın renkleri tek yerde: açık ve koyu tema, üstüne seçilebilen vurgu rengi (yeşil, mavi, turuncu, mor).
+// Değiştirmek istersen sadece burayı düzenle.
 //
 // Nasıl çalışıyor? Ekranlar `colors.text` gibi okuyor; `colors` her okunduğunda o anki temanın
 // rengini verir. Stiller `themed(() => StyleSheet.create({...}))` ile tanımlanıyor: her tema için
 // bir kez hesaplanıp saklanır. Ekranlar useThemeScheme() ile temayı dinler; tema değişince yeniden
 // çizilirler ve yeni renkler okunur. Böylece uygulama yeniden başlamaz, açık ekran kaybolmaz.
+
+export type Scheme = 'light' | 'dark';
+export type ThemePreference = 'system' | Scheme;
 
 const light = {
   primary: '#2E7D32', // orman yeşili: düğme zemini (üstünde beyaz yazı)
@@ -47,6 +51,26 @@ const dark: Palette = {
 };
 
 /**
+ * Vurgu renkleri: düğmeler, seçili sekmeler, bağlantılar. Her biri açık ve koyu tema için ayrı:
+ * primary üstünde beyaz yazı okunmalı (kontrast ≥ 4.5), primaryDark ise zemin üstünde yazı rengi
+ * (açık temada koyu ton, koyu temada açık ton).
+ */
+export type Accent = 'forest' | 'sea' | 'sunset' | 'lavender';
+export const ACCENTS: Accent[] = ['forest', 'sea', 'sunset', 'lavender'];
+
+const accents: Record<Accent, Record<Scheme, Pick<Palette, 'primary' | 'primaryDark'>>> = {
+  forest: { light: { primary: '#2E7D32', primaryDark: '#1B5E20' }, dark: { primary: '#388E3C', primaryDark: '#81C784' } },
+  sea: { light: { primary: '#1565C0', primaryDark: '#0D47A1' }, dark: { primary: '#1976D2', primaryDark: '#90CAF9' } },
+  sunset: { light: { primary: '#BF360C', primaryDark: '#8D2A0A' }, dark: { primary: '#BF360C', primaryDark: '#FFAB91' } },
+  lavender: { light: { primary: '#6A1B9A', primaryDark: '#4A148C' }, dark: { primary: '#7B1FA2', primaryDark: '#CE93D8' } },
+};
+
+/** Ayarlardaki renk dairesi: açık temadaki ana renk. */
+export function accentSwatch(accent: Accent): string {
+  return accents[accent].light.primary;
+}
+
+/**
  * Harita üstündeki rota çizgisi: harita kareleri (OpenTopoMap) her iki temada da açık renkli, bu yüzden
  * çizgi temayla değişmez, hep koyu yeşil.
  */
@@ -58,11 +82,10 @@ export const ROUTE_COLOR = '#1B5E20';
  */
 export const HEAT_COLOR = 'rgba(230, 74, 25, 0.4)';
 
-export type Scheme = 'light' | 'dark';
-export type ThemePreference = 'system' | Scheme;
-
 const PREFERENCE_KEY = 'patika.theme.v1';
+const ACCENT_KEY = 'patika.accent.v1';
 let preference: ThemePreference = 'system';
+let accent: Accent = 'forest';
 let scheme: Scheme = resolve();
 const listeners = new Set<() => void>();
 
@@ -75,16 +98,24 @@ function apply() {
   const next = resolve();
   if (next === scheme) return;
   scheme = next;
+  key = `${scheme}:${accent}`;
   listeners.forEach((l) => l());
   void SystemUI.setBackgroundColorAsync(palettes[scheme].background);
 }
 
 const palettes: Record<Scheme, Palette> = { light, dark };
 
+/** Tema + vurgu rengi: stiller bu anahtarla saklanır, ekranlar bu değişince yeniden çizilir. */
+let key = `${scheme}:${accent}`;
+
 /** O anki temanın renkleri. Her okumada güncel tema: `colors.text`. */
 export const colors = {} as Palette;
-for (const key of Object.keys(light) as (keyof Palette)[]) {
-  Object.defineProperty(colors, key, { get: () => palettes[scheme][key], enumerable: true });
+for (const name of Object.keys(light) as (keyof Palette)[]) {
+  const fromAccent = name === 'primary' || name === 'primaryDark';
+  Object.defineProperty(colors, name, {
+    get: () => (fromAccent ? accents[accent][scheme][name] : palettes[scheme][name]),
+    enumerable: true,
+  });
 }
 
 /**
@@ -92,8 +123,8 @@ for (const key of Object.keys(light) as (keyof Palette)[]) {
  * İçeride `colors` kullanılır; her tema için bir kez hesaplanır.
  */
 export function themed<T extends object>(factory: () => T): T {
-  const cache: Partial<Record<Scheme, T>> = {};
-  const current = () => (cache[scheme] ??= factory());
+  const cache: Record<string, T> = {};
+  const current = () => (cache[key] ??= factory());
   return new Proxy({} as T, {
     get: (_, key) => current()[key as keyof T],
     has: (_, key) => key in current(),
@@ -105,17 +136,29 @@ export function themed<T extends object>(factory: () => T): T {
 Appearance.addChangeListener(apply); // sistem teması değişti (ör. telefon akşam koyuya geçti)
 
 // Kayıtlı seçimi oku. İlk çizim sistem temasıyla olur; seçim farklıysa hemen değişir.
-void AsyncStorage.getItem(PREFERENCE_KEY).then((saved) => {
+void AsyncStorage.multiGet([PREFERENCE_KEY, ACCENT_KEY]).then(([[, saved], [, savedAccent]]) => {
+  if (savedAccent && (ACCENTS as string[]).includes(savedAccent)) setAccent(savedAccent as Accent, false);
   if (saved === 'light' || saved === 'dark' || saved === 'system') {
     preference = saved;
     apply();
   }
 });
+
+function setAccent(next: Accent, save: boolean) {
+  if (save) void AsyncStorage.setItem(ACCENT_KEY, next);
+  if (next === accent) return;
+  accent = next;
+  key = `${scheme}:${accent}`;
+  listeners.forEach((l) => l());
+}
 void SystemUI.setBackgroundColorAsync(palettes[scheme].background);
 
 export const theme = {
   getScheme: () => scheme,
   getPreference: () => preference,
+  getAccent: () => accent,
+  getKey: () => key,
+  setAccent: (next: Accent) => setAccent(next, true),
   setPreference(next: ThemePreference) {
     preference = next;
     void AsyncStorage.setItem(PREFERENCE_KEY, next);
@@ -132,7 +175,12 @@ export const theme = {
 
 /** Ekranlar bunu çağırır: tema değişince ekran yeniden çizilir ve yeni renkleri okur. */
 export function useThemeScheme(): Scheme {
-  return useSyncExternalStore(theme.subscribe, theme.getScheme);
+  useSyncExternalStore(theme.subscribe, theme.getKey); // vurgu rengi değişince de yeniden çiz
+  return scheme;
+}
+
+export function useAccent(): Accent {
+  return useSyncExternalStore(theme.subscribe, theme.getAccent);
 }
 
 export function useThemePreference(): ThemePreference {

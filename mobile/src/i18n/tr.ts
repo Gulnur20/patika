@@ -64,6 +64,8 @@ export const tr = {
     light: 'Açık',
     dark: 'Koyu',
     language: 'Dil',
+    color: 'Renk',
+    accents: { forest: 'Orman yeşili', sea: 'Deniz mavisi', sunset: 'Gün batımı', lavender: 'Lavanta' },
   },
 
   map: {
