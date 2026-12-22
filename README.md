@@ -66,7 +66,7 @@ dotnet test                                       # testler
 cd ../mobile; npm install; npx expo start         # QR kodu Expo Go ile okut
 ```
 
-API örnekleri: [`Patika.Api.http`](backend/src/Patika.Api/Patika.Api.http) · Yayına alma (Render + Neon + APK): [`docs/yayin.md`](docs/yayin.md)
+API dokümantasyonu: http://localhost:5083/docs (Scalar, denenebilir; JSON: `/openapi/v1.json`) · API örnekleri: [`Patika.Api.http`](backend/src/Patika.Api/Patika.Api.http) · Yayına alma (Render + Neon + APK): [`docs/yayin.md`](docs/yayin.md)
 
 ---
 

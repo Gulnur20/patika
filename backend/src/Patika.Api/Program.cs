@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Patika.Api.Commands;
 using Patika.Api.Endpoints;
+using Patika.Api.OpenApi;
 using Patika.Api.Services;
 using Patika.Application;
 using Patika.Application.Abstractions;
@@ -28,8 +29,8 @@ if (command is not null)
         ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning"
     });
 
-// OpenAPI: API'nin "kullanım kılavuzu"nu (/openapi/v1.json) otomatik üretir.
-builder.Services.AddOpenApi();
+// OpenAPI: API'nin "kullanım kılavuzu"nu (/openapi/v1.json) otomatik üretir; /docs onu sayfa olarak gösterir.
+builder.Services.AddPatikaOpenApi();
 
 // JSON'da zorluk 1/2/3 yerine "Easy"/"Moderate"/"Hard" yazılsın.
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -112,8 +113,6 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
     app.UseForwardedHeaders(); // en başta: sonraki her şey gerçek IP'yi ve https'i görsün
 
-if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
 
 // Geliştirmede ve Docker'da (Database__MigrateOnStartup=true): veritabanını son migration'a getir.
 // Gerçek yayında bunu ayrı ve kontrollü bir adımda yapmak daha güvenli, o yüzden varsayılan kapalı.
@@ -167,6 +166,7 @@ app.MapNotificationEndpoints();
 app.MapListEndpoints();
 app.MapUserEndpoints();
 app.MapWebPages();
+app.MapPatikaDocs();
 
 app.Run();
 

@@ -13,7 +13,7 @@ API **Render**'da (ücretsiz), veritabanı **Neon**'da (ücretsiz, kalıcı), uy
 
 1. [render.com](https://render.com) → **New → Blueprint** → bu depoyu seç. Ayarlar [`render.yaml`](../render.yaml)'dan gelir.
 2. `ConnectionStrings__Patika` sorulunca Neon adresini yapıştır → **Deploy**.
-3. Açılınca `https://patika-api.onrender.com/health` → `"status":"ok"`. Tablolar ilk açılışta kurulur.
+3. Açılınca `https://patika-api.onrender.com/health` → `"status":"ok"`. Tablolar ilk açılışta kurulur. API dokümantasyonu `https://patika-api.onrender.com/docs` adresinde (kapatmak için `Docs__Enabled=false`).
 
 ### E-posta (Brevo, ücretsiz)
 
