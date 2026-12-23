@@ -1,14 +1,10 @@
 # Patika 🥾
 
 [![CI](https://github.com/Gulnur20/patika/actions/workflows/ci.yml/badge.svg)](https://github.com/Gulnur20/patika/actions/workflows/ci.yml)
-![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
-![iOS](https://img.shields.io/badge/iOS-000000?logo=apple&logoColor=white)
-![Expo](https://img.shields.io/badge/Expo_SDK_58-000020?logo=expo&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![.NET 10](https://img.shields.io/badge/.NET_10-512BD4?logo=dotnet&logoColor=white)
-![PostGIS](https://img.shields.io/badge/PostgreSQL_+_PostGIS-4169E1?logo=postgresql&logoColor=white)
 
 Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma göre yakındaki rotaları bulan** bir Android ve iPhone uygulaması.
+
+Android · iOS · Expo · TypeScript · .NET 10 · PostgreSQL + PostGIS
 
 <p align="center">
   <img src="docs/ekranlar/rota.jpg" width="250" alt="Rota kartı ve yükseklik profili">
