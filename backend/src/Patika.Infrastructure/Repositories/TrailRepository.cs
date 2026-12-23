@@ -197,6 +197,27 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         return new OwnerStatsData(allTime, recent, longest);
     }
 
+    public async Task<OwnerYearData> GetOwnerYearDataAsync(Guid userId, DateTime previousStartUtc, DateTime startUtc,
+        DateTime endUtc, CancellationToken ct = default)
+    {
+        var mine = db.Trails.Where(t => t.UserId == userId && !t.IsPlanned);
+
+        var rows = await mine
+            .AsNoTracking()
+            .Where(t => t.CreatedAt >= previousStartUtc && t.CreatedAt < endUtc)
+            .Select(t => new TrailStatRow(t.CreatedAt, t.DistanceMeters, t.ElevationGainMeters, t.DurationSeconds))
+            .ToListAsync(ct);
+
+        var year = mine.Where(t => t.CreatedAt >= startUtc && t.CreatedAt < endUtc);
+        var longest = (await ToSummariesAsync(
+            year.OrderByDescending(t => t.DistanceMeters).ThenBy(t => t.Id).Take(1), ct)).FirstOrDefault();
+        var highest = (await ToSummariesAsync(
+            year.Where(t => t.ElevationGainMeters > 0).OrderByDescending(t => t.ElevationGainMeters).ThenBy(t => t.Id).Take(1),
+            ct)).FirstOrDefault();
+
+        return new OwnerYearData(rows, longest, highest);
+    }
+
     public async Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default) =>
         // Sahiplik kontrolü sorgunun içinde: "DELETE ... WHERE id = @id AND user_id = @userId".
         await db.Trails.Where(t => t.Id == id && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;

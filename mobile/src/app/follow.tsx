@@ -15,11 +15,14 @@ import {
   buildRoute,
   directionName,
   locateOnRoute,
+  reminderDue,
+  spokenDistance,
   updateFollowState,
   type LatLon,
   type Progress,
   type Route,
 } from '@/features/follow/routeProgress';
+import { followVoice, useFollowVoice } from '@/features/follow/voice';
 import { offlineTrails } from '@/features/offline/store';
 import { useRecording } from '@/features/recording/store';
 import { startTracking } from '@/features/recording/tracker';
@@ -56,6 +59,7 @@ export default function FollowScreen() {
   const [following, setFollowing] = useState(true); // harita konumu takip ediyor mu
   const followingRef = useRef(true);
   const rec = useRecording();
+  const voiceOn = useFollowVoice();
 
   // Rota ve çizgisi. Telefona indirildiyse oradan: dağda internet olmayabilir, beklemeden açılır.
   useEffect(() => {
@@ -96,6 +100,14 @@ export default function FollowScreen() {
     let armed = false; // rotaya hiç yaklaşmadan (ör. otoparkta) "saptın" denmesin
     let previousAlong: number | undefined;
     let done = false;
+    let lastAlertAt = 0; // son sapma uyarısının zamanı (hatırlatmalar bundan 45 sn sonra)
+
+    // "Rota kuzeydoğu yönünde, 60 metre uzakta": o anki dilde, birimler yazıyla.
+    const where = (p: Progress, from: LatLon) =>
+      [
+        spokenDistance(p.distanceToRoute, t.follow.voice, t.format.decimal),
+        directionName(from, p.nearest, t.follow.directions),
+      ] as const;
 
     (async () => {
       const permission = await Location.requestForegroundPermissionsAsync();
@@ -127,7 +139,20 @@ export default function FollowScreen() {
           const next = updateFollowState(followState, p.distanceToRoute);
           followState = next;
           setOffRoute(next.offRoute);
-          if (next.justLeft) Vibration.vibrate([0, 500, 250, 500]); // uzun-kısa-uzun: fark edilsin
+          const now = Date.now();
+          if (next.justLeft) {
+            Vibration.vibrate([0, 500, 250, 500]); // uzun-kısa-uzun: fark edilsin
+            followVoice.say(t.follow.voice.left(...where(p, position)));
+            lastAlertAt = now;
+          } else if (reminderDue(next.offRoute, lastAlertAt, now)) {
+            // Hâlâ dışarıdaysan tekrar hatırlat: ilk uyarı cepte duyulmamış olabilir.
+            Vibration.vibrate([0, 400]);
+            followVoice.say(t.follow.voice.stillOff(...where(p, position)));
+            lastAlertAt = now;
+          } else if (next.justBack) {
+            Vibration.vibrate(150);
+            followVoice.say(t.follow.voice.back);
+          }
 
           // Bitiş: rotada ve sona 30 m'den yakın. (Döngü rotada başlangıç da sona yakın; ilerleme yarıyı
           // geçmeden sayılmaz.)
@@ -135,6 +160,7 @@ export default function FollowScreen() {
             done = true;
             setFinished(true);
             Vibration.vibrate(400);
+            followVoice.say(t.follow.voice.finished);
           }
         },
       );
@@ -144,6 +170,7 @@ export default function FollowScreen() {
     return () => {
       stopped = true;
       subscription?.remove();
+      followVoice.stop();
     };
   }, [route]);
 
@@ -192,6 +219,15 @@ export default function FollowScreen() {
           <Text style={styles.title} numberOfLines={1}>
             🧭 {trail?.title ?? t.follow.loading}
           </Text>
+          <Pressable
+            onPress={() => followVoice.set(!voiceOn)}
+            hitSlop={12}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: voiceOn }}
+            accessibilityLabel={voiceOn ? t.follow.voiceOnA11y : t.follow.voiceOffA11y}
+          >
+            <Text style={styles.voice}>{voiceOn ? '🔊' : '🔇'}</Text>
+          </Pressable>
           <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.follow.stopA11y}>
             <Text style={styles.close}>✕</Text>
           </Pressable>
@@ -342,6 +378,7 @@ const styles = themed(() => StyleSheet.create({
   },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   close: { fontSize: 20, color: colors.muted, paddingLeft: 12 },
+  voice: { fontSize: 20, paddingLeft: 12 },
   banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, elevation: 4 },
   bannerOk: { backgroundColor: colors.successBackground },
   bannerWarn: { backgroundColor: colors.dangerBackground },

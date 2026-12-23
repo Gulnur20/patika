@@ -7,6 +7,8 @@ import {
   buildRoute,
   directionName,
   locateOnRoute,
+  reminderDue,
+  spokenDistance,
   updateFollowState,
 } from './routeProgress.ts';
 import { tr } from '../../i18n/tr.ts';
@@ -69,7 +71,23 @@ test('sapma uyarısı: tek GPS sıçraması uyarmaz, iki konum dışarıdaysa bi
   s = updateFollowState(s, 40);
   assert.equal(s.offRoute, true); // 30 m'ye inmeden uyarı kalkmaz
   s = updateFollowState(s, 20);
-  assert.equal(s.offRoute, false);
+  assert.deepEqual([s.offRoute, s.justBack], [false, true]); // "rotaya döndün"
+  s = updateFollowState(s, 10);
+  assert.equal(s.justBack, false); // bir kez söylenir
+});
+
+test("sesli hatırlatma: sapmışken 45 saniyede bir", () => {
+  assert.equal(reminderDue(true, 0, 44_000), false);
+  assert.equal(reminderDue(true, 0, 45_000), true);
+  assert.equal(reminderDue(false, 0, 90_000), false);
+});
+
+test("sesle okunan mesafe", () => {
+  const words = tr.follow.voice;
+  assert.equal(spokenDistance(63, words), "60 metre");
+  assert.equal(spokenDistance(3, words), "10 metre");
+  assert.equal(spokenDistance(1260, words), "1,3 kilometre");
+  assert.equal(spokenDistance(2000, words), "2 kilometre");
 });
 
 test('pusula yönleri', () => {

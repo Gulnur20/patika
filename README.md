@@ -34,7 +34,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Kişisel rekor:** Kaydedilen yürüyüş, aynı rotadaki önceki yürüyüşlerle karşılaştırılıyor (başı-sonu 150 m, uzunluk ±%15, iki çizgi birbirine her yerde 100 m'den yakın); "geçen seferden 6 dk hızlısın 🏆".
 - **Isı haritası:** Bütün yürüyüşler yarı saydam çizgilerle tek haritada, sık yürünen yol koyulaşıyor; sunucu çizgileri Douglas-Peucker ile 15.000 noktanın altına sadeleştiriyor.
 - **Rota planlama:** Haritaya dokunarak çizilen rota sunucuda ~30 m'de bir sıklaştırılıp yüksekliği uydu verisinden (SRTM) alınıyor; yokuş, süre ve zorluk hesaplanıyor, istatistiklere sayılmıyor. Yükseklik servisi cevap vermezse rota yüksekliksiz kaydediliyor.
-- **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.
+- **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor ve sesli uyarıyor ("rota kuzeyde, 60 metre uzakta"), dışarıda kaldıkça 45 sn'de bir hatırlatıyor, dönünce "rotaya döndün" diyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.
 - **Çevrimdışı rota:** Rota ve sadece çizginin 300 m çevresindeki harita kareleri (z12–16) telefona iniyor; harita ve takip internetsiz çalışıyor, ortak kareler rotalar arasında paylaşılıp silerken korunuyor.
 - **Hava durumu ve gün batımı:** Open-Meteo sunucu üzerinden, ~1 km'lik karelerle 30 dk önbellekli; "şimdi başlarsan karanlıkta kalırsın" uyarısı rotanın yerel saatiyle.
 - **Rota yorumları:** 1–5 yıldız ve isteğe bağlı not; kullanıcı başına tek yorum (`ON CONFLICT DO UPDATE` + benzersiz indeks + CHECK kısıtı), kendi rotasını puanlayamaz, gizli rotada yorumlar da gizli.
@@ -49,6 +49,7 @@ Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma gör
 - **Rota önerileri ("Senin için"):** Son 20 yürüyüşün ortanca uzunluğu ve yokuşundan %15 fazlası hedefleniyor; yakındaki (GiST) açık rotalar uzunluk (oran olarak), yokuş, yakınlık ve yorumlarla (az yorumda etkisi zayıf) puanlanıyor, kendi ve yorum yaptığın rotalar çıkıyor. Konum yoksa son yürüyüşün başladığı yer, geçmiş yoksa yakındaki beğenilen rotalar.
 - **Paylaşım kartı:** Yürüyüş, tema renginde kare bir resim olarak paylaşılıyor (rotanın şekli SVG ile, enleme göre düzeltilmiş; ölçüler, tarih); görünüm react-native-view-shot ile 1080 px PNG'ye çevriliyor.
 - **Aylık hedef:** "Bu ay 50 km" gibi hedef; ilerleme çubuğu, ayın gününe göre önde/geride bilgisi ve günde kaç km gerektiği.
+- **Yıl özeti:** Yılın toplamları, art arda yürünen en uzun gün serisi, en sevilen gün ve ay, yılın en uzun ve en çok tırmanılan yürüyüşü kaydırmalı kartlarda; mesafe ve tırmanış Likya Yolu, maraton, Everest gibi ölçülerle karşılaştırılıyor, son kart resim olarak paylaşılıyor. Gün ve yıl sınırı kullanıcının saat dilimine göre.
 - **Rota listeleri:** "Yaz rotaları" gibi listeler; herkese açık olanlar profilde görünüyor. Başkasının gizli rotası listeye eklenemiyor, sonradan gizlenen rota başkalarına sayılmıyor ve gösterilmiyor; liste ya da rota silinince kayıtlar cascade ile gidiyor.
 
 ## Çalıştırma

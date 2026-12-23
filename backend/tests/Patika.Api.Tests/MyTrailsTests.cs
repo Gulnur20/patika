@@ -68,6 +68,39 @@ public class MyTrailsTests(PatikaApiFactory api)
     }
 
     [Fact]
+    public async Task Year_SumsThisYearsWalks_AndPicksLongestAndHighest()
+    {
+        var (me, _) = await api.CreateUserClientAsync("yillik");
+        var (other, _) = await api.CreateUserClientAsync("yillikbaska");
+        await CreateAsync(me, Trail("Kısa"));
+        var longest = await CreateAsync(me, Trail("Uzun", isPublic: false, latStep: 0.03));
+        await CreateAsync(other, Trail("Başkasının"));
+
+        var review = await me.GetFromJsonAsync<YearReviewResponse>("/api/trails/mine/year?tz=UTC", PatikaApiFactory.Json);
+
+        Assert.Equal(DateTime.UtcNow.Year, review!.Year);
+        Assert.Equal(2, review.Totals.TrailCount);
+        Assert.Equal(1, review.ActiveDays);
+        Assert.Equal(1, review.LongestStreakDays);
+        Assert.Equal(DateTime.UtcNow.Month, review.BusiestMonth);
+        Assert.Equal(longest.Id, review.Longest!.Id);
+        Assert.NotNull(review.HighestClimb);
+        Assert.Equal(PeriodStats.Empty, review.PreviousYear);
+    }
+
+    [Fact]
+    public async Task Year_FutureYearOrBadTimeZone_Returns400_WithoutLogin_Returns401()
+    {
+        var (me, _) = await api.CreateUserClientAsync("yilhata");
+        var next = DateTime.UtcNow.Year + 1;
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await me.GetAsync($"/api/trails/mine/year?year={next}&tz=UTC")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await me.GetAsync("/api/trails/mine/year?year=1999")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await me.GetAsync("/api/trails/mine/year?tz=Mars/Olympus")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/trails/mine/year")).StatusCode);
+    }
+
+    [Fact]
     public async Task MineList_IncludesRealDuration()
     {
         var (me, _) = await api.CreateUserClientAsync("sure");

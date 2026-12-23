@@ -25,6 +25,12 @@ public interface ITrailService
     Task<TrailStatsResponse> GetMyStatsAsync(TimeZoneInfo timeZone, CancellationToken ct = default);
 
     /// <summary>
+    /// "2026'da 340 km yürüdün": bir yılın özeti, kullanıcının saat dilimine göre. year verilmezse bu yıl.
+    /// Yıl geçersizse (gelecek ya da 2000'den önce) null.
+    /// </summary>
+    Task<YearReviewResponse?> GetMyYearAsync(int? year, TimeZoneInfo timeZone, CancellationToken ct = default);
+
+    /// <summary>
     /// Kendi yürüyüşümü aynı rotadaki önceki yürüyüşlerimle karşılaştırır. Rota yoksa, başkasınınsa,
     /// planlanmışsa ya da süresi bilinmiyorsa null.
     /// </summary>
@@ -125,6 +131,18 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var since = TrailStatsCalculator.WindowStartUtc(now, timeZone);
         var data = await trails.GetOwnerStatsAsync(currentUser.RequireUserId(), since, ct);
         return TrailStatsCalculator.Build(data, now, timeZone);
+    }
+
+    public async Task<YearReviewResponse?> GetMyYearAsync(int? year, TimeZoneInfo timeZone, CancellationToken ct = default)
+    {
+        var current = YearReviewCalculator.CurrentYear(clock.GetUtcNow().UtcDateTime, timeZone);
+        var y = year ?? current;
+        if (y < YearReviewCalculator.FirstYear || y > current) return null;
+
+        var (start, end) = YearReviewCalculator.YearRange(y, timeZone);
+        var (previousStart, _) = YearReviewCalculator.YearRange(y - 1, timeZone);
+        var data = await trails.GetOwnerYearDataAsync(currentUser.RequireUserId(), previousStart, start, end, ct);
+        return YearReviewCalculator.Build(y, data, timeZone);
     }
 
     public async Task<TrailRecordResponse?> GetMyRecordAsync(Guid id, CancellationToken ct = default)

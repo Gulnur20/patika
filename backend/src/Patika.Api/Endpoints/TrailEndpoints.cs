@@ -45,6 +45,29 @@ public static class TrailEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Yıllık özetim: /api/trails/mine/year?year=2026&tz=Europe/Istanbul (year verilmezse bu yıl).
+        group.MapGet("/mine/year", async (int? year, string? tz, ITrailService trails, CancellationToken ct) =>
+        {
+            if (!TrailStatsCalculator.TryResolveTimeZone(tz, out var timeZone))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["tz"] = [Lang.Pick("Saat dilimi tanınmadı. Örnek: Europe/Istanbul", "Unknown time zone. Example: Europe/Istanbul")]
+                });
+
+            var review = await trails.GetMyYearAsync(year, timeZone, ct);
+            return review is null
+                ? Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["year"] = [Lang.Pick("Bu yılın özeti gösterilemez.", "No review for this year.")]
+                })
+                : Results.Ok(review);
+        })
+        .RequireAuthorization()
+        .WithName("GetMyYearReview")
+        .Produces<YearReviewResponse>()
+        .ProducesValidationProblem()
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // Isı haritam: bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil, sadece bana).
         group.MapGet("/mine/heatmap", async (ITrailService trails, CancellationToken ct) =>
             Results.Ok(await trails.GetMyHeatmapAsync(ct)))

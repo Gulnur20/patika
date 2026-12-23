@@ -112,16 +112,40 @@ export type FollowState = { offRoute: boolean; outsideCount: number };
 
 export const INITIAL_FOLLOW_STATE: FollowState = { offRoute: false, outsideCount: 0 };
 
-/** Yeni konuma göre "sapmış mı?" durumunu günceller. justLeft: şimdi saptı (titreşim anı). */
-export function updateFollowState(state: FollowState, distanceToRoute: number): FollowState & { justLeft: boolean } {
+/** Rotanın dışında kalmaya devam edersen uyarı bu aralıkla tekrarlanır (telefon cepteyken ilki duyulmamış olabilir). */
+export const OFF_ROUTE_REMINDER_MS = 45_000;
+
+/**
+ * Yeni konuma göre "sapmış mı?" durumunu günceller. justLeft: şimdi saptı (titreşim ve sesli uyarı anı),
+ * justBack: sapmışken rotaya geri döndü.
+ */
+export function updateFollowState(
+  state: FollowState,
+  distanceToRoute: number,
+): FollowState & { justLeft: boolean; justBack: boolean } {
   if (state.offRoute) {
     return distanceToRoute <= BACK_ON_ROUTE_M
-      ? { offRoute: false, outsideCount: 0, justLeft: false }
-      : { ...state, justLeft: false };
+      ? { offRoute: false, outsideCount: 0, justLeft: false, justBack: true }
+      : { ...state, justLeft: false, justBack: false };
   }
   const outsideCount = distanceToRoute > OFF_ROUTE_M ? state.outsideCount + 1 : 0;
   const offRoute = outsideCount >= OFF_ROUTE_FIXES;
-  return { offRoute, outsideCount, justLeft: offRoute };
+  return { offRoute, outsideCount, justLeft: offRoute, justBack: false };
+}
+
+/** Sapmışken son uyarıdan beri yeterince zaman geçti mi? (Sesli hatırlatma için.) */
+export function reminderDue(offRoute: boolean, lastAlertAt: number, now: number) {
+  return offRoute && now - lastAlertAt >= OFF_ROUTE_REMINDER_MS;
+}
+
+/**
+ * Sesle okunacak mesafe: 10 metreye yuvarlanmış metre, 1 km'den sonra 0,1 km'ye yuvarlanmış kilometre.
+ * "60 m" yazısını telefon "altmış em" diye okuyabildiği için birimi yazıyla veriyoruz.
+ */
+export function spokenDistance(meters: number, words: { meters: (n: number) => string; km: (n: string) => string }, decimal = ',') {
+  if (meters < 1000) return words.meters(Math.max(10, Math.round(meters / 10) * 10));
+  const km = Math.round(meters / 100) / 10;
+  return words.km(Number.isInteger(km) ? String(km) : String(km).replace('.', decimal));
 }
 
 /**

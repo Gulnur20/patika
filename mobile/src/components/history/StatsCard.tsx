@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { MonthlyBars } from '@/components/MonthlyBars';
@@ -14,6 +15,7 @@ import { styles } from './styles';
 /** "Bu ay 12,4 km yürüdün" + aylık hedef + son 6 ay grafiği + tüm zamanlar. */
 export function StatsCard({ stats, accountId }: { stats: TrailStats; accountId: string }) {
   const { thisMonth, allTime, longest } = stats;
+  const [year] = useState(() => new Date().getFullYear());
   return (
     <View style={styles.card}>
       <Text style={styles.muted}>{t.history.thisMonth}</Text>
@@ -43,9 +45,14 @@ export function StatsCard({ stats, accountId }: { stats: TrailStats; accountId: 
         </Text>
       )}
       {allTime.trailCount > 0 && (
-        <Pressable onPress={() => router.push('/heatmap')} style={styles.heatmapButton} accessibilityRole="button">
-          <Text style={styles.heatmapText}>{t.heatmap.open}</Text>
-        </Pressable>
+        <View style={styles.cardButtons}>
+          <Pressable onPress={() => router.push('/year')} style={styles.heatmapButton} accessibilityRole="button">
+            <Text style={styles.heatmapText} numberOfLines={1}>{t.yearReview.open(year)}</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/heatmap')} style={styles.heatmapButton} accessibilityRole="button">
+            <Text style={styles.heatmapText} numberOfLines={1}>{t.heatmap.open}</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );

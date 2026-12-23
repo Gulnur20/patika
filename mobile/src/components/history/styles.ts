@@ -51,8 +51,10 @@ export const styles = themed(() => StyleSheet.create({
   bellText: { fontSize: 14, color: colors.text },
   bellTextUnread: { color: '#fff', fontWeight: '700' },
   verifyLink: { fontSize: 13, fontWeight: '600', color: colors.warning, marginTop: 6 },
+  cardButtons: { flexDirection: 'row', gap: 8, marginTop: 12 },
   heatmapButton: {
-    marginTop: 12,
+    flex: 1,
+    paddingHorizontal: 8,
     height: 40,
     borderRadius: 20,
     alignItems: 'center',

@@ -103,6 +103,21 @@ export type TrailStats = {
   timeZone: string;
 };
 
+/** "2026 özetin": bir yılın toplamları, kullanıcının saat dilimine göre. */
+export type YearReview = {
+  year: number;
+  totals: PeriodStats;
+  previousYear: PeriodStats;
+  months: MonthStats[]; // 12 ay, Ocak-Aralık
+  activeDays: number;
+  longestStreakDays: number;
+  busiestMonth: number | null; // 1-12
+  favoriteWeekday: number | null; // 0 Pazar … 6 Cumartesi
+  longest: TrailSummary | null;
+  highestClimb: TrailSummary | null;
+  timeZone: string;
+};
+
 export type PagedResult<T> = {
   items: T[];
   page: number;
@@ -498,6 +513,15 @@ export const api = {
   getMyStats: () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return request<TrailStats>(`/api/trails/mine/stats${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`);
+  },
+
+  /** Yıllık özet. year verilmezse bu yıl. Yıl sınırı telefonun saat dilimine göre. */
+  getMyYear: (year?: number) => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const params = new URLSearchParams();
+    if (year) params.set('year', String(year));
+    if (tz) params.set('tz', tz);
+    return request<YearReview>(`/api/trails/mine/year?${params.toString()}`);
   },
 
   /** "Senin için" önerileri. Konum verilmezse sunucu son yürüyüşün başladığı yere göre önerir. */

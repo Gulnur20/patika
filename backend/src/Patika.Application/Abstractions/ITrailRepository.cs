@@ -31,6 +31,13 @@ public interface ITrailRepository
     Task<OwnerStatsData> GetOwnerStatsAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
     /// <summary>
+    /// Yıllık özet için: previousStartUtc..endUtc arasındaki yürüyüşlerin hafif satırları (geçen yıl karşılaştırma
+    /// için), ayrıca startUtc..endUtc arasındaki en uzun ve en çok tırmanılan yürüyüş.
+    /// </summary>
+    Task<OwnerYearData> GetOwnerYearDataAsync(Guid userId, DateTime previousStartUtc, DateTime startUtc, DateTime endUtc,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// "Aynı rotayı daha önce yürüdüm mü?" için adaylar: kullanıcının başlangıcı yakın, uzunluğu bu aralıkta,
     /// süresi bilinen yürüyüşleri (planlananlar ve verilen rota hariç). Asıl karşılaştırma RouteMatcher'da.
     /// </summary>
