@@ -343,12 +343,8 @@ export default function ExploreScreen() {
         )}
       </OsmMap>
 
+      {/* Üstte sadece arama, zorluk seçimi ve küçük bir durum etiketi: harita görünsün. */}
       <View style={[styles.top, { top: insets.top + 12 }]}>
-        <View style={styles.card}>
-          <Text style={styles.title}>Patika 🥾</Text>
-          <SearchStatus search={search} onRetry={() => setReloadKey((k) => k + 1)} />
-        </View>
-
         {/* İsimle arama: sonuca dokununca rota seçilir ve harita ona gider (uzakta olsa bile). */}
         <TrailSearch near={center} onPick={(picked) => void select(picked)} onOpenChange={setSearchOpen} />
 
@@ -362,11 +358,15 @@ export default function ExploreScreen() {
           </View>
         )}
 
-        {movedAway && !searchOpen && (
-          <Pressable style={styles.searchHere} onPress={() => mapCenter && setChosenCenter(mapCenter)}>
-            <Text style={styles.searchHereText}>{t.map.searchHere}</Text>
-          </Pressable>
-        )}
+        {/* Durum etiketi ("23 rota · 10 km içinde"); harita başka yere kaydırılınca "Bu bölgede ara" olur. */}
+        {!searchOpen &&
+          (movedAway ? (
+            <Pressable style={styles.pill} onPress={() => mapCenter && setChosenCenter(mapCenter)}>
+              <Text style={styles.searchHereText}>{t.map.searchHere}</Text>
+            </Pressable>
+          ) : (
+            <SearchStatus search={search} onRetry={() => setReloadKey((k) => k + 1)} />
+          ))}
       </View>
 
       {spot && !selected && <SpotList trails={spot} onClose={() => setSpot(null)} />}
@@ -435,26 +435,28 @@ function SpotList({ trails, onClose }: { trails: MapTrail[]; onClose: () => void
 function SearchStatus({ search, onRetry }: { search: Search; onRetry: () => void }) {
   if (search.status === 'loading') {
     return (
-      <View style={styles.row}>
+      <View style={[styles.pill, styles.row]}>
         <ActivityIndicator size="small" color={colors.primary} />
-        <Text style={styles.subtitle}>  {t.map.searching}</Text>
+        <Text style={styles.pillText}>  {t.map.searching}</Text>
       </View>
     );
   }
   if (search.status === 'error') {
     return (
-      <Pressable onPress={onRetry}>
-        <Text style={[styles.subtitle, { color: colors.warning }]}>{search.message}</Text>
-        <Text style={[styles.subtitle, { color: colors.primary, fontWeight: '600' }]}>{t.common.retry}</Text>
+      <Pressable onPress={onRetry} style={[styles.pill, styles.pillError]}>
+        <Text style={[styles.pillText, { color: colors.warning }]} numberOfLines={2}>
+          {search.message}
+        </Text>
+        <Text style={[styles.pillText, { color: colors.primaryDark, fontWeight: '700' }]}>{t.common.retry}</Text>
       </Pressable>
     );
   }
   return (
-    <Text style={styles.subtitle}>
-      {search.total === 0
-        ? t.map.noneNearby(RADIUS_KM)
-        : t.map.found(RADIUS_KM, search.total)}
-    </Text>
+    <View style={styles.pill}>
+      <Text style={styles.pillText}>
+        {search.total === 0 ? t.map.noneNearby(RADIUS_KM) : t.map.found(RADIUS_KM, search.total)}
+      </Text>
+    </View>
   );
 }
 
@@ -471,23 +473,23 @@ const shadow = { elevation: 4 }; // Android gölgesi
 const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   top: { position: 'absolute', left: 12, right: 12, gap: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, ...shadow },
   row: { flexDirection: 'row', alignItems: 'center' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 14, color: colors.muted, marginTop: 4 },
+  // Küçük yuvarlak etiket: durum ya da "Bu bölgede ara".
+  pill: {
+    alignSelf: 'center',
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    ...shadow,
+  },
+  pillError: { alignItems: 'center', maxWidth: '90%' },
+  pillText: { fontSize: 13, color: colors.muted },
   chips: { flexDirection: 'row', gap: 8 },
   chip: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, ...shadow },
   chipActive: { backgroundColor: colors.primary },
   chipText: { fontSize: 14, color: colors.text, fontWeight: '600' },
   chipTextActive: { color: '#fff' },
-  searchHere: {
-    alignSelf: 'center',
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    ...shadow,
-  },
   searchHereText: { fontSize: 14, fontWeight: '600', color: colors.primaryDark },
   planButton: {
     position: 'absolute',

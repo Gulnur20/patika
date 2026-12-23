@@ -76,7 +76,7 @@ export const en: Strings = {
 
   map: {
     searching: 'Looking for trails nearby…',
-    noneNearby: (km: number) => `No trails within ${km} km. Record the first one! 🥾`,
+    noneNearby: (km: number) => `No trails within ${km} km`,
     found: (km: number, count: number) => `${plural(count, 'trail', 'trails')} within ${km} km`,
     all: 'All',
     searchHere: '🔍 Search this area',
@@ -99,6 +99,8 @@ export const en: Strings = {
     gpxShare: 'Share the trail as a GPX file',
     share: 'Share ↗',
     shareA11y: 'Share the trail',
+    details: 'Details ⌄',
+    less: 'Less ⌃',
   },
 
   offline: {

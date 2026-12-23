@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ElevationChart } from '@/components/ElevationChart';
 import { MAP_ATTRIBUTION_HEIGHT } from '@/components/OsmMap';
@@ -18,8 +19,9 @@ import { FavoriteButton, ListButton, OfflineButton, ShareButton } from './TrailC
 import { ConditionSummary, RecordLine, ReviewSummary } from './TrailCardSummaries';
 
 /**
- * Haritada seçilen rotanın kartı: ad, ölçüler, yorum ve yol durumu özeti, hava durumu, düğmeler,
- * yükseklik grafiği ve fotoğraflar. Parçaları TrailCardButtons ve TrailCardSummaries'te.
+ * Haritada seçilen rotanın kartı. Kısa açılır: ad, ölçüler, ciddi yol uyarısı ve düğmeler; haritayı kapatmasın.
+ * "Ayrıntılar" ile kart içinde kayan bölüm açılır: rekor, yorumlar, yol durumu, hava, yükseklik grafiği,
+ * fotoğraflar. Parçaları TrailCardButtons ve TrailCardSummaries'te.
  */
 export function TrailCard({
   trail,
@@ -41,6 +43,9 @@ export function TrailCard({
   onScrub: (point: ProfilePoint | null) => void;
   onClose: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const { height } = useWindowDimensions();
+
   return (
     <View style={styles.trailCard}>
       <View style={styles.row}>
@@ -81,12 +86,7 @@ export function TrailCard({
           value={formatMinutes(trail.estimatedMinutes)}
         />
       </View>
-      {isMine && !trail.isPlanned && trail.durationSeconds != null && (
-        <RecordLine trailId={trail.id} durationSeconds={trail.durationSeconds} />
-      )}
-      <ReviewSummary trail={trail} isMine={isMine} />
-      <ConditionSummary trail={trail} />
-      <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
+      <ConditionSummary trail={trail} onlySerious />
       <View style={styles.actions}>
         <Pressable
           style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
@@ -98,12 +98,34 @@ export function TrailCard({
         <OfflineButton trailId={trail.id} />
         <ListButton trail={trail} />
       </View>
-      {profile && (
-        <View style={styles.profile}>
-          <ElevationChart profile={profile} onScrub={onScrub} />
-        </View>
+
+      <Pressable
+        onPress={() => setExpanded((v) => !v)}
+        style={styles.toggle}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+      >
+        <Text style={styles.toggleText}>{expanded ? t.trail.less : t.trail.details}</Text>
+      </Pressable>
+
+      {expanded && (
+        // Ekranın en fazla ~%40'ı: harita ve rota çizgisi görünür kalsın.
+        <ScrollView style={{ maxHeight: height * 0.4 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+          {isMine && !trail.isPlanned && trail.durationSeconds != null && (
+            <RecordLine trailId={trail.id} durationSeconds={trail.durationSeconds} />
+          )}
+          <ReviewSummary trail={trail} isMine={isMine} />
+          <ConditionSummary trail={trail} />
+          <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
+          {profile && (
+            <View style={styles.profile}>
+              <ElevationChart profile={profile} onScrub={onScrub} />
+            </View>
+          )}
+          <PhotoStrip trailId={trail.id} state={photos} canAdd={signedIn} onOpen={onOpenPhoto} />
+        </ScrollView>
       )}
-      <PhotoStrip trailId={trail.id} state={photos} canAdd={signedIn} onOpen={onOpenPhoto} />
     </View>
   );
 }
@@ -150,4 +172,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   followText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  toggle: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
+  toggleText: { fontSize: 14, fontWeight: '600', color: colors.primaryDark },
 }));

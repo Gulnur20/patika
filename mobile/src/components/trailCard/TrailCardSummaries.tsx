@@ -41,12 +41,17 @@ export function openConditions(trail: TrailSummary) {
   router.push({ pathname: '/conditions', params: { trailId: trail.id, title: trail.title } });
 }
 
-/** Yol uyarıları: "⛔ Yol kapalı · 3 kişi · 2 gün önce" (en fazla 2 satır), yoksa "Durum bildir ›". */
-export function ConditionSummary({ trail }: { trail: TrailSummary }) {
+/**
+ * Yol uyarıları: "⛔ Yol kapalı · 3 kişi · 2 gün önce" (en fazla 2 satır), yoksa "Durum bildir ›".
+ * onlySerious: kısa kartta sadece ciddi uyarılar (yol kapalı, hasarlı); yoksa hiç yer kaplamaz.
+ */
+export function ConditionSummary({ trail, onlySerious = false }: { trail: TrailSummary; onlySerious?: boolean }) {
   const state = useConditions(trail.id);
   if (state?.status !== 'done') return null; // yüklenirken ya da internet yokken yer kaplamasın
 
-  const groups = groupConditions(state.items);
+  const all = groupConditions(state.items);
+  const groups = onlySerious ? all.filter((g) => isSerious(g.type)) : all;
+  if (onlySerious && groups.length === 0) return null;
   const shown = groups.slice(0, 2);
   const now = state.loadedAt;
 
@@ -68,12 +73,14 @@ export function ConditionSummary({ trail }: { trail: TrailSummary }) {
           {g.latest.note ? ` · “${g.latest.note}”` : ''}
         </Text>
       ))}
-      <View style={styles.reviewRow}>
-        <Text style={styles.reviewText}>{groups.length === 0 ? t.conditions.none : ''}</Text>
-        <Text style={styles.reviewMore}>
-          {groups.length > shown.length ? t.conditions.more(groups.length - shown.length) : t.conditions.open}
-        </Text>
-      </View>
+      {!onlySerious && (
+        <View style={styles.reviewRow}>
+          <Text style={styles.reviewText}>{groups.length === 0 ? t.conditions.none : ''}</Text>
+          <Text style={styles.reviewMore}>
+            {groups.length > shown.length ? t.conditions.more(groups.length - shown.length) : t.conditions.open}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }

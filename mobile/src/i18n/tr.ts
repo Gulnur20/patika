@@ -77,8 +77,8 @@ export const tr = {
 
   map: {
     searching: 'Yakındaki rotalar aranıyor…',
-    noneNearby: (km: number) => `${km} km içinde rota yok. İlk rotayı sen kaydet! 🥾`,
-    found: (km: number, count: number) => `${km} km içinde ${count} rota bulundu`,
+    noneNearby: (km: number) => `${km} km içinde rota yok`,
+    found: (km: number, count: number) => `${count} rota · ${km} km içinde`,
     all: 'Tümü',
     searchHere: '🔍 Bu bölgede ara',
     clusterA11y: (count: number) => `${count} rota, yaklaşmak için dokun`,
@@ -100,6 +100,8 @@ export const tr = {
     gpxShare: 'Rotayı GPX dosyası olarak paylaş',
     share: 'Paylaş ↗',
     shareA11y: 'Rotayı paylaş',
+    details: 'Ayrıntılar ⌄',
+    less: 'Daha az ⌃',
   },
 
   offline: {
