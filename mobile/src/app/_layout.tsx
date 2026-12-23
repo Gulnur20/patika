@@ -54,6 +54,9 @@ export default function RootLayout() {
         <Stack.Screen name="edit-list" options={{ title: t.screens.newList, presentation: 'modal' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="delete-account" options={{ title: t.screens.deleteAccount, presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ title: t.screens.settings, presentation: 'modal' }} />
+        <Stack.Screen name="goal" options={{ title: t.screens.goal, presentation: 'modal' }} />
+        <Stack.Screen name="share" options={{ title: t.screens.share, presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

@@ -11,7 +11,7 @@ import { formatBytes } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { colors, themed } from '@/lib/theme';
 
-// Rota kartının düğmeleri: favori, telefona indir, listeye ekle, GPX paylaş.
+// Rota kartının düğmeleri: favori, telefona indir, listeye ekle, paylaş (resim ya da GPX).
 
 /** ☆ / ★: rotayı "sonra yürürüm" diye kaydeder. Giriş yapılmamışsa önce giriş ekranı. */
 export function FavoriteButton({ trailId }: { trailId: string }) {
@@ -122,11 +122,22 @@ export function ListButton({ trail }: { trail: TrailSummary }) {
   );
 }
 
-/** Rotayı GPX dosyası olarak paylaşır (başka yürüyüş uygulamalarında, GPS cihazlarında açılabilir). */
-export function GpxButton({ trailId }: { trailId: string }) {
+/**
+ * Paylaş ↗: resim kartı (WhatsApp, Instagram) ya da GPX dosyası (başka yürüyüş uygulamaları, GPS cihazları).
+ * İkisi tek düğmede, kartın üst satırı kalabalık olmasın.
+ */
+export function ShareButton({ trailId }: { trailId: string }) {
   const [busy, setBusy] = useState(false);
 
-  async function share() {
+  function choose() {
+    Alert.alert(t.share.chooseTitle, t.share.chooseBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.share.asGpx, onPress: () => void shareGpx() },
+      { text: t.share.asImage, onPress: () => router.push({ pathname: '/share', params: { id: trailId } }) },
+    ]);
+  }
+
+  async function shareGpx() {
     setBusy(true);
     try {
       await shareTrailGpx(trailId);
@@ -139,14 +150,14 @@ export function GpxButton({ trailId }: { trailId: string }) {
 
   return (
     <Pressable
-      onPress={share}
+      onPress={choose}
       disabled={busy}
       hitSlop={8}
       style={styles.gpxButton}
       accessibilityRole="button"
-      accessibilityLabel={t.trail.gpxShare}
+      accessibilityLabel={t.trail.shareA11y}
     >
-      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.gpxText}>GPX ↗</Text>}
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.gpxText}>{t.trail.share}</Text>}
     </Pressable>
   );
 }

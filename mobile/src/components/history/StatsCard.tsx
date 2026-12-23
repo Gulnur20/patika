@@ -6,12 +6,13 @@ import { type TrailStats } from '@/lib/api';
 import { formatDistance, formatMinutes } from '@/lib/format';
 import { t } from '@/lib/i18n';
 
+import { GoalBar } from './GoalBar';
 import { styles } from './styles';
 
 // Aylık özet ve grafik.
 
-/** "Bu ay 12,4 km yürüdün" + son 6 ay grafiği + tüm zamanlar. */
-export function StatsCard({ stats }: { stats: TrailStats }) {
+/** "Bu ay 12,4 km yürüdün" + aylık hedef + son 6 ay grafiği + tüm zamanlar. */
+export function StatsCard({ stats, accountId }: { stats: TrailStats; accountId: string }) {
   const { thisMonth, allTime, longest } = stats;
   return (
     <View style={styles.card}>
@@ -25,6 +26,7 @@ export function StatsCard({ stats }: { stats: TrailStats }) {
           {thisMonth.durationSeconds > 0 ? ` · ${formatMinutes(thisMonth.durationSeconds / 60)}` : ''}
         </Text>
       )}
+      <GoalBar accountId={accountId} doneMeters={thisMonth.distanceMeters} />
 
       <View style={styles.chart}>
         <MonthlyBars months={stats.lastMonths} />

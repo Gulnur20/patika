@@ -164,6 +164,7 @@ export default function RecordScreen() {
         [
           { text: t.common.ok, style: 'cancel' },
           { text: t.common.showOnMap, onPress: () => showTrailOnMap(saved.id) },
+          { text: t.record.share, onPress: () => router.push({ pathname: '/share', params: { id: saved.id } }) },
         ],
       );
 

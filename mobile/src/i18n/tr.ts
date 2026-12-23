@@ -56,6 +56,9 @@ export const tr = {
     addToList: 'Listeye ekle',
     newList: 'Yeni liste',
     editList: 'Listeyi düzenle',
+    settings: 'Ayarlar',
+    goal: 'Aylık hedef',
+    share: 'Paylaş',
   },
 
   settings: {
@@ -66,6 +69,10 @@ export const tr = {
     language: 'Dil',
     color: 'Renk',
     accents: { forest: 'Orman yeşili', sea: 'Deniz mavisi', sunset: 'Gün batımı', lavender: 'Lavanta' },
+    openA11y: 'Ayarları aç',
+    look: 'Görünüm',
+    account: 'Hesap',
+    more: 'Diğer',
   },
 
   map: {
@@ -91,6 +98,8 @@ export const tr = {
     removeFavorite: 'Favorilerden çıkar',
     gpxFailed: 'GPX paylaşılamadı',
     gpxShare: 'Rotayı GPX dosyası olarak paylaş',
+    share: 'Paylaş ↗',
+    shareA11y: 'Rotayı paylaş',
   },
 
   offline: {
@@ -258,6 +267,7 @@ export const tr = {
     tooShortTitle: 'Rota çok kısa',
     tooShortBody: 'Kaydetmek için biraz daha yürümek gerekiyor (en az 2 GPS noktası).',
     savedTitle: 'Rota kaydedildi 🎉',
+    share: 'Paylaş',
     photosUploading: (count: number) => `📷 ${count} fotoğraf yükleniyor.`,
     saveFailed: 'Kaydedilemedi',
     discardPhotos: (count: number) => ` Çektiğin ${count} fotoğraf da silinecek.`,
@@ -311,8 +321,6 @@ export const tr = {
     showOnMapA11y: (title: string) => `${title}, haritada göster`,
     gpxAdded: 'Rota eklendi',
     gpxFailed: 'GPX eklenemedi',
-    gpxButton: '📥 GPX dosyasından ekle',
-    gpxButtonHint: 'Başka uygulamada kaydettiğin yürüyüşleri getir',
     gpxButtonA11y: 'GPX dosyasından yürüyüş ekle',
     gpxTooBig: 'Dosya çok büyük (en fazla 20 MB).',
     gpxWhoTitle: 'Kimler görsün?',
@@ -335,6 +343,43 @@ export const tr = {
     totalClimb: 'Toplam yokuş',
     longest: (title: string, distance: string) => `🏆 En uzun: ${title} (${distance})`,
     climb: (value: string) => ` · ${value} yokuş`,
+    saved: 'Kayıtlı rotalar',
+    tabs: { favorites: 'Favoriler', lists: 'Listeler', planned: 'Planlı', offline: 'Telefonda' },
+    gpxLink: '＋ GPX ekle',
+  },
+
+  goal: {
+    set: '🎯 Aylık hedef koy',
+    setA11y: 'Aylık mesafe hedefi koy',
+    label: (distance: string) => `🎯 Hedef ${distance}`,
+    editA11y: 'Aylık hedefi değiştir',
+    percent: (value: number) => `%${value}`,
+    reached: '🎉 Bu ayın hedefine ulaştın!',
+    perDay: (distance: string) => `Günde ~${distance} yürürsen yetişirsin`,
+    pace: { ahead: 'Planın önündesin 💪', onTrack: 'Tam yolundasın 👍', behind: 'Biraz gerdesin, yetişebilirsin' },
+    question: 'Bu ay kaç kilometre yürümek istiyorsun?',
+    hint: 'İlerlemen Geçmiş ekranında çubukla görünür. Hedef her ay baştan sayılır ve sadece bu telefonda saklanır.',
+    custom: 'Başka bir değer',
+    invalid: (max: number) => `1 ile ${max} km arasında bir sayı yaz.`,
+    save: 'Hedefi kaydet',
+    remove: 'Hedefi kaldır',
+  },
+
+  share: {
+    chooseTitle: 'Paylaş',
+    chooseBody: 'Rotayı nasıl paylaşmak istersin?',
+    asImage: 'Resim kartı',
+    asGpx: 'GPX dosyası',
+    button: 'Paylaş',
+    hint: 'Resmi WhatsApp, Instagram ya da istediğin uygulamaya gönderebilirsin.',
+    failed: 'Paylaşılamadı',
+    distance: 'Mesafe',
+    duration: 'Süre',
+    estimated: 'Tahmini',
+    climb: 'Yokuş',
+    planned: 'Planlanan rota',
+    footerMine: 'Patika ile kaydedildi',
+    footerOther: 'Patika’da keşfet',
   },
 
   plan: {

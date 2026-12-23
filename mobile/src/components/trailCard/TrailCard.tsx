@@ -14,7 +14,7 @@ import { t } from '@/lib/i18n';
 import { openProfile } from '@/lib/navigation';
 import { colors, themed } from '@/lib/theme';
 
-import { FavoriteButton, GpxButton, ListButton, OfflineButton } from './TrailCardButtons';
+import { FavoriteButton, ListButton, OfflineButton, ShareButton } from './TrailCardButtons';
 import { ConditionSummary, RecordLine, ReviewSummary } from './TrailCardSummaries';
 
 /**
@@ -48,7 +48,7 @@ export function TrailCard({
           {trail.title}
         </Text>
         <FavoriteButton trailId={trail.id} />
-        <GpxButton trailId={trail.id} />
+        <ShareButton trailId={trail.id} />
         <Pressable onPress={onClose} hitSlop={12}>
           <Text style={styles.close}>✕</Text>
         </Pressable>

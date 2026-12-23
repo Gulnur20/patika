@@ -55,6 +55,9 @@ export const en: Strings = {
     newList: 'New list',
     editList: 'Edit list',
     notifications: 'Notifications',
+    settings: 'Settings',
+    goal: 'Monthly goal',
+    share: 'Share',
   },
 
   settings: {
@@ -65,6 +68,10 @@ export const en: Strings = {
     language: 'Language',
     color: 'Color',
     accents: { forest: 'Forest green', sea: 'Sea blue', sunset: 'Sunset', lavender: 'Lavender' },
+    openA11y: 'Open settings',
+    look: 'Appearance',
+    account: 'Account',
+    more: 'More',
   },
 
   map: {
@@ -90,6 +97,8 @@ export const en: Strings = {
     removeFavorite: 'Remove from favorites',
     gpxFailed: 'Could not share GPX',
     gpxShare: 'Share the trail as a GPX file',
+    share: 'Share ↗',
+    shareA11y: 'Share the trail',
   },
 
   offline: {
@@ -257,6 +266,7 @@ export const en: Strings = {
     tooShortTitle: 'Trail too short',
     tooShortBody: 'Walk a little more before saving (at least 2 GPS points).',
     savedTitle: 'Trail saved 🎉',
+    share: 'Share',
     photosUploading: (count: number) => `📷 Uploading ${plural(count, 'photo', 'photos')}.`,
     saveFailed: 'Could not save',
     discardPhotos: (count: number) => ` The ${plural(count, 'photo', 'photos')} you took will be deleted too.`,
@@ -311,8 +321,6 @@ export const en: Strings = {
     showOnMapA11y: (title: string) => `${title}, show on map`,
     gpxAdded: 'Trail added',
     gpxFailed: 'Could not add GPX',
-    gpxButton: '📥 Add from GPX file',
-    gpxButtonHint: 'Bring in walks you recorded in another app',
     gpxButtonA11y: 'Add a walk from a GPX file',
     gpxTooBig: 'File too large (20 MB max).',
     gpxWhoTitle: 'Who can see it?',
@@ -335,6 +343,43 @@ export const en: Strings = {
     totalClimb: 'Total climb',
     longest: (title: string, distance: string) => `🏆 Longest: ${title} (${distance})`,
     climb: (value: string) => ` · ${value} climb`,
+    saved: 'Saved trails',
+    tabs: { favorites: 'Favorites', lists: 'Lists', planned: 'Planned', offline: 'Offline' },
+    gpxLink: '＋ Add GPX',
+  },
+
+  goal: {
+    set: '🎯 Set a monthly goal',
+    setA11y: 'Set a monthly distance goal',
+    label: (distance: string) => `🎯 Goal ${distance}`,
+    editA11y: 'Change the monthly goal',
+    percent: (value: number) => `${value}%`,
+    reached: '🎉 You reached this month’s goal!',
+    perDay: (distance: string) => `Walk ~${distance} a day to make it`,
+    pace: { ahead: 'Ahead of plan 💪', onTrack: 'Right on track 👍', behind: 'A little behind, you can catch up' },
+    question: 'How many kilometres do you want to walk this month?',
+    hint: 'Your progress shows as a bar on the History screen. The goal restarts every month and is stored only on this phone.',
+    custom: 'Another value',
+    invalid: (max: number) => `Enter a number between 1 and ${max} km.`,
+    save: 'Save goal',
+    remove: 'Remove goal',
+  },
+
+  share: {
+    chooseTitle: 'Share',
+    chooseBody: 'How do you want to share the trail?',
+    asImage: 'Image card',
+    asGpx: 'GPX file',
+    button: 'Share',
+    hint: 'Send the image to WhatsApp, Instagram or any app you like.',
+    failed: 'Could not share',
+    distance: 'Distance',
+    duration: 'Time',
+    estimated: 'Estimated',
+    climb: 'Climb',
+    planned: 'Planned trail',
+    footerMine: 'Recorded with Patika',
+    footerOther: 'Discover on Patika',
   },
 
   plan: {

@@ -70,6 +70,11 @@ export function accentSwatch(accent: Accent): string {
   return accents[accent].light.primary;
 }
 
+/** Paylaşım kartının zemini: vurgu renginin açık ve koyu tonu (üstünde beyaz yazı okunur). */
+export function accentGradient(accent: Accent): [string, string] {
+  return [accents[accent].light.primary, accents[accent].light.primaryDark];
+}
+
 /**
  * Harita üstündeki rota çizgisi: harita kareleri (OpenTopoMap) her iki temada da açık renkli, bu yüzden
  * çizgi temayla değişmez, hep koyu yeşil.

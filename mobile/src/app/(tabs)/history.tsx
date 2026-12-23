@@ -4,11 +4,11 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, Vi
 
 import { ComingSoon } from '@/components/ComingSoon';
 import { ForYouStrip } from '@/components/ForYouStrip';
-import { AccountCard, FooterLinks } from '@/components/history/AccountCard';
+import { AccountCard } from '@/components/history/AccountCard';
 import { StatsCard } from '@/components/history/StatsCard';
 import { styles } from '@/components/history/styles';
-import { FavoritesStrip, ListsStrip, OfflineStrip, PlannedStrip } from '@/components/history/TrailStrips';
-import { ImportGpxButton, TrailRow } from '@/components/history/WalkList';
+import { OfflineSection, SavedTrails } from '@/components/history/TrailStrips';
+import { ImportGpxLink, TrailRow } from '@/components/history/WalkList';
 import { useAuth } from '@/features/auth/store';
 import { inbox } from '@/features/notifications/store';
 import { favorites } from '@/features/favorites/store';
@@ -45,13 +45,12 @@ export default function HistoryScreen() {
     return (
       <View style={styles.container}>
         <AccountCard />
-        <OfflineStrip hideWhenEmpty />
+        <OfflineSection />
         <ComingSoon
           emoji="📊"
           title={t.history.comingSoonTitle}
           text={t.history.comingSoonText}
         />
-        <FooterLinks />
       </View>
     );
   }
@@ -108,17 +107,16 @@ export default function HistoryScreen() {
               <Text style={styles.retry}>{t.common.retry}</Text>
             </Pressable>
           )}
-          {history.stats && <StatsCard stats={history.stats} />}
+          {history.stats && userId && <StatsCard stats={history.stats} accountId={userId} />}
           {userId && <ForYouStrip accountId={userId} />}
-          <ImportGpxButton onImported={() => void history.reload()} />
-          <PlannedStrip trails={history.planned} onLongPress={showActions} />
-          <FavoritesStrip accountId={userId} />
-          <ListsStrip accountId={userId} />
-          <OfflineStrip />
-          {history.status === 'ready' && history.total > 0 && (
+          {userId && <SavedTrails accountId={userId} planned={history.planned} onLongPressPlanned={showActions} />}
+          {history.status === 'ready' && (
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t.history.myWalks(history.total)}</Text>
-              <Text style={styles.hint}>{t.history.myWalksHint}</Text>
+              <View style={styles.sectionRow}>
+                <Text style={styles.sectionTitle}>{t.history.myWalks(history.total)}</Text>
+                <ImportGpxLink onImported={() => void history.reload()} />
+              </View>
+              {history.total > 0 && <Text style={styles.hint}>{t.history.myWalksHint}</Text>}
             </View>
           )}
         </>
@@ -134,7 +132,7 @@ export default function HistoryScreen() {
         ) : undefined
       }
       ListFooterComponent={
-        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : <FooterLinks />
+        history.loadingMore ? <ActivityIndicator style={styles.loading} color={colors.primary} /> : undefined
       }
     />
   );

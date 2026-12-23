@@ -13,8 +13,11 @@ import { styles } from './styles';
 
 // Geçmiş ekranındaki yürüyüş listesi: satırlar ve GPX ile yürüyüş ekleme.
 
-/** Başka uygulamada (Wikiloc, Strava, Garmin...) kaydedilmiş bir yürüyüşün GPX dosyasını ekler. */
-export function ImportGpxButton({ onImported }: { onImported: () => void }) {
+/**
+ * "＋ GPX ekle": başka uygulamada (Wikiloc, Strava, Garmin...) kaydedilmiş bir yürüyüşün GPX dosyasını ekler.
+ * Seyrek kullanılır; "Yürüyüşlerim" başlığının yanında küçük bir bağlantı.
+ */
+export function ImportGpxLink({ onImported }: { onImported: () => void }) {
   const [busy, setBusy] = useState(false);
 
   async function onPress() {
@@ -38,18 +41,11 @@ export function ImportGpxButton({ onImported }: { onImported: () => void }) {
     <Pressable
       onPress={onPress}
       disabled={busy}
-      style={[styles.card, styles.importButton]}
+      hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={t.history.gpxButtonA11y}
     >
-      {busy ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <>
-          <Text style={styles.importTitle}>{t.history.gpxButton}</Text>
-          <Text style={styles.hint}>{t.history.gpxButtonHint}</Text>
-        </>
-      )}
+      {busy ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.linkText}>{t.history.gpxLink}</Text>}
     </Pressable>
   );
 }
