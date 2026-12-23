@@ -6,6 +6,7 @@ import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
+import { SnapshotMarker } from '@/components/SnapshotMarker';
 import { TrailSearch } from '@/components/TrailSearch';
 import { TrailCard } from '@/components/trailCard/TrailCard';
 import { openConditions } from '@/components/trailCard/TrailCardSummaries';
@@ -20,7 +21,7 @@ import { buildElevationProfile, type ProfilePoint } from '@/features/trails/elev
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
+import { colors, ROUTE_COLOR, themed, useAccent, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
 // Konum izni verilmezse haritayı Muğla merkezde açıyoruz.
@@ -40,7 +41,9 @@ type MapTrail = { id: string; title: string; difficulty: Difficulty; latitude: n
 type SearchResult = { key: string; search: Search };
 
 export default function ExploreScreen() {
-  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  // Tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts). Yazılı işaretler dondurulduğu için
+  // anahtarlarına temayı katıyoruz: renk değişince yeni renkle yeniden çizilirler.
+  const look = `${useThemeScheme()}:${useAccent()}`;
   useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const location = useCurrentLocation();
   const mapRef = useRef<MapView>(null);
@@ -274,11 +277,10 @@ export default function ExploreScreen() {
               }}
             />
           ) : (
-            <Marker
-              key={`${m.key}-${m.items.length}`} // sayı değişince balon yeniden çizilsin
+            <SnapshotMarker
+              key={`${m.key}-${m.items.length}-${look}`} // sayı ya da renk değişince balon yeniden çizilsin
               coordinate={{ latitude: m.latitude, longitude: m.longitude }}
               anchor={{ x: 0.5, y: 0.5 }}
-              tracksViewChanges={false}
               accessibilityLabel={t.map.clusterA11y(m.items.length)}
               onPress={(e) => {
                 e.stopPropagation();
@@ -288,7 +290,7 @@ export default function ExploreScreen() {
               <View style={[styles.cluster, m.items.length >= 10 && styles.clusterLarge]}>
                 <Text style={styles.clusterText}>{clusterLabel(m.items.length)}</Text>
               </View>
-            </Marker>
+            </SnapshotMarker>
           ),
         )}
         {line.length > 1 && <Polyline coordinates={line} strokeColor={ROUTE_COLOR} strokeWidth={5} />}
@@ -296,11 +298,10 @@ export default function ExploreScreen() {
         {photos?.status === 'done' &&
           photos.photos.map((photo, index) =>
             photo.latitude != null && photo.longitude != null ? (
-              <Marker
-                key={photo.id}
+              <SnapshotMarker
+                key={`${photo.id}-${look}`}
                 coordinate={{ latitude: photo.latitude, longitude: photo.longitude }}
                 anchor={{ x: 0.5, y: 0.5 }}
-                tracksViewChanges={false}
                 zIndex={5}
                 onPress={(e) => {
                   e.stopPropagation();
@@ -310,7 +311,7 @@ export default function ExploreScreen() {
                 <View style={styles.photoMarker}>
                   <Text style={styles.photoMarkerText}>📷</Text>
                 </View>
-              </Marker>
+              </SnapshotMarker>
             ) : null,
           )}
         {/* Yol uyarısının bildirildiği yer (konumlu olanlar). Dokununca yol durumu ekranı açılır. */}
@@ -318,11 +319,10 @@ export default function ExploreScreen() {
           trailConditions?.status === 'done' &&
           trailConditions.items.map((c) =>
             c.latitude != null && c.longitude != null ? (
-              <Marker
-                key={c.id}
+              <SnapshotMarker
+                key={`${c.id}-${look}`}
                 coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                 anchor={{ x: 0.5, y: 0.5 }}
-                tracksViewChanges={false}
                 zIndex={6}
                 accessibilityLabel={t.conditions.markerA11y(t.conditions.types[c.type])}
                 onPress={(e) => {
@@ -333,7 +333,7 @@ export default function ExploreScreen() {
                 <View style={[styles.conditionMarker, isSerious(c.type) && styles.conditionMarkerSerious]}>
                   <Text style={styles.photoMarkerText}>{conditionEmoji(c.type)}</Text>
                 </View>
-              </Marker>
+              </SnapshotMarker>
             ) : null,
           )}
         {scrubPoint && (
