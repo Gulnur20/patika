@@ -38,7 +38,8 @@ public sealed record BoundingBox(double South, double West, double North, double
         if (South is < -90 or > 90 || North is < -90 or > 90) return "Enlem -90 ile 90 arasında olmalı.";
         if (West is < -180 or > 180 || East is < -180 or > 180) return "Boylam -180 ile 180 arasında olmalı.";
         if (South >= North || West >= East) return "Güney < kuzey ve batı < doğu olmalı.";
-        if (North - South > MaxSideDegrees || East - West > MaxSideDegrees)
+        // 32.2 - 31.2 = 1.0000000000000036: ondalık hesap kırıntısı "çok büyük" sayılmasın.
+        if (North - South > MaxSideDegrees + 1e-9 || East - West > MaxSideDegrees + 1e-9)
             return $"Alan çok büyük: kenarlar en fazla {MaxSideDegrees} derece olabilir. Parça parça aktar.";
         return null;
     }
@@ -48,6 +49,21 @@ public sealed record BoundingBox(double South, double West, double North, double
 
     /// <summary>Türkiye'yi içine alan dikdörtgen (Ege adaları, Kıbrıs ve komşuların bir kısmı da içinde: ülke filtresiyle kullanılır).</summary>
     public static readonly BoundingBox Turkey = new(35.8, 25.6, 42.2, 44.9);
+
+    /// <summary>
+    /// Coğrafi bölgeleri kabaca içine alan dikdörtgenler: aktarımı bölge bölge yapmak için. Sınırlar kesin değil,
+    /// komşu bölgeyle biraz örtüşür; örtüşen rotalar ikinci seferde "zaten vardı" diye atlanır.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, BoundingBox> TurkeyRegions = new Dictionary<string, BoundingBox>
+    {
+        ["ege"] = new(36.3, 25.6, 40.4, 30.7),
+        ["marmara"] = new(39.4, 25.6, 42.2, 31.0),
+        ["akdeniz"] = new(35.8, 29.2, 38.4, 38.3),
+        ["ic-anadolu"] = new(37.0, 30.5, 41.0, 38.5),
+        ["karadeniz"] = new(40.3, 31.0, 42.2, 42.6),
+        ["dogu-anadolu"] = new(37.5, 37.5, 41.6, 44.9),
+        ["guneydogu"] = new(36.6, 36.5, 38.6, 43.5),
+    };
 
     /// <summary>
     /// Alanı en fazla <paramref name="sideDegrees"/> kenarlı karelere böler (güneybatıdan başlayıp satır satır).

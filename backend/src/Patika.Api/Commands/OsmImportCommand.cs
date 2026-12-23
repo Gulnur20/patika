@@ -22,6 +22,8 @@ public static class OsmImportCommand
                                                (sunucu yoğunken overpass-turbo.eu'dan indirilebilir)
           import-osm turkiye                   Bütün Türkiye: 1°'lik karelerle, sadece sınır içindekiler
                                                (~1 saat; yarıda kalırsa tekrar çalıştır, olanlar atlanır)
+          import-osm turkiye <bölge>           Tek bölge: ege, marmara, akdeniz, ic-anadolu, karadeniz,
+                                               dogu-anadolu, guneydogu (her biri ~10–20 dk)
         """;
 
     /// <summary>Kareler arası bekleme: Overpass ücretsiz bir kamu sunucusu, art arda yüklenmeyelim.</summary>
@@ -36,6 +38,13 @@ public static class OsmImportCommand
         {
             if (args is ["turkiye" or "turkey"])
                 return await ImportCountryAsync(sp, BoundingBox.Turkey, "TR", ct);
+            if (args is ["turkiye" or "turkey", var regionName])
+            {
+                if (BoundingBox.TurkeyRegions.TryGetValue(regionName.ToLowerInvariant(), out var region))
+                    return await ImportCountryAsync(sp, region, "TR", ct);
+                Console.Error.WriteLine($"Bilinmeyen bölge: {regionName}. Bölgeler: {string.Join(", ", BoundingBox.TurkeyRegions.Keys)}");
+                return 1;
+            }
 
             IReadOnlyList<OsmRoute> routes;
             if (args is ["--file", var path])

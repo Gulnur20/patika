@@ -155,6 +155,18 @@ public class CountryImportTests
     }
 
     [Fact]
+    public void Regions_AreValidAndInsideTurkey()
+    {
+        var tr = BoundingBox.Turkey;
+        Assert.Equal(7, BoundingBox.TurkeyRegions.Count);
+        Assert.All(BoundingBox.TurkeyRegions.Values, r =>
+        {
+            Assert.True(r.South >= tr.South && r.West >= tr.West && r.North <= tr.North && r.East <= tr.East, r.ToString());
+            Assert.All(r.Tiles(), t => Assert.Null(t.Validate()));
+        });
+    }
+
+    [Fact]
     public void Tiles_CoverWholeAreaWithoutGapsOrOverlap()
     {
         var tiles = BoundingBox.Turkey.Tiles().ToList();
