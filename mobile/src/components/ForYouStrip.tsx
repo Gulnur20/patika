@@ -7,7 +7,7 @@ import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { showTrailOnMap } from '@/lib/navigation';
-import { colors, themed } from '@/lib/theme';
+import { colors, shadow, themed } from '@/lib/theme';
 
 /**
  * Bilinen konum: izin zaten verildiyse telefonun son bildiği yer. İzin burada istenmez (harita ekranı ister);
@@ -87,7 +87,7 @@ const styles = themed(() => StyleSheet.create({
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   hint: { fontSize: 12, color: colors.muted, marginTop: 2 },
   row: { gap: 10, paddingVertical: 6, paddingRight: 4 },
-  card: { width: 190, padding: 12, gap: 4, borderRadius: 16, backgroundColor: colors.card, elevation: 2 },
+  card: { width: 190, padding: 12, gap: 4, borderRadius: 16, backgroundColor: colors.card, ...shadow(2) },
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   muted: { fontSize: 13, color: colors.muted },
   reason: { fontSize: 13, fontWeight: '600', color: colors.primaryDark },

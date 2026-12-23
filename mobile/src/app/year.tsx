@@ -16,7 +16,7 @@ import {
 } from '@/components/YearSlides';
 import { api, type YearReview } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
-import { accentGradient, colors, themed, useAccent, useThemeScheme } from '@/lib/theme';
+import { accentGradient, colors, shadow, themed, useAccent, useThemeScheme } from '@/lib/theme';
 
 /** Paylaşılan resmin boyu (piksel), paylaşım kartıyla aynı. */
 const IMAGE_PX = 1080;
@@ -160,7 +160,7 @@ const styles = themed(() => StyleSheet.create({
   error: { fontSize: 15, color: colors.danger, textAlign: 'center', paddingHorizontal: 24 },
   empty: { fontSize: 15, color: colors.muted, textAlign: 'center', paddingHorizontal: 24, marginTop: 24 },
   page: { alignItems: 'center' },
-  cardShadow: { elevation: 4, backgroundColor: colors.card },
+  cardShadow: { ...shadow(4), backgroundColor: colors.card },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
   dotActive: { backgroundColor: colors.primary, width: 18 },

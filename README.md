@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Gulnur20/patika/actions/workflows/ci.yml/badge.svg)](https://github.com/Gulnur20/patika/actions/workflows/ci.yml)
 
-Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma göre yakındaki rotaları bulan** bir Android uygulaması.
+Yürüyüşleri GPS ile kaydeden, topografik haritada gösteren ve **konuma göre yakındaki rotaları bulan** bir Android ve iPhone uygulaması.
 
 <p align="center">
   <img src="docs/ekranlar/rota.jpg" width="250" alt="Rota kartı ve yükseklik profili">

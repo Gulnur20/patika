@@ -16,7 +16,7 @@ import { Segmented } from '@/components/Segmented';
 import { ThemePicker } from '@/components/ThemePicker';
 import { i18n, t, useLanguage, useLanguagePreference, type LanguagePreference } from '@/lib/i18n';
 import { onboarding } from '@/lib/onboarding';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 /**
  * İlk açılış rehberi: üç kısa sayfa (rota bul, kaydet, takip et) ve son sayfada görünüm, renk ve dil.
@@ -133,7 +133,7 @@ const styles = themed(() => StyleSheet.create({
   pointRow: { flexDirection: 'row', gap: 10 },
   bullet: { fontSize: 17, color: colors.primaryDark, fontWeight: '700' },
   point: { flex: 1, fontSize: 17, color: colors.text, lineHeight: 24 },
-  settings: { marginTop: 16, gap: 16, padding: 16, borderRadius: 16, backgroundColor: colors.card, elevation: 2 },
+  settings: { marginTop: 16, gap: 16, padding: 16, borderRadius: 16, backgroundColor: colors.card, ...shadow(2) },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   dotActive: { width: 22, backgroundColor: colors.primary },

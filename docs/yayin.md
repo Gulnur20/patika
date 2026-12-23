@@ -65,7 +65,23 @@ Bildirimler her durumda uygulamanın içindeki 🔔 kutusunda görünür. Telefo
 
 **Not:** Ücretsiz sunucu 15 dk boşta kalınca uyur. Uygulama açılışta onu uyandırır; ilk yükleme ~1 dk sürebilir.
 
-## 5. Google Play için bağlantılar
+## 4b. iPhone (EAS Build, Mac gerekmez)
+
+Derleme Expo'nun bulut sunucusunda yapılır. Gerekenler: **Apple Developer Program** üyeliği (yılda 99 $) ve bir iPhone.
+Harita iPhone'da Apple Haritalar: Google anahtarı gerekmez.
+
+```powershell
+cd mobile
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://patika-api.onrender.com --visibility plaintext
+npx eas-cli@latest build --platform ios --profile production   # Apple hesabıyla giriş ister, sertifikaları kendisi kurar
+npx eas-cli@latest submit --platform ios                        # TestFlight'a yükler
+```
+
+iPhone'da **TestFlight** uygulamasından kurulur. App Store'a çıkmak için App Store Connect'te ekran görüntüleri, gizlilik adresi (aşağıda) ve hesap silme yolu (uygulamada Ayarlar → Hesabımı sil) istenir.
+Bildirimler için Apple'ın push anahtarını `eas build` sorduğunda oluşturtmak yeterli; ayrıca `EAS_PROJECT_ID` (yukarıda) gerekir.
+Geliştirme sırasında iPhone'da **Expo Go** ile de denenebilir: aynı QR, iPhone'un kamerasıyla okutulur.
+
+## 5. Google Play ve App Store için bağlantılar
 
 Play Console'daki formlarda istenen iki adres API'nin kendisinde:
 

@@ -5,7 +5,7 @@ import { SettingsCard } from '@/components/history/SettingsCard';
 import { auth, useAuth } from '@/features/auth/store';
 import { API_URL } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 /**
  * Ayarlar: görünüm, renk ve dil; hesap (çıkış); tanıtım, gizlilik politikası ve hesap silme.
@@ -77,7 +77,7 @@ const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 32 },
   section: { fontSize: 13, fontWeight: '700', color: colors.muted, marginHorizontal: 20, marginTop: 24, textTransform: 'uppercase', letterSpacing: 0.5 },
-  card: { marginHorizontal: 12, marginTop: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, elevation: 1 },
+  card: { marginHorizontal: 12, marginTop: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, ...shadow(1) },
   accountInfo: { paddingVertical: 14, gap: 2 },
   name: { fontSize: 16, fontWeight: '700', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },

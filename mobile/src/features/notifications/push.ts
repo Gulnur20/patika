@@ -9,9 +9,10 @@ import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { showTrailOnMap } from '@/lib/navigation';
 
-// Telefona anlık bildirim (push). Çalışması için: APK (Expo Go'da Android push yok), EAS proje kimliği
-// ve Firebase (bkz. app.config.ts, docs/yayin.md). Biri eksikse bildirimler sadece uygulama içindeki
-// kutuda görünür; uygulama hiçbir yerde hata vermez.
+// Telefona anlık bildirim (push), Android ve iPhone. Çalışması için: uygulamanın kendi kurulumu (Expo Go'da
+// push yok), EAS proje kimliği; Android'de ayrıca Firebase, iPhone'da Apple'ın push
+// anahtarı (EAS kendisi kurar). Bkz. app.config.ts, docs/yayin.md. Biri eksikse bildirimler sadece uygulama
+// içindeki kutuda görünür; uygulama hiçbir yerde hata vermez.
 
 const TOKEN_KEY = 'patika.pushToken.v1';
 const CHANNEL_ID = 'default'; // sunucu da bu kanala gönderiyor (ExpoPushSender)
@@ -26,10 +27,10 @@ function projectId(): string | undefined {
 
 export type PushStatus = 'unavailable' | 'off' | 'on' | 'denied';
 
-/** Expo Go'da modülü hiç yükleme: Android'de push orada kaldırıldı, yüklemek uyarı basıyor. */
+/** Expo Go'da modülü hiç yükleme: push orada yok, yüklemek uyarı basıyor. */
 let module: Promise<NotificationsModule | null> | null = null;
 function notifications(): Promise<NotificationsModule | null> {
-  module ??= Platform.OS !== 'android' || isExpoGo || !projectId()
+  module ??= Platform.OS === 'web' || isExpoGo || !projectId()
     ? Promise.resolve(null)
     : import('expo-notifications').catch(() => null);
   return module;

@@ -9,7 +9,7 @@ import { ShareCard } from '@/components/ShareCard';
 import { useAuth } from '@/features/auth/store';
 import { api, type TrailDetails } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
-import { accentGradient, colors, themed, useAccent, useThemeScheme } from '@/lib/theme';
+import { accentGradient, colors, shadow, themed, useAccent, useThemeScheme } from '@/lib/theme';
 
 /** Paylaşılan resmin boyu (piksel): Instagram ve WhatsApp için yeterince net, dosya küçük. */
 const IMAGE_PX = 1080;
@@ -95,7 +95,7 @@ const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   content: { alignItems: 'center', padding: 16, gap: 16 },
-  cardShadow: { elevation: 4, backgroundColor: colors.card },
+  cardShadow: { ...shadow(4), backgroundColor: colors.card },
   hint: { fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },
   error: { fontSize: 15, color: colors.danger, textAlign: 'center' },
 }));

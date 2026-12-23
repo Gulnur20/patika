@@ -13,7 +13,7 @@ import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatElevation, formatMinutes } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { openProfile } from '@/lib/navigation';
-import { colors, themed } from '@/lib/theme';
+import { colors, shadow, themed } from '@/lib/theme';
 
 import { FavoriteButton, ListButton, OfflineButton, ShareButton } from './TrailCardButtons';
 import { ConditionSummary, RecordLine, ReviewSummary } from './TrailCardSummaries';
@@ -153,7 +153,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 6,
-    elevation: 6,
+    ...shadow(6),
   },
   trailTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: colors.text },
   close: { fontSize: 18, color: colors.muted, paddingLeft: 12 },

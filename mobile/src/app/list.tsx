@@ -8,7 +8,7 @@ import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
 import { t, useLanguage } from '@/lib/i18n';
 import { openProfile, showTrailOnMap } from '@/lib/navigation';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 type State =
   | { status: 'loading' }
@@ -243,7 +243,7 @@ const styles = themed(() =>
       padding: 14,
       borderRadius: 16,
       backgroundColor: colors.card,
-      elevation: 2,
+      ...shadow(2),
       gap: 6,
     },
     title: { fontSize: 20, fontWeight: '700', color: colors.text },

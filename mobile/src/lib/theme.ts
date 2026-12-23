@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SystemUI from 'expo-system-ui';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 // Uygulamanın renkleri tek yerde: açık ve koyu tema, üstüne seçilebilen vurgu rengi (yeşil, mavi, turuncu, mor).
@@ -79,6 +79,21 @@ export function accentGradient(accent: Accent): [string, string] {
  * Harita üstündeki rota çizgisi: harita kareleri (OpenTopoMap) her iki temada da açık renkli, bu yüzden
  * çizgi temayla değişmez, hep koyu yeşil.
  */
+/**
+ * Kart gölgesi, 1 (hafif) … 6 (havada duran kart). Android `elevation` kullanır; iOS onu tanımaz,
+ * orada aynı derinlik shadow* ayarlarıyla verilir. Stillerde: `{ ...shadow(4) }`.
+ */
+export function shadow(level: number) {
+  return Platform.OS === 'ios'
+    ? {
+        shadowColor: '#000',
+        shadowOpacity: 0.1 + level * 0.015,
+        shadowRadius: 1 + level * 1.5,
+        shadowOffset: { width: 0, height: Math.ceil(level / 2) },
+      }
+    : { elevation: level };
+}
+
 export const ROUTE_COLOR = '#1B5E20';
 
 /**

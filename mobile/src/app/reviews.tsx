@@ -19,7 +19,7 @@ import { ApiError, type TrailReview } from '@/lib/api';
 import { formatDecimal } from '@/lib/format';
 import { locale, t, useLanguage } from '@/lib/i18n';
 import { openProfile } from '@/lib/navigation';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 const MAX_TEXT = 1000; // sunucudaki sınırla aynı
 
@@ -226,7 +226,7 @@ const styles = themed(() => StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   average: { fontSize: 36, fontWeight: '800', color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
-  card: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: colors.card, elevation: 2, gap: 10 },
+  card: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: colors.card, ...shadow(2), gap: 10 },
   signInRow: { flexDirection: 'row', alignItems: 'center' },
   formTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: {

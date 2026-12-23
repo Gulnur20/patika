@@ -29,7 +29,7 @@ import { startTracking } from '@/features/recording/tracker';
 import { api, type TrailDetails } from '@/lib/api';
 import { formatDistance, formatMinutes } from '@/lib/format';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, ROUTE_COLOR, themed, useThemeScheme } from '@/lib/theme';
+import { colors, ROUTE_COLOR, shadow, themed, useThemeScheme } from '@/lib/theme';
 import { conditionEmoji, groupConditions, isSerious, timeAgo } from '@/features/conditions/conditionText';
 import { useConditions } from '@/features/conditions/store';
 
@@ -374,12 +374,12 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    elevation: 4,
+    ...shadow(4),
   },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   close: { fontSize: 20, color: colors.muted, paddingLeft: 12 },
   voice: { fontSize: 20, paddingLeft: 12 },
-  banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, elevation: 4 },
+  banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, ...shadow(4) },
   bannerOk: { backgroundColor: colors.successBackground },
   bannerWarn: { backgroundColor: colors.dangerBackground },
   bannerDanger: { backgroundColor: colors.dangerBackground, marginTop: 8 },
@@ -395,7 +395,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 12,
-    elevation: 6,
+    ...shadow(6),
   },
   stats: { flexDirection: 'row' },
   stat: { flex: 1, alignItems: 'center' },

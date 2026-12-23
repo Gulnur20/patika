@@ -21,7 +21,7 @@ import { buildElevationProfile, type ProfilePoint } from '@/features/trails/elev
 import { api, type Difficulty, type TrailFeature, type TrailSummary } from '@/lib/api';
 import { DIFFICULTIES, difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, ROUTE_COLOR, themed, useAccent, useThemeScheme } from '@/lib/theme';
+import { colors, ROUTE_COLOR, shadow, themed, useAccent, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation, type Coords } from '@/lib/useCurrentLocation';
 
 // Konum izni verilmezse haritayı Muğla merkezde açıyoruz.
@@ -468,7 +468,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-const shadow = { elevation: 4 }; // Android gölgesi
+const floating = shadow(4); // haritanın üstündeki kutular
 
 const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
@@ -481,12 +481,12 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    ...shadow,
+    ...floating,
   },
   pillError: { alignItems: 'center', maxWidth: '90%' },
   pillText: { fontSize: 13, color: colors.muted },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, ...shadow },
+  chip: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, ...floating },
   chipActive: { backgroundColor: colors.primary },
   chipText: { fontSize: 14, color: colors.text, fontWeight: '600' },
   chipTextActive: { color: '#fff' },
@@ -500,7 +500,7 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 18,
     height: 44,
     justifyContent: 'center',
-    ...shadow,
+    ...floating,
   },
   planText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
   conditionMarker: {
@@ -547,7 +547,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 8,
-    elevation: 6,
+    ...shadow(6),
   },
   spotTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   spotClose: { fontSize: 18, color: colors.muted, paddingLeft: 12 },

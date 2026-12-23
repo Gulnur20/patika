@@ -5,7 +5,7 @@ import { api, type TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { colors, themed } from '@/lib/theme';
+import { colors, shadow, themed } from '@/lib/theme';
 
 const MIN_CHARS = 2; // sunucunun kuralıyla aynı
 const DEBOUNCE_MS = 300; // her harfte değil, yazmaya ara verince ara
@@ -113,7 +113,7 @@ export function TrailSearch({
 }
 
 const styles = themed(() => StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 12, elevation: 4 },
+  card: { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 12, ...shadow(4) },
   inputRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46 },
   icon: { fontSize: 15, marginRight: 8 },
   input: { flex: 1, fontSize: 16, color: colors.text, paddingVertical: 8 },

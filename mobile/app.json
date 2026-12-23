@@ -6,6 +6,18 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.patika.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSLocationAlwaysUsageDescription": "Patika, telefon cebindeyken ve ekran kapalıyken de yürüyüşünü kaydedebilmek için konumunu kullanır.",
+        "NSMotionUsageDescription": "Patika, yürüyüş kaydını daha doğru tutmak için hareket bilgisini kullanır.",
+        "NSFaceIDUsageDescription": "Patika, oturum bilgini telefonda güvenle saklamak için Face ID kullanabilir."
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -25,7 +37,8 @@
           "locationWhenInUsePermission": "Patika, yakınındaki rotaları göstermek ve yürüyüşünü kaydetmek için konumunu kullanır.",
           "locationAlwaysAndWhenInUsePermission": "Patika, telefon cebindeyken ve ekran kapalıyken de yürüyüşünü kaydedebilmek için konumunu kullanır.",
           "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       "expo-secure-store",

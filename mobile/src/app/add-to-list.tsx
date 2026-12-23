@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View }
 import { myLists } from '@/features/lists/store';
 import { api, type TrailList } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; lists: TrailList[] };
 
@@ -134,7 +134,7 @@ const styles = themed(() => StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     backgroundColor: colors.card,
-    elevation: 1,
+    ...shadow(1),
   },
   check: {
     width: 28,

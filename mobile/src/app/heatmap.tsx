@@ -8,7 +8,7 @@ import { OsmMap } from '@/components/OsmMap';
 import { api, type TrailHeatmap } from '@/lib/api';
 import { formatDistance } from '@/lib/format';
 import { t, useLanguage } from '@/lib/i18n';
-import { colors, HEAT_COLOR, themed, useThemeScheme } from '@/lib/theme';
+import { colors, HEAT_COLOR, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 type State =
   | { status: 'loading' }
@@ -128,11 +128,11 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    elevation: 4,
+    ...shadow(4),
   },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   close: { fontSize: 20, color: colors.muted, paddingLeft: 12 },
-  banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6, elevation: 4 },
+  banner: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6, ...shadow(4) },
   summary: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text },
   muted: { flex: 1, fontSize: 13, color: colors.muted },

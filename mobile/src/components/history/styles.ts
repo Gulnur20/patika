@@ -1,13 +1,13 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, themed } from '@/lib/theme';
+import { colors, shadow, themed } from '@/lib/theme';
 
 /** Geçmiş ekranı ve parçalarının ortak stilleri (kartlar ve şeritler aynı görünsün). */
 export const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   listContent: { paddingBottom: 24 },
   flex: { flex: 1 },
-  card: { marginHorizontal: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.card, elevation: 2 },
+  card: { marginHorizontal: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.card, ...shadow(2) },
   account: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 44,

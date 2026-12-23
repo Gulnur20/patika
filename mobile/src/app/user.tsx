@@ -8,7 +8,7 @@ import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
 import { formatDistance } from '@/lib/format';
 import { locale, t, useLanguage } from '@/lib/i18n';
 import { showTrailOnMap } from '@/lib/navigation';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 
 const PAGE_SIZE = 20;
 
@@ -265,7 +265,7 @@ const styles = themed(() => StyleSheet.create({
   loading: { marginTop: 32 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: colors.background },
   header: { gap: 4 },
-  card: { marginHorizontal: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.card, elevation: 2 },
+  card: { marginHorizontal: 12, marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: colors.card, ...shadow(2) },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 52,

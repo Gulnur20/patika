@@ -32,7 +32,7 @@ import { difficultyLabel } from '@/lib/difficulty';
 import { formatDistance, formatDuration, formatElevation, formatMinutes } from '@/lib/format';
 import { showTrailOnMap } from '@/lib/navigation';
 import { locale, t, useLanguage } from '@/lib/i18n';
-import { colors, themed, useThemeScheme } from '@/lib/theme';
+import { colors, shadow, themed, useThemeScheme } from '@/lib/theme';
 import { useCurrentLocation } from '@/lib/useCurrentLocation';
 
 const MUGLA = { latitude: 37.2153, longitude: 28.3636 };
@@ -351,7 +351,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 10,
-    elevation: 6,
+    ...shadow(6),
   },
   notice: { fontSize: 13, color: colors.warning },
   hint: { fontSize: 15, color: colors.muted, textAlign: 'center' },
