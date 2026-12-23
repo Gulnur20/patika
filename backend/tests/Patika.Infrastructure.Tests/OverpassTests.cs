@@ -141,3 +141,29 @@ public class OverpassClientTests
         Assert.Equal(1, handler.Calls);
     }
 }
+
+public class CountryImportTests
+{
+    [Fact]
+    public void Query_WithCountry_LimitsToCountryArea()
+    {
+        var query = OverpassJson.HikingRoutesQuery(new BoundingBox(37.0, 26.0, 38.0, 27.0), "TR");
+
+        Assert.Contains("""area["ISO3166-1"="TR"]["admin_level"="2"]->.country;""", query);
+        Assert.Contains("(area.country)(37,26,38,27)", query);
+        Assert.Contains("out body geom;", query);
+    }
+
+    [Fact]
+    public void Tiles_CoverWholeAreaWithoutGapsOrOverlap()
+    {
+        var tiles = BoundingBox.Turkey.Tiles().ToList();
+
+        Assert.All(tiles, t => Assert.Null(t.Validate())); // her kare Overpass sınırının içinde
+        Assert.Equal(7 * 20, tiles.Count); // 6,4° enlem → 7 sıra, 19,3° boylam → 20 sütun
+        Assert.Equal(new BoundingBox(35.8, 25.6, 36.8, 26.6), tiles[0]);
+        Assert.Equal(new BoundingBox(41.8, 44.6, 42.2, 44.9), tiles[^1]); // son kare kalan kadar
+        var area = tiles.Sum(t => (t.North - t.South) * (t.East - t.West));
+        Assert.Equal(6.4 * 19.3, area, 6);
+    }
+}

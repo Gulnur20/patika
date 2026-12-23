@@ -45,12 +45,30 @@ public sealed record BoundingBox(double South, double West, double North, double
 
     public override string ToString() =>
         string.Create(CultureInfo.InvariantCulture, $"{South},{West},{North},{East}");
+
+    /// <summary>Türkiye'yi içine alan dikdörtgen (Ege adaları, Kıbrıs ve komşuların bir kısmı da içinde: ülke filtresiyle kullanılır).</summary>
+    public static readonly BoundingBox Turkey = new(35.8, 25.6, 42.2, 44.9);
+
+    /// <summary>
+    /// Alanı en fazla <paramref name="sideDegrees"/> kenarlı karelere böler (güneybatıdan başlayıp satır satır).
+    /// Kenardaki kareler kalan kadar küçüktür. Kenar ondalıkları yuvarlanır: 36.8 + 1 = 37.8000000001 olmasın.
+    /// </summary>
+    public IEnumerable<BoundingBox> Tiles(double sideDegrees = MaxSideDegrees)
+    {
+        for (var south = South; south < North; south = Math.Round(south + sideDegrees, 6))
+            for (var west = West; west < East; west = Math.Round(west + sideDegrees, 6))
+                yield return new BoundingBox(
+                    south, west,
+                    Math.Min(North, Math.Round(south + sideDegrees, 6)),
+                    Math.Min(East, Math.Round(west + sideDegrees, 6)));
+    }
 }
 
 /// <summary>OSM rotalarını veren kaynak (Overpass API). Gerçek kodu Infrastructure'da.</summary>
 public interface IOsmRouteSource
 {
-    Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, CancellationToken ct = default);
+    /// <param name="countryCode">Verilirse sadece o ülkenin sınırları içindeki rotalar (ISO kodu, ör. "TR").</param>
+    Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, string? countryCode = null, CancellationToken ct = default);
 }
 
 /// <summary>İçe aktarıcının veritabanından tek ihtiyacı: hangileri zaten var, yenileri ekle.</summary>

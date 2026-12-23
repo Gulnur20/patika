@@ -28,9 +28,9 @@ public sealed class OverpassClient(HttpClient http, IOptions<OsmOptions> options
     private static readonly HashSet<HttpStatusCode> Busy =
         [HttpStatusCode.TooManyRequests, HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout];
 
-    public async Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, CancellationToken ct = default)
+    public async Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, string? countryCode = null, CancellationToken ct = default)
     {
-        var query = OverpassJson.HikingRoutesQuery(area);
+        var query = OverpassJson.HikingRoutesQuery(area, countryCode);
         var delay = TimeSpan.FromSeconds(_options.FirstRetryDelaySeconds);
 
         for (var attempt = 0; ; attempt++)

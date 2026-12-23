@@ -61,10 +61,21 @@ public static class OverpassJson
     /// Alan içindeki yürüyüş rotalarını, parçalarının koordinatlarıyla birlikte isteyen sorgu.
     /// "out body geom": etiketler + üyeler + üyelerin koordinatları. ("out tags" üyeleri GÖNDERMEZ.)
     /// </summary>
-    public static string HikingRoutesQuery(BoundingBox area) =>
-        $"""
-        [out:json][timeout:180];
-        relation["type"="route"]["route"~"^(hiking|foot)$"]({area});
-        out body geom;
-        """;
+    /// <summary>
+    /// Alandaki yürüyüş rotaları. Ülke kodu verilirse sadece o ülkenin sınırına giren rotalar: Ege kıyısındaki
+    /// bir kare Yunan adalarını da içine alır, ülke alanı (area) onları dışarıda bırakır.
+    /// </summary>
+    public static string HikingRoutesQuery(BoundingBox area, string? countryCode = null) =>
+        countryCode is null
+            ? $"""
+              [out:json][timeout:180];
+              relation["type"="route"]["route"~"^(hiking|foot)$"]({area});
+              out body geom;
+              """
+            : $"""
+              [out:json][timeout:180];
+              area["ISO3166-1"="{countryCode}"]["admin_level"="2"]->.country;
+              relation["type"="route"]["route"~"^(hiking|foot)$"](area.country)({area});
+              out body geom;
+              """;
 }

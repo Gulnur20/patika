@@ -29,7 +29,7 @@ Rotaları bilgisayardan yükle (Docker, `.env` dosyası hazır olmalı):
 
 ```powershell
 $neon = "postgresql://..."   # 1. adımdaki adres
-docker compose run --rm -e ConnectionStrings__Patika=$neon api import-osm 36.9,28.0,37.4,28.7
+docker compose run --rm -e ConnectionStrings__Patika=$neon api import-osm turkiye   # bütün Türkiye, ~1 saat
 docker compose run --rm -e ConnectionStrings__Patika=$neon api enrich-elevation --limit 200
 ```
 
