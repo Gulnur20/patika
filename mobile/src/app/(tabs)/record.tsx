@@ -161,6 +161,7 @@ export default function RecordScreen() {
       Alert.alert(
         record?.isBest ? `${t.record.savedTitle} 🏆` : t.record.savedTitle,
         `${formatDistance(saved.distanceMeters)} · ${formatElevation(saved)} ${t.trail.climbSuffix} · ${difficultyLabel[saved.difficulty]}` +
+          (saved.completedStages?.length ? `\n\n${t.longTrails.completed(saved.completedStages)}` : '') +
           (recordText ? `\n\n${recordText}` : '') +
           (photoCount > 0 ? `\n\n${t.record.photosUploading(photoCount)}` : ''),
         [

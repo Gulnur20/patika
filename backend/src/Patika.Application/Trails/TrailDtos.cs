@@ -42,7 +42,8 @@ public sealed record TrailDetailsResponse(
     string? OwnerUserName,
     DateTime CreatedAt,
     bool IsFavorite = false, // giriş yapan kullanıcı bu rotayı favorilerine eklemiş mi
-    bool IsPlanned = false); // haritada çizilmiş, henüz yürünmemiş
+    bool IsPlanned = false, // haritada çizilmiş, henüz yürünmemiş
+    IReadOnlyList<string>? CompletedStages = null); // sadece yeni kaydedilen yürüyüşte: baştan sona geçtiği bilinen rotalar
 
 /// <summary>PUT /api/trails/{id}: kullanıcının değiştirebildiği alanların hepsi (gönderilmeyen alan boşaltılır).</summary>
 public sealed record UpdateTrailRequest(

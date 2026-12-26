@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Patika.Application.Abstractions;
 using Patika.Application.Elevation;
+using Patika.Application.LongTrails;
 using Patika.Application.Osm;
 using Patika.Application.Points;
 using Patika.Infrastructure.Auth;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddHttpClient<IOsmRouteSource, OverpassClient>(ConfigureOverpass);
         services.AddHttpClient<IOsmPointSource, OverpassClient>(ConfigureOverpass);
         services.AddScoped<IMapPointRepository, MapPointRepository>();
+        services.AddScoped<ILongTrailRepository, LongTrailRepository>();
 
         // OSM rotalarına irtifa ekleyen yükseklik servisi (OpenTopoData, SRTM 30 m).
         services.Configure<ElevationOptions>(configuration.GetSection(ElevationOptions.SectionName));

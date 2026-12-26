@@ -18,6 +18,7 @@ import { t } from '@/lib/i18n';
 import { openProfile } from '@/lib/navigation';
 import { colors, shadow, themed } from '@/lib/theme';
 
+import { ScheduleLine } from './ScheduleLine';
 import { FavoriteButton, ListButton, OfflineButton, ShareButton } from './TrailCardButtons';
 import { ConditionSummary, PointLine, RecordLine, ReviewSummary } from './TrailCardSummaries';
 
@@ -96,6 +97,7 @@ export function TrailCard({
         />
       </View>
       <ConditionSummary trail={trail} onlySerious />
+      <ScheduleLine trail={trail} onlyPlanned />
       <View style={styles.actions}>
         <Pressable
           style={({ pressed }) => [styles.followButton, pressed && { opacity: 0.85 }]}
@@ -124,6 +126,7 @@ export function TrailCard({
           {isMine && !trail.isPlanned && trail.durationSeconds != null && (
             <RecordLine trailId={trail.id} durationSeconds={trail.durationSeconds} />
           )}
+          <ScheduleLine trail={trail} />
           <ReviewSummary trail={trail} isMine={isMine} />
           <ConditionSummary trail={trail} />
           <PointLine points={points} />

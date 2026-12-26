@@ -377,6 +377,16 @@ export default function ExploreScreen() {
 
       {!selected && !spot && !searchOpen && (
         <Pressable
+          style={({ pressed }) => [styles.planButton, styles.longTrailsButton, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push('/long-trails')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.planText}>{t.longTrails.open}</Text>
+        </Pressable>
+      )}
+
+      {!selected && !spot && !searchOpen && (
+        <Pressable
           style={({ pressed }) => [styles.planButton, pressed && { opacity: 0.85 }]}
           onPress={openPlanner}
           accessibilityRole="button"
@@ -507,6 +517,7 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
     ...floating,
   },
+  longTrailsButton: { left: 16, right: undefined },
   planText: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
   conditionMarker: {
     width: 30,

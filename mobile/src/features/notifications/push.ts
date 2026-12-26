@@ -1,13 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { router } from 'expo-router';
-import { Platform } from 'react-native';
 
 import { auth } from '@/features/auth/store';
-import { inbox } from '@/features/notifications/store';
+import { listenToNotifications, loadNotifications, type NotificationsModule } from '@/features/notifications/local';
+import { schedule } from '@/features/schedule/store';
 import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
-import { showTrailOnMap } from '@/lib/navigation';
 
 // Telefona anlık bildirim (push), Android ve iPhone. Çalışması için: uygulamanın kendi kurulumu (Expo Go'da
 // push yok), EAS proje kimliği; Android'de ayrıca Firebase, iPhone'da Apple'ın push
@@ -17,8 +15,6 @@ import { showTrailOnMap } from '@/lib/navigation';
 const TOKEN_KEY = 'patika.pushToken.v1';
 const CHANNEL_ID = 'default'; // sunucu da bu kanala gönderiyor (ExpoPushSender)
 
-type NotificationsModule = typeof import('expo-notifications');
-
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 function projectId(): string | undefined {
@@ -27,13 +23,9 @@ function projectId(): string | undefined {
 
 export type PushStatus = 'unavailable' | 'off' | 'on' | 'denied';
 
-/** Expo Go'da modülü hiç yükleme: push orada yok, yüklemek uyarı basıyor. */
-let module: Promise<NotificationsModule | null> | null = null;
+/** Expo Go'da push yok; modülü yüklemeyi de denemiyoruz (uyarı basıyor). */
 function notifications(): Promise<NotificationsModule | null> {
-  module ??= Platform.OS === 'web' || isExpoGo || !projectId()
-    ? Promise.resolve(null)
-    : import('expo-notifications').catch(() => null);
-  return module;
+  return isExpoGo || !projectId() ? Promise.resolve(null) : loadNotifications();
 }
 
 export async function pushStatus(): Promise<PushStatus> {
@@ -91,28 +83,6 @@ export async function setupPush() {
     if (id) void pushStatus().then((status) => (status === 'on' ? enablePush() : null)).catch(() => {});
   });
 
-  if (!N) return;
-  N.setNotificationHandler({
-    handleNotification: async () => {
-      void inbox.refreshCount();
-      return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false };
-    },
-  });
-
-  const open = (data: unknown) => {
-    const trailId = (data as { trailId?: unknown } | null)?.trailId;
-    if (typeof trailId === 'string') {
-      if (router.canDismiss()) router.dismissAll(); // açık bir pencere varsa kapat, haritaya dön
-      showTrailOnMap(trailId);
-    }
-    void inbox.refreshCount();
-  };
-  N.addNotificationResponseReceivedListener((response) => open(response.notification.request.content.data));
-
-  // Uygulama kapalıyken bildirime dokunularak açıldıysa.
-  const last = await N.getLastNotificationResponseAsync();
-  if (last) {
-    await N.clearLastNotificationResponseAsync();
-    open(last.notification.request.content.data);
-  }
+  // Expo Go'da push yok ama telefonun kendi hatırlatmaları var: plan kayıtlıysa onları dinle.
+  if (N || !isExpoGo || (await schedule.hasAny())) await listenToNotifications();
 }

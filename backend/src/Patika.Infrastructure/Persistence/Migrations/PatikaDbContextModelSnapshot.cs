@@ -613,6 +613,29 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.WalkedStage", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("TrailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trail_id");
+
+                    b.Property<DateTime>("WalkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("walked_at");
+
+                    b.HasKey("UserId", "TrailId")
+                        .HasName("pk_walked_stages");
+
+                    b.HasIndex("TrailId")
+                        .HasDatabaseName("ix_walked_stages_trail_id");
+
+                    b.ToTable("walked_stages", (string)null);
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.EmailCode", b =>
                 {
                     b.HasOne("Patika.Domain.Entities.User", "User")
@@ -800,6 +823,27 @@ namespace Patika.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_trail_reviews_users_user_id");
+
+                    b.Navigation("Trail");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Patika.Domain.Entities.WalkedStage", b =>
+                {
+                    b.HasOne("Patika.Domain.Entities.Trail", "Trail")
+                        .WithMany()
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_walked_stages_trails_trail_id");
+
+                    b.HasOne("Patika.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_walked_stages_users_user_id");
 
                     b.Navigation("Trail");
 

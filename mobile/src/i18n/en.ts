@@ -59,6 +59,8 @@ export const en: Strings = {
     goal: 'Monthly goal',
     share: 'Share',
     year: 'Year in review',
+    longTrails: 'Long trails',
+    schedule: 'Plan this walk',
   },
 
   settings: {
@@ -529,6 +531,54 @@ export const en: Strings = {
     fromTrail: (distance: string) => `${distance} from the trail`,
     waterNote: 'Fountains may be dry, carry water with you.',
     nextWater: (distance: string) => `💧 Next water in ${distance}`,
+  },
+
+  longTrails: {
+    open: '⛰️ Long trails',
+    mine: 'My long trails',
+    all: 'All ›',
+    hint: 'Long routes walked over several days. Go stage by stage and tick off what you have walked.',
+    hintSignedOut: 'Long routes walked over several days. Sign in to keep track of your progress.',
+    empty: 'No long trails yet.',
+    stages: (count: number) => plural(count, 'stage', 'stages'),
+    stage: (n: number) => `Stage ${n}`,
+    progress: (walked: number, total: number) => `${walked} of ${plural(total, 'stage', 'stages')} done`,
+    distance: (walkedKm: number, totalKm: number) => `${walkedKm} / ${totalKm} km walked`,
+    next: (stage: string) => `Next: ${stage} ›`,
+    finished: '🎉 You walked the whole trail!',
+    markHint: 'A stage is ticked off when you record a walk from start to end. Tap the circle for stages you walked before.',
+    markA11y: (stage: string) => `${stage}, walked`,
+    markFailed: 'Could not update the stage',
+    completed: (titles: readonly string[]) => `✅ Completed: ${titles.join(', ')}`,
+  },
+
+  schedule: {
+    open: '📅 Plan this walk ›',
+    planned: (when: string) => `📅 ${when} · change ›`,
+    upcoming: 'Upcoming walks',
+    change: 'Change',
+    day: 'Which day?',
+    time: 'What time do you start?',
+    earlierA11y: 'Half an hour earlier',
+    laterA11y: 'Half an hour later',
+    finishAfterSunset: (finish: string, sunset: string) =>
+      `⚠️ Starting at this time, you would finish around ${finish}, but sunset is at ${sunset}. Pick an earlier time.`,
+    tightMargin: (sunset: string, minutes: number) =>
+      `🌇 Sunset ${sunset}: starting at this time leaves you only ${minutes} min to spare.`,
+    weatherLater: 'The forecast will show up here a few days before the walk.',
+    past: 'This time has passed, pick a later one.',
+    willRemind: (day: string, clock: string) => `🔔 Reminder: ${day} ${clock}`,
+    tooSoon: 'The walk is very soon, so there will be no reminder.',
+    save: 'Plan it',
+    update: 'Update plan',
+    remove: 'Delete plan',
+    savedTitle: 'Walk planned',
+    noPermission: 'There will be no reminder because notifications are not allowed. You can turn them on for Patika in your phone settings.',
+    saveFailed: 'Could not plan the walk',
+    channelName: 'Walk reminders',
+    remindTomorrow: (clock: string) => `🥾 Walk tomorrow at ${clock}`,
+    remindToday: (clock: string) => `🥾 Walk today at ${clock}`,
+    remindBody: (title: string) => `${title}. Check the weather, pack your bag and take water.`,
   },
 
   yearReview: {

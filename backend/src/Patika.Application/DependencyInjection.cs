@@ -3,6 +3,7 @@ using Patika.Application.Auth;
 using Patika.Application.Conditions;
 using Patika.Application.Elevation;
 using Patika.Application.Lists;
+using Patika.Application.LongTrails;
 using Patika.Application.Recommendations;
 using Patika.Application.Notifications;
 using Patika.Application.Osm;
@@ -31,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ITrailConditionService, TrailConditionService>();
         services.AddScoped<IMapPointImporter, MapPointImporter>();
         services.AddScoped<ITrailPointService, TrailPointService>();
+        services.AddScoped<ILongTrailService, LongTrailService>();
         services.AddScoped<INotifier, Notifier>();
         services.AddScoped<ITrailListService, TrailListService>();
         services.AddScoped<IRecommendationService, RecommendationService>();

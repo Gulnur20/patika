@@ -60,6 +60,8 @@ export const tr = {
     goal: 'Aylık hedef',
     share: 'Paylaş',
     year: 'Yıl özeti',
+    longTrails: 'Uzun parkurlar',
+    schedule: 'Yürüyüşü planla',
   },
 
   settings: {
@@ -525,6 +527,54 @@ export const tr = {
     fromTrail: (distance: string) => `rotaya ${distance}`,
     waterNote: 'Çeşmeler kurumuş olabilir, yanında su götür.',
     nextWater: (distance: string) => `💧 Sıradaki su ${distance} sonra`,
+  },
+
+  longTrails: {
+    open: '⛰️ Parkurlar',
+    mine: 'Parkurlarım',
+    all: 'Hepsi ›',
+    hint: 'Birkaç günde yürünen uzun yollar. Etap etap ilerle, yürüdüklerin işaretlensin.',
+    hintSignedOut: 'Birkaç günde yürünen uzun yollar. İlerlemeni tutmak için giriş yap.',
+    empty: 'Henüz uzun parkur yok.',
+    stages: (count: number) => `${count} etap`,
+    stage: (n: number) => `${n}. etap`,
+    progress: (walked: number, total: number) => `${total} etaptan ${walked} tamam`,
+    distance: (walkedKm: number, totalKm: number) => `${walkedKm} / ${totalKm} km yürüdün`,
+    next: (stage: string) => `Sıradaki: ${stage} ›`,
+    finished: '🎉 Parkurun hepsini yürüdün!',
+    markHint: 'Bir etabı baştan sona yürüyüp kaydedince kendiliğinden işaretlenir. Daha önce yürüdüklerin için daireye dokun.',
+    markA11y: (stage: string) => `${stage}, yürüdüm`,
+    markFailed: 'İşaretlenemedi',
+    completed: (titles: readonly string[]) => `✅ Tamamladın: ${titles.join(', ')}`,
+  },
+
+  schedule: {
+    open: '📅 Bu yürüyüşü planla ›',
+    planned: (when: string) => `📅 ${when} · değiştir ›`,
+    upcoming: 'Sıradaki yürüyüşler',
+    change: 'Değiştir',
+    day: 'Hangi gün?',
+    time: 'Kaçta başlıyorsun?',
+    earlierA11y: 'Yarım saat önce',
+    laterA11y: 'Yarım saat sonra',
+    finishAfterSunset: (finish: string, sunset: string) =>
+      `⚠️ Bu saatte başlarsan tahmini bitiş ${finish}, gün batımı ${sunset}. Daha erken bir saat seç.`,
+    tightMargin: (sunset: string, minutes: number) =>
+      `🌇 Gün batımı ${sunset}: bu saatte başlarsan ancak ${minutes} dk payın kalıyor.`,
+    weatherLater: 'Hava tahmini yürüyüşe birkaç gün kala burada görünür.',
+    past: 'Bu saat geçti, ileri bir saat seç.',
+    willRemind: (day: string, clock: string) => `🔔 Hatırlatma: ${day} ${clock}`,
+    tooSoon: 'Yürüyüşe az kaldı, hatırlatma gelmeyecek.',
+    save: 'Planla',
+    update: 'Planı güncelle',
+    remove: 'Planı sil',
+    savedTitle: 'Yürüyüş planlandı',
+    noPermission: 'Bildirim izni olmadığı için hatırlatma gelmeyecek. Telefonun ayarlarından Patika için bildirimleri açabilirsin.',
+    saveFailed: 'Planlanamadı',
+    channelName: 'Yürüyüş hatırlatmaları',
+    remindTomorrow: (clock: string) => `🥾 Yarın ${clock} yürüyüş var`,
+    remindToday: (clock: string) => `🥾 Bugün ${clock} yürüyüş var`,
+    remindBody: (title: string) => `${title}. Hava durumuna bak, suyunu ve çantanı hazırla.`,
   },
 
   yearReview: {

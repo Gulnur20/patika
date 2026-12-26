@@ -8,11 +8,13 @@ import { AccountCard } from '@/components/history/AccountCard';
 import { StatsCard } from '@/components/history/StatsCard';
 import { styles } from '@/components/history/styles';
 import { OfflineSection, SavedTrails } from '@/components/history/TrailStrips';
+import { StartedLongTrails, UpcomingWalks } from '@/components/history/Upcoming';
 import { ImportGpxLink, TrailRow } from '@/components/history/WalkList';
 import { useAuth } from '@/features/auth/store';
 import { inbox } from '@/features/notifications/store';
 import { favorites } from '@/features/favorites/store';
 import { myLists } from '@/features/lists/store';
+import { schedule } from '@/features/schedule/store';
 import { useMyHistory } from '@/features/history/useMyHistory';
 import type { TrailSummary } from '@/lib/api';
 import { showTrailOnMap } from '@/lib/navigation';
@@ -45,6 +47,7 @@ export default function HistoryScreen() {
     return (
       <View style={styles.container}>
         <AccountCard />
+        <UpcomingWalks accountId={null} />
         <OfflineSection />
         <ComingSoon
           emoji="📊"
@@ -71,7 +74,10 @@ export default function HistoryScreen() {
         text: t.common.delete,
         style: 'destructive',
         onPress: () =>
-          history.remove(trail.id).catch((e: Error) => Alert.alert(t.common.deleteFailed, e.message)),
+          history
+            .remove(trail.id)
+            .then(() => schedule.remove(userId, trail.id)) // planı varsa hatırlatması da gitsin
+            .catch((e: Error) => Alert.alert(t.common.deleteFailed, e.message)),
       },
     ]);
   }
@@ -107,7 +113,9 @@ export default function HistoryScreen() {
               <Text style={styles.retry}>{t.common.retry}</Text>
             </Pressable>
           )}
+          <UpcomingWalks accountId={userId} />
           {history.stats && userId && <StatsCard stats={history.stats} accountId={userId} />}
+          {userId && <StartedLongTrails key={userId} />}
           {userId && <ForYouStrip accountId={userId} />}
           {userId && <SavedTrails accountId={userId} planned={history.planned} onLongPressPlanned={showActions} />}
           {history.status === 'ready' && (

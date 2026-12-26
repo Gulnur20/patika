@@ -18,6 +18,7 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
     public DbSet<TrailList> TrailLists => Set<TrailList>();
     public DbSet<TrailListItem> TrailListItems => Set<TrailListItem>();
     public DbSet<MapPoint> MapPoints => Set<MapPoint>();
+    public DbSet<WalkedStage> WalkedStages => Set<WalkedStage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

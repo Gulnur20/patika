@@ -83,6 +83,8 @@ export const styles = themed(() => StyleSheet.create({
   errorText: { fontSize: 14, color: colors.warning },
   retry: { fontSize: 14, fontWeight: '700', color: colors.primary, marginTop: 4 },
   loading: { marginTop: 32 },
+  upcoming: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 0 },
+  longTrail: { marginHorizontal: 0, gap: 8 },
   empty: { alignItems: 'center', padding: 32 },
   emptyEmoji: { fontSize: 48 },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 22 },

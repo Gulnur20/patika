@@ -1,6 +1,7 @@
 using NetTopologySuite.Geometries;
 using Patika.Application.Abstractions;
 using Patika.Application.Common;
+using Patika.Application.LongTrails;
 using Patika.Domain.Entities;
 
 namespace Patika.Application.Trails;
@@ -60,7 +61,7 @@ public interface ITrailService
 /// <summary>Başarılıysa Trail dolu; değilse Errors (alan adı → mesajlar).</summary>
 public sealed record GpxImportResult(TrailDetailsResponse? Trail, Dictionary<string, string[]> Errors);
 
-public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUser, TimeProvider clock) : ITrailService
+public sealed class TrailService(ITrailRepository trails, ILongTrailRepository longTrails, ICurrentUser currentUser, TimeProvider clock) : ITrailService
 {
     private static readonly GeometryFactory Geo = Geography.Factory;
 
@@ -103,8 +104,13 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
 
         await trails.AddAsync(trail, ct);
 
+        // Gerçekten yürünmüşse (saatleri var) geçtiği parkur etaplarını "yürüdüm" diye işaretle.
+        var completed = isPlanned || trail.DurationSeconds is null
+            ? []
+            : await longTrails.MarkCoveredByWalkAsync(trail.UserId, trail.Id, trail.CreatedAt, ct);
+
         var saved = await trails.GetByIdAsync(trail.Id, ct);
-        return ToResponse(saved ?? trail);
+        return ToResponse(saved ?? trail) with { CompletedStages = completed };
     }
 
     public async Task<TrailDetailsResponse?> GetByIdAsync(Guid id, CancellationToken ct = default) =>

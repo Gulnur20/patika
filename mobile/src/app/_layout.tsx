@@ -57,6 +57,9 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: t.screens.settings, presentation: 'modal' }} />
         <Stack.Screen name="goal" options={{ title: t.screens.goal, presentation: 'modal' }} />
         <Stack.Screen name="share" options={{ title: t.screens.share, presentation: 'modal' }} />
+        <Stack.Screen name="long-trails" options={{ title: t.screens.longTrails, presentation: 'modal' }} />
+        <Stack.Screen name="long-trail" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="schedule" options={{ title: t.screens.schedule, presentation: 'modal' }} />
         <Stack.Screen name="year" options={{ title: t.screens.year, presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>

@@ -3,6 +3,7 @@ import type { WeatherForecast } from '@/features/weather/weather';
 import { File } from 'expo-file-system';
 
 import { i18n, t } from './i18n';
+import type { LongTrail } from '@/features/longTrails/progress';
 import type { PersonalPace } from '@/features/pace/personalTime';
 import type { MapPoint } from '@/features/points/pointText';
 import type { TrailRecord } from '@/features/records/recordText';
@@ -86,7 +87,26 @@ export type TrailDetails = Omit<TrailSummary, 'distanceFromYouMeters'> & {
   durationSeconds: number | null;
   pointCount: number;
   isFavorite: boolean; // giriş yapan kullanıcının favorisinde mi (giriş yoksa false)
+  /** Sadece yeni kaydedilen yürüyüşte: baştan sona geçtiği bilinen rotaların adları. */
+  completedStages?: string[] | null;
 };
+
+/** Uzun parkurun bir etabı. 20 km'den uzun etap ikiye bölündüyse part: "1/2". */
+export type LongTrailStage = {
+  trailId: string;
+  number: number;
+  part: string | null;
+  label: string | null; // "Kavaklıdere – Nazarköy"
+  title: string;
+  difficulty: Difficulty;
+  distanceMeters: number;
+  elevationGainMeters: number;
+  hasElevation: boolean;
+  estimatedMinutes: number;
+  walkedAt: string | null;
+};
+
+export type LongTrailDetails = { trail: LongTrail; stages: LongTrailStage[] };
 
 export type PeriodStats = {
   trailCount: number;
@@ -199,7 +219,7 @@ export type UserProfile = {
   recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
 };
 
-export type { MapPoint, PersonalPace };
+export type { LongTrail, MapPoint, PersonalPace };
 export type { TrailRecord, TrailCondition, TrailConditionType, AppNotification };
 
 export type NotificationsPage = { items: AppNotification[]; unreadCount: number; page: number; pageSize: number };
@@ -484,6 +504,16 @@ export const api = {
 
   /** Rotanın 300 m çevresindeki su ve mola noktaları (OpenStreetMap). */
   listTrailPoints: (trailId: string) => request<MapPoint[]>(`/api/trails/${trailId}/points`),
+
+  /** Uzun parkurlar (Likya Yolu, Efeler Yolu…). Giriş yapılmışsa kaç etabını yürüdüğüm. */
+  listLongTrails: () => request<LongTrail[]>('/api/long-trails'),
+
+  getLongTrail: (key: string) => request<LongTrailDetails>(`/api/long-trails/${encodeURIComponent(key)}`),
+
+  /** "Bu etabı yürüdüm" işareti (yürüyüş kaydedilince kendiliğinden de konur). */
+  markStageWalked: (trailId: string) => request<void>(`/api/trails/${trailId}/walked`, { method: 'PUT' }),
+
+  unmarkStageWalked: (trailId: string) => request<void>(`/api/trails/${trailId}/walked`, { method: 'DELETE' }),
 
   /** Aynı türden bildirimim varsa tazelenir. Konum rotadan uzaksa ApiError.fields.location dolu. */
   reportCondition: (

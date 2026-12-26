@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { auth, useAuth } from '@/features/auth/store';
+import { schedule } from '@/features/schedule/store';
 import { ApiError } from '@/lib/api';
 import { t, useLanguage } from '@/lib/i18n';
 import { colors, themed, useThemeScheme } from '@/lib/theme';
@@ -44,7 +45,9 @@ export default function DeleteAccountScreen() {
     setDeleting(true);
     setError(null);
     try {
+      const accountId = session.status === 'signedIn' ? session.user.id : null;
       await auth.deleteAccount(password);
+      if (accountId) await schedule.clear(accountId).catch(() => {}); // kurulmuş hatırlatmalar da gitsin
       router.back();
       Alert.alert(t.deleteAccount.doneTitle, t.deleteAccount.doneBody);
     } catch (e) {
