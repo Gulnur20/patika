@@ -21,13 +21,11 @@ public static class OsmImportCommand
           import-osm --file <dosya.json>       Overpass'ten indirilmiş JSON dosyasını aktar
                                                (sunucu yoğunken overpass-turbo.eu'dan indirilebilir)
           import-osm turkiye                   Bütün Türkiye: 1°'lik karelerle, sadece sınır içindekiler
-                                               (~1 saat; yarıda kalırsa tekrar çalıştır, olanlar atlanır)
+                                               (~3 saat; yarıda kalırsa tekrar çalıştır, olanlar atlanır)
           import-osm turkiye <bölge>           Tek bölge: ege, marmara, akdeniz, ic-anadolu, karadeniz,
-                                               dogu-anadolu, guneydogu (her biri ~10–20 dk)
+                                               dogu-anadolu, guneydogu (her biri ~20–50 dk)
+          import-osm turkiye <alan>            Tek alan, sadece Türkiye içindekiler (sınıra yakın yerler için)
         """;
-
-    /// <summary>Kareler arası bekleme: Overpass ücretsiz bir kamu sunucusu, art arda yüklenmeyelim.</summary>
-    private static readonly TimeSpan PauseBetweenTiles = TimeSpan.FromSeconds(5);
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args, CancellationToken ct = default)
     {
@@ -42,6 +40,8 @@ public static class OsmImportCommand
             {
                 if (BoundingBox.TurkeyRegions.TryGetValue(regionName.ToLowerInvariant(), out var region))
                     return await ImportCountryAsync(sp, region, "TR", ct);
+                if (BoundingBox.TryParse(regionName, out var single, out _))
+                    return await ImportCountryAsync(sp, single, "TR", ct);
                 Console.Error.WriteLine($"Bilinmeyen bölge: {regionName}. Bölgeler: {string.Join(", ", BoundingBox.TurkeyRegions.Keys)}");
                 return 1;
             }
@@ -83,38 +83,24 @@ public static class OsmImportCommand
 
     /// <summary>
     /// Bütün ülke: kare kare çek, her kareyi hemen kaydet. Sınırdan geçen rota iki karede de gelir; ikincisinde
-    /// "zaten vardı" sayılır. Bir kare başarısız olursa (Overpass yoğun) atlanır, sonda listelenir: komutu tekrar
-    /// çalıştırmak eksikleri tamamlar.
+    /// "zaten vardı" sayılır. Hiçbir denemede olmayan kareler sonda, tek tek çalıştırılacak komutlarıyla listelenir.
     /// </summary>
     private static async Task<int> ImportCountryAsync(IServiceProvider sp, BoundingBox bounds, string countryCode, CancellationToken ct)
     {
         var source = sp.GetRequiredService<IOsmRouteSource>();
         var importer = sp.GetRequiredService<IOsmTrailImporter>();
         var tiles = bounds.Tiles().ToList();
-        var failed = new List<BoundingBox>();
         int found = 0, trails = 0;
 
-        for (var i = 0; i < tiles.Count; i++)
+        var failed = await TileRunner.Polite().RunAsync(tiles, async (tile, token) =>
         {
-            var tile = tiles[i];
-            Console.Write($"[{i + 1}/{tiles.Count}] {tile} ... ");
-            try
-            {
-                var routes = await source.GetHikingRoutesAsync(tile, countryCode, ct);
-                var result = routes.Count > 0 ? await importer.ImportAsync(routes, ct) : null;
-                found += result?.Imported ?? 0;
-                trails += result?.TrailsCreated ?? 0;
-                Console.WriteLine(result is null
-                    ? "rota yok"
-                    : $"{routes.Count} rota, {result.Imported} yeni ({result.TrailsCreated} etap), {result.AlreadyExisting} zaten vardı, {result.SkippedTotal} atlandı");
-            }
-            catch (Exception e) when (IsExpected(e) && !ct.IsCancellationRequested)
-            {
-                Console.WriteLine($"başarısız: {e.Message}");
-                failed.Add(tile);
-            }
-            if (i < tiles.Count - 1) await Task.Delay(PauseBetweenTiles, ct);
-        }
+            var routes = await source.GetHikingRoutesAsync(tile, countryCode, token);
+            if (routes.Count == 0) return "rota yok";
+            var result = await importer.ImportAsync(routes, token);
+            found += result.Imported;
+            trails += result.TrailsCreated;
+            return $"{routes.Count} rota, {result.Imported} yeni ({result.TrailsCreated} etap), {result.AlreadyExisting} zaten vardı, {result.SkippedTotal} atlandı";
+        }, ct);
 
         Console.WriteLine($"""
 
@@ -122,9 +108,7 @@ public static class OsmImportCommand
             Başarısız kare  : {failed.Count}
             """);
         foreach (var tile in failed)
-            Console.WriteLine($"  - import-osm {tile}");
-        if (failed.Count > 0)
-            Console.WriteLine("Komutu tekrar çalıştırınca eksik kareler tamamlanır (var olan rotalar atlanır).");
+            Console.WriteLine($"  - import-osm turkiye {tile}");
         return failed.Count == 0 ? 0 : 1;
     }
 
