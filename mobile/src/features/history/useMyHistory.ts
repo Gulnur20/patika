@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { pace } from '@/features/pace/store';
 import { api, type TrailStats, type TrailSummary } from '@/lib/api';
 
 const PAGE_SIZE = 20;
@@ -106,6 +107,7 @@ export function useMyHistory(userId: string | null) {
   const remove = useCallback(
     async (id: string) => {
       await api.deleteTrail(id);
+      void pace.refresh();
       setState((s) => ({
         ...s,
         trails: s.trails.filter((t) => t.id !== id),

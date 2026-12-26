@@ -34,11 +34,13 @@ Android · iOS · Expo · TypeScript · .NET 10 · PostgreSQL + PostGIS
 - **Arka planda kayıt:** Ekran kapalıyken de kayıt sürüyor, uygulama kapansa bile yürüyüş kaybolmuyor.
 - **İstatistikler:** Kullanıcının saat dilimine göre aylık özet ve grafik.
 - **Kişisel rekor:** Kaydedilen yürüyüş, aynı rotadaki önceki yürüyüşlerle karşılaştırılıyor (başı-sonu 150 m, uzunluk ±%15, iki çizgi birbirine her yerde 100 m'den yakın); "geçen seferden 6 dk hızlısın 🏆".
+- **Sana göre süre:** Son 20 yürüyüşte gerçek sürenin Naismith tahminine oranının ortancası; süre tahminleri kişiye göre düzeltiliyor.
 - **Isı haritası:** Bütün yürüyüşler yarı saydam çizgilerle tek haritada, sık yürünen yol koyulaşıyor; sunucu çizgileri Douglas-Peucker ile 15.000 noktanın altına sadeleştiriyor.
 - **Rota planlama:** Haritaya dokunarak çizilen rota sunucuda ~30 m'de bir sıklaştırılıp yüksekliği uydu verisinden (SRTM) alınıyor; yokuş, süre ve zorluk hesaplanıyor, istatistiklere sayılmıyor. Yükseklik servisi cevap vermezse rota yüksekliksiz kaydediliyor.
 - **Rotayı takip et:** Konum rotaya izdüşürülüp kalan mesafe ve süre hesaplanıyor; 50 m sapınca telefon titriyor ve sesli uyarıyor ("rota kuzeyde, 60 metre uzakta"), dışarıda kaldıkça 45 sn'de bir hatırlatıyor, dönünce "rotaya döndün" diyor (iki GPS konumu şartı, döngü rotalarda önceki ilerlemeye göre eşleşme). Hesaplar Node'un yerleşik test aracıyla test ediliyor.
 - **Çevrimdışı rota:** Rota ve sadece çizginin 300 m çevresindeki harita kareleri (z12–16) telefona iniyor; harita ve takip internetsiz çalışıyor, ortak kareler rotalar arasında paylaşılıp silerken korunuyor.
 - **Hava durumu ve gün batımı:** Open-Meteo sunucu üzerinden, ~1 km'lik karelerle 30 dk önbellekli; "şimdi başlarsan karanlıkta kalırsın" uyarısı rotanın yerel saatiyle.
+- **Su ve mola noktaları:** OpenStreetMap'teki çeşme, kamp, barınak, piknik ve manzara noktalarından rotaya 300 m'den yakın olanlar (ST_DWithin) haritada; takipte "sıradaki su 1,2 km sonra". İndirilen rotada internetsiz de var.
 - **Rota yorumları:** 1–5 yıldız ve isteğe bağlı not; kullanıcı başına tek yorum (`ON CONFLICT DO UPDATE` + benzersiz indeks + CHECK kısıtı), kendi rotasını puanlayamaz, gizli rotada yorumlar da gizli.
 - **Yol durumu:** "Yol kapalı", "çamurlu", "devrilmiş ağaç" gibi uyarılar türüne göre 3–30 gün sonra kendiliğinden kalkıyor; aynı türden tekrar bildirim tazeleniyor (`ON CONFLICT`), konumlu olanlar rotaya 200 m'den yakınsa (ST_DWithin) haritada görünüyor, ciddi olanlar takip ekranında uyarı veriyor.
 - **Bildirimler:** Rotana yorum, fotoğraf ya da yol uyarısı gelince, favori rotanda yol kapanınca uygulama içi kutuya düşüyor (sekmede rozet). İzin verilirse telefona da gidiyor: istek bildirimi bellekteki kuyruğa bırakıp dönüyor, arka plan servisi Expo push'a 100'lük gruplarla gönderiyor, silinmiş uygulamaların adreslerini temizliyor. Art arda eklenen fotoğraflar tek bildirimde toplanıyor, yorum düzenlemek tekrar bildirim göndermiyor.
@@ -63,6 +65,7 @@ copy .env.example .env          # şifreleri değiştir
 docker compose up -d --build    # http://localhost:5083/health
 docker compose run --rm api import-osm 36.9,28.0,37.4,28.7   # Muğla çevresindeki rotaları ekle
 docker compose run --rm api enrich-elevation                  # rotalara irtifa ekle
+docker compose run --rm api import-points                     # su ve mola noktaları (rota geçen kareler)
 ```
 
 **Geliştirme:** .NET 10, Node.js 22+, Docker ve telefonda Expo Go gerekir.

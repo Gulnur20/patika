@@ -17,6 +17,7 @@ public class PatikaDbContext(DbContextOptions<PatikaDbContext> options) : DbCont
     public DbSet<PushToken> PushTokens => Set<PushToken>();
     public DbSet<TrailList> TrailLists => Set<TrailList>();
     public DbSet<TrailListItem> TrailListItems => Set<TrailListItem>();
+    public DbSet<MapPoint> MapPoints => Set<MapPoint>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

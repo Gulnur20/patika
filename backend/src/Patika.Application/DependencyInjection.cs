@@ -7,6 +7,7 @@ using Patika.Application.Recommendations;
 using Patika.Application.Notifications;
 using Patika.Application.Osm;
 using Patika.Application.Photos;
+using Patika.Application.Points;
 using Patika.Application.Reviews;
 using Patika.Application.Trails;
 using Patika.Application.Users;
@@ -28,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<ITrailWeatherService, TrailWeatherService>();
         services.AddScoped<ITrailReviewService, TrailReviewService>();
         services.AddScoped<ITrailConditionService, TrailConditionService>();
+        services.AddScoped<IMapPointImporter, MapPointImporter>();
+        services.AddScoped<ITrailPointService, TrailPointService>();
         services.AddScoped<INotifier, Notifier>();
         services.AddScoped<ITrailListService, TrailListService>();
         services.AddScoped<IRecommendationService, RecommendationService>();

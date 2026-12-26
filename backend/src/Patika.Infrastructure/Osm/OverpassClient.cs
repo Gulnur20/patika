@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Patika.Application.Osm;
+using Patika.Application.Points;
 
 namespace Patika.Infrastructure.Osm;
 
@@ -20,7 +21,8 @@ public sealed class OsmOptions
 }
 
 /// <summary>OpenStreetMap verisini Overpass API'den çeker.</summary>
-public sealed class OverpassClient(HttpClient http, IOptions<OsmOptions> options, ILogger<OverpassClient> log) : IOsmRouteSource
+public sealed class OverpassClient(HttpClient http, IOptions<OsmOptions> options, ILogger<OverpassClient> log)
+    : IOsmRouteSource, IOsmPointSource
 {
     private readonly OsmOptions _options = options.Value;
 
@@ -28,9 +30,14 @@ public sealed class OverpassClient(HttpClient http, IOptions<OsmOptions> options
     private static readonly HashSet<HttpStatusCode> Busy =
         [HttpStatusCode.TooManyRequests, HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout];
 
-    public async Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, string? countryCode = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<OsmRoute>> GetHikingRoutesAsync(BoundingBox area, string? countryCode = null, CancellationToken ct = default) =>
+        SendAsync(OverpassJson.HikingRoutesQuery(area, countryCode), OverpassJson.ParseAsync, ct);
+
+    public Task<IReadOnlyList<OsmPoint>> GetPointsAsync(BoundingBox area, CancellationToken ct = default) =>
+        SendAsync(OverpassJson.PointsQuery(area), OverpassJson.ParsePointsAsync, ct);
+
+    private async Task<T> SendAsync<T>(string query, Func<Stream, CancellationToken, Task<T>> parse, CancellationToken ct)
     {
-        var query = OverpassJson.HikingRoutesQuery(area, countryCode);
         var delay = TimeSpan.FromSeconds(_options.FirstRetryDelaySeconds);
 
         for (var attempt = 0; ; attempt++)
@@ -41,7 +48,7 @@ public sealed class OverpassClient(HttpClient http, IOptions<OsmOptions> options
             if (response.IsSuccessStatusCode)
             {
                 await using var stream = await response.Content.ReadAsStreamAsync(ct);
-                return await OverpassJson.ParseAsync(stream, ct);
+                return await parse(stream, ct);
             }
 
             if (!Busy.Contains(response.StatusCode) || attempt >= _options.MaxRetries)

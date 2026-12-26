@@ -128,7 +128,7 @@ public static class OsmImportCommand
         return failed.Count == 0 ? 0 : 1;
     }
 
-    private static bool IsExpected(Exception e) =>
+    internal static bool IsExpected(Exception e) =>
         e is HttpRequestException or IOException or FormatException or System.Text.Json.JsonException
             or InvalidOperationException or TaskCanceledException;
 

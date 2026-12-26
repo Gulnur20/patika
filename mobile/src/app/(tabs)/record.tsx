@@ -16,6 +16,7 @@ import { Polyline } from 'react-native-maps';
 
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
 import { useAuth } from '@/features/auth/store';
+import { pace } from '@/features/pace/store';
 import { pendingPhotos, type UploadResult, usePendingPhotoCount } from '@/features/photos/pendingPhotos';
 import { summarize } from '@/features/recording/metrics';
 import { recording, useRecording } from '@/features/recording/store';
@@ -143,6 +144,7 @@ export default function RecordScreen() {
         points: rec.points.map(({ latitude, longitude, elevation, time }) => ({ latitude, longitude, elevation, time })),
       });
 
+      void pace.refresh(); // yeni yürüyüş "sana göre" süreyi değiştirebilir
       // Sunucuya ulaştı: yürüyüşte çekilen fotoğrafları rotaya bağla, telefondaki geçici kaydı temizle.
       await pendingPhotos.assignToTrail(saved.id);
       await recording.discard();

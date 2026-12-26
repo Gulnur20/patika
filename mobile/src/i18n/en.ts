@@ -91,6 +91,7 @@ export const en: Strings = {
     climb: 'Climb',
     climbSuffix: 'climb',
     estimatedTime: 'Estimated time',
+    personalTime: 'Time at your pace',
     timeWithoutClimb: 'Time (excl. climb)',
     walkThis: '🧭 Walk this trail',
     favoriteFailed: 'Could not save favorite',
@@ -514,6 +515,20 @@ export const en: Strings = {
     slower: (difference: string) => `${difference} slower than last time.`,
     same: 'Same time as last time.',
     best: (time: string) => `Your best: ${time}`,
+  },
+
+  points: {
+    kinds: { Water: 'Drinking water', Camp: 'Campsite', Shelter: 'Shelter', Picnic: 'Picnic site', Viewpoint: 'Viewpoint' },
+    unverifiedWater: 'Spring · may not be drinkable',
+    count: (kind: 'Water' | 'Camp' | 'Shelter' | 'Picnic' | 'Viewpoint', count: number) =>
+      plural(
+        count,
+        { Water: 'water source', Camp: 'campsite', Shelter: 'shelter', Picnic: 'picnic site', Viewpoint: 'viewpoint' }[kind],
+        { Water: 'water sources', Camp: 'campsites', Shelter: 'shelters', Picnic: 'picnic sites', Viewpoint: 'viewpoints' }[kind],
+      ),
+    fromTrail: (distance: string) => `${distance} from the trail`,
+    waterNote: 'Fountains may be dry, carry water with you.',
+    nextWater: (distance: string) => `💧 Next water in ${distance}`,
   },
 
   yearReview: {

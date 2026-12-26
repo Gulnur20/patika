@@ -60,6 +60,42 @@ namespace Patika.Infrastructure.Persistence.Migrations
                     b.ToTable("email_codes", (string)null);
                 });
 
+            modelBuilder.Entity("Patika.Domain.Entities.MapPoint", b =>
+                {
+                    b.Property<string>("OsmRef")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("osm_ref");
+
+                    b.Property<bool>("IsDrinkable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_drinkable");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography (Point, 4326)")
+                        .HasColumnName("location");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.HasKey("OsmRef")
+                        .HasName("pk_map_points");
+
+                    b.HasIndex("Location")
+                        .HasDatabaseName("ix_map_points_location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.ToTable("map_points", (string)null);
+                });
+
             modelBuilder.Entity("Patika.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")

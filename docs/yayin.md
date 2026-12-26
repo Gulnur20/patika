@@ -31,6 +31,7 @@ Rotaları bilgisayardan yükle (Docker, `.env` dosyası hazır olmalı):
 $neon = "postgresql://..."   # 1. adımdaki adres
 docker compose run --rm -e ConnectionStrings__Patika=$neon api import-osm turkiye ege   # bölge bölge: ege, marmara, akdeniz, ic-anadolu, karadeniz, dogu-anadolu, guneydogu (ya da sadece "turkiye": hepsi, ~1 saat)
 docker compose run --rm -e ConnectionStrings__Patika=$neon api enrich-elevation --limit 200
+docker compose run --rm -e ConnectionStrings__Patika=$neon api import-points   # su ve mola noktaları
 ```
 
 ## 3. Google Maps anahtarı

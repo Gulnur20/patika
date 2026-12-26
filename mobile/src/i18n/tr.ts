@@ -92,6 +92,7 @@ export const tr = {
     climb: 'Yokuş',
     climbSuffix: 'yokuş',
     estimatedTime: 'Tahmini süre',
+    personalTime: 'Sana göre süre',
     timeWithoutClimb: 'Süre (yokuş hariç)',
     walkThis: '🧭 Bu rotayı yürü',
     favoriteFailed: 'Favori kaydedilemedi',
@@ -514,6 +515,16 @@ export const tr = {
     slower: (difference: string) => `Geçen seferden ${difference} yavaşsın.`,
     same: 'Geçen seferle aynı sürede yürüdün.',
     best: (time: string) => `En iyi süren: ${time}`,
+  },
+
+  points: {
+    kinds: { Water: 'İçme suyu', Camp: 'Kamp yeri', Shelter: 'Barınak', Picnic: 'Piknik yeri', Viewpoint: 'Manzara noktası' },
+    unverifiedWater: 'Kaynak · içilebilir mi bilinmiyor',
+    count: (kind: 'Water' | 'Camp' | 'Shelter' | 'Picnic' | 'Viewpoint', count: number) =>
+      `${count} ${{ Water: 'su', Camp: 'kamp yeri', Shelter: 'barınak', Picnic: 'piknik yeri', Viewpoint: 'manzara' }[kind]}`,
+    fromTrail: (distance: string) => `rotaya ${distance}`,
+    waterNote: 'Çeşmeler kurumuş olabilir, yanında su götür.',
+    nextWater: (distance: string) => `💧 Sıradaki su ${distance} sonra`,
   },
 
   yearReview: {

@@ -218,6 +218,16 @@ public sealed class TrailRepository(PatikaDbContext db) : ITrailRepository, IOsm
         return new OwnerYearData(rows, longest, highest);
     }
 
+    public async Task<IReadOnlyList<PaceWalk>> ListRecentPacesAsync(Guid userId, int minEstimatedMinutes, int take,
+        CancellationToken ct = default) =>
+        await db.Trails
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && !t.IsPlanned && t.DurationSeconds != null && t.EstimatedMinutes >= minEstimatedMinutes)
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(take)
+            .Select(t => new PaceWalk(t.DurationSeconds!.Value, t.EstimatedMinutes))
+            .ToListAsync(ct);
+
     public async Task<bool> DeleteOwnedAsync(Guid id, Guid userId, CancellationToken ct = default) =>
         // Sahiplik kontrolü sorgunun içinde: "DELETE ... WHERE id = @id AND user_id = @userId".
         await db.Trails.Where(t => t.Id == id && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;

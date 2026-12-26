@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stars } from '@/components/Stars';
 import { conditionEmoji, groupConditions, isSerious, timeAgo } from '@/features/conditions/conditionText';
 import { useConditions } from '@/features/conditions/store';
+import { pointSummary, type MapPoint } from '@/features/points/pointText';
 import { recordLines } from '@/features/records/recordText';
 import { useReviews } from '@/features/reviews/store';
 import { api, type TrailSummary } from '@/lib/api';
@@ -85,6 +86,17 @@ export function ConditionSummary({ trail, onlySerious = false }: { trail: TrailS
   );
 }
 
+/** "💧 2 su · ⛺ 1 kamp yeri": rotanın çevresindekiler; haritada da işaretli. Yoksa yer kaplamaz. */
+export function PointLine({ points }: { points: MapPoint[] }) {
+  if (points.length === 0) return null;
+  return (
+    <View style={styles.points}>
+      <Text style={styles.pointText}>{pointSummary(points, t.points.count)}</Text>
+      {points.some((p) => p.kind === 'Water') && <Text style={styles.pointNote}>{t.points.waterNote}</Text>}
+    </View>
+  );
+}
+
 /** ★ 4,3 · 12 yorum ›: dokununca yorumlar ekranı (okuma, kendi yorumunu yazma). */
 export function ReviewSummary({ trail, isMine }: { trail: TrailSummary; isMine: boolean }) {
   const state = useReviews(trail.id);
@@ -119,6 +131,9 @@ const styles = themed(() => StyleSheet.create({
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   reviewText: { flex: 1, fontSize: 14, color: colors.muted },
   reviewMore: { fontSize: 14, fontWeight: '700', color: colors.primaryDark },
+  points: { marginTop: 10, gap: 2 },
+  pointText: { fontSize: 14, color: colors.text },
+  pointNote: { fontSize: 12, color: colors.muted },
   conditions: { marginTop: 4, gap: 4 },
   conditionLine: {
     fontSize: 14,

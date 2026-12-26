@@ -30,6 +30,9 @@ public interface ITrailService
     /// </summary>
     Task<YearReviewResponse?> GetMyYearAsync(int? year, TimeZoneInfo timeZone, CancellationToken ct = default);
 
+    /// <summary>Kişisel hız katsayısı: tahmini süreleri giriş yapan kullanıcıya göre düzeltmek için.</summary>
+    Task<PersonalPaceResponse> GetMyPaceAsync(CancellationToken ct = default);
+
     /// <summary>
     /// Kendi yürüyüşümü aynı rotadaki önceki yürüyüşlerimle karşılaştırır. Rota yoksa, başkasınınsa,
     /// planlanmışsa ya da süresi bilinmiyorsa null.
@@ -144,6 +147,10 @@ public sealed class TrailService(ITrailRepository trails, ICurrentUser currentUs
         var data = await trails.GetOwnerYearDataAsync(currentUser.RequireUserId(), previousStart, start, end, ct);
         return YearReviewCalculator.Build(y, data, timeZone);
     }
+
+    public async Task<PersonalPaceResponse> GetMyPaceAsync(CancellationToken ct = default) =>
+        PersonalPace.Calculate(await trails.ListRecentPacesAsync(
+            currentUser.RequireUserId(), PersonalPace.MinEstimatedMinutes, PersonalPace.RecentWalks, ct));
 
     public async Task<TrailRecordResponse?> GetMyRecordAsync(Guid id, CancellationToken ct = default)
     {

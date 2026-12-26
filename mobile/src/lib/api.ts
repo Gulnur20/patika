@@ -3,6 +3,8 @@ import type { WeatherForecast } from '@/features/weather/weather';
 import { File } from 'expo-file-system';
 
 import { i18n, t } from './i18n';
+import type { PersonalPace } from '@/features/pace/personalTime';
+import type { MapPoint } from '@/features/points/pointText';
 import type { TrailRecord } from '@/features/records/recordText';
 import type { TrailCondition, TrailConditionType } from '@/features/conditions/conditionText';
 import type { AppNotification } from '@/features/notifications/notificationText';
@@ -197,6 +199,7 @@ export type UserProfile = {
   recentPhotos: { id: string; trailId: string; imageUrl: string; thumbnailUrl: string }[];
 };
 
+export type { MapPoint, PersonalPace };
 export type { TrailRecord, TrailCondition, TrailConditionType, AppNotification };
 
 export type NotificationsPage = { items: AppNotification[]; unreadCount: number; page: number; pageSize: number };
@@ -479,6 +482,9 @@ export const api = {
   /** Süresi dolmamış yol uyarıları, yeniden eskiye. */
   listConditions: (trailId: string) => request<TrailCondition[]>(`/api/trails/${trailId}/conditions`),
 
+  /** Rotanın 300 m çevresindeki su ve mola noktaları (OpenStreetMap). */
+  listTrailPoints: (trailId: string) => request<MapPoint[]>(`/api/trails/${trailId}/points`),
+
   /** Aynı türden bildirimim varsa tazelenir. Konum rotadan uzaksa ApiError.fields.location dolu. */
   reportCondition: (
     trailId: string,
@@ -562,6 +568,9 @@ export const api = {
 
   /** Bu yürüyüşüm, aynı rotadaki önceki yürüyüşlerimle karşılaştırıldığında. Sadece kendi yürüyüşlerim. */
   getTrailRecord: (trailId: string) => request<TrailRecord>(`/api/trails/${trailId}/record`),
+
+  /** Kişisel hızım: tahmini süreyle çarpılacak katsayı (3 yürüyüşten azsa null). */
+  getMyPace: () => request<PersonalPace>('/api/trails/mine/pace'),
 
   /** Bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil). */
   getMyHeatmap: () => request<TrailHeatmap>('/api/trails/mine/heatmap', {}, 60_000),

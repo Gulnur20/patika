@@ -68,6 +68,14 @@ public static class TrailEndpoints
         .ProducesValidationProblem()
         .Produces(StatusCodes.Status401Unauthorized);
 
+        // Kişisel hızım: tahmini süreyle çarpılacak katsayı (3 yürüyüşten azsa null).
+        group.MapGet("/mine/pace", async (ITrailService trails, CancellationToken ct) =>
+            Results.Ok(await trails.GetMyPaceAsync(ct)))
+        .RequireAuthorization()
+        .WithName("GetMyPace")
+        .Produces<PersonalPaceResponse>()
+        .Produces(StatusCodes.Status401Unauthorized);
+
         // Isı haritam: bütün yürüyüşlerimin sadeleştirilmiş çizgileri (gizliler dahil, sadece bana).
         group.MapGet("/mine/heatmap", async (ITrailService trails, CancellationToken ct) =>
             Results.Ok(await trails.GetMyHeatmapAsync(ct)))

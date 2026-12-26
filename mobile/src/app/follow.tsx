@@ -8,6 +8,7 @@ import { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
+import { PointMarkers } from '@/components/PointMarkers';
 import {
   BACK_ON_ROUTE_M,
   FINISH_RADIUS_M,
@@ -24,6 +25,9 @@ import {
 } from '@/features/follow/routeProgress';
 import { followVoice, useFollowVoice } from '@/features/follow/voice';
 import { offlineTrails } from '@/features/offline/store';
+import { usePaceFactor } from '@/features/pace/store';
+import { metersToNextWater, waterAlong } from '@/features/points/pointText';
+import { useTrailPoints } from '@/features/points/store';
 import { useRecording } from '@/features/recording/store';
 import { startTracking } from '@/features/recording/tracker';
 import { api, type TrailDetails } from '@/lib/api';
@@ -41,7 +45,7 @@ const MAX_ACCURACY_M = 40;
  * saparsan telefon titreyip uyarır. Ekran açık kalır. (Bu ekran kayıt yapmaz; istenirse kayıt da başlatılır.)
  */
 export default function FollowScreen() {
-  useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
+  const look = useThemeScheme(); // tema değişince bu ekran yeniden çizilsin (bkz. lib/theme.ts)
   useLanguage(); // dil değişince de (bkz. lib/i18n.ts)
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
   const insets = useSafeAreaInsets();
@@ -60,6 +64,8 @@ export default function FollowScreen() {
   const followingRef = useRef(true);
   const rec = useRecording();
   const voiceOn = useFollowVoice();
+  const pace = usePaceFactor();
+  const points = useTrailPoints(trailId);
 
   // Rota ve çizgisi. Telefona indirildiyse oradan: dağda internet olmayabilir, beklemeden açılır.
   useEffect(() => {
@@ -194,8 +200,14 @@ export default function FollowScreen() {
 
   const remainingMinutes =
     trail && route && progress && route.totalMeters > 0
-      ? Math.round((trail.estimatedMinutes * progress.remainingMeters) / route.totalMeters)
+      ? Math.round((trail.estimatedMinutes * (pace ?? 1) * progress.remainingMeters) / route.totalMeters)
       : null;
+
+  const waters = useMemo(
+    () => (route && route.points.length > 0 ? waterAlong(points, (p) => locateOnRoute(route, p).alongMeters) : []),
+    [route, points],
+  );
+  const nextWater = progress ? metersToNextWater(waters, progress.alongMeters) : null;
 
   return (
     <View style={styles.container}>
@@ -206,6 +218,7 @@ export default function FollowScreen() {
       >
         {lines.done.length > 1 && <Polyline coordinates={lines.done} strokeColor={colors.muted} strokeWidth={5} />}
         {lines.rest.length > 1 && <Polyline coordinates={lines.rest} strokeColor={ROUTE_COLOR} strokeWidth={6} />}
+        <PointMarkers points={points} look={look} />
         {route && route.points.length > 0 && (
           <>
             <Marker coordinate={route.points[0]} pinColor="green" title={t.follow.start} />
@@ -253,6 +266,7 @@ export default function FollowScreen() {
               <Stat label={t.follow.remaining} value={progress ? formatDistance(progress.remainingMeters) : '—'} />
               <Stat label={t.follow.remainingTime} value={remainingMinutes != null ? formatMinutes(remainingMinutes) : '—'} />
             </View>
+            {nextWater != null && <Text style={styles.nextWater}>{t.points.nextWater(formatDistance(nextWater))}</Text>}
             <View style={styles.row}>
               {!following && (
                 <Pressable style={[styles.button, styles.secondary]} onPress={() => setFollow(true)}>
@@ -401,6 +415,7 @@ const styles = themed(() => StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statValue: { fontSize: 20, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2, textAlign: 'center' },
+  nextWater: { fontSize: 14, color: colors.text, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'flex-end' },
   button: { height: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.primary, minWidth: 96 },

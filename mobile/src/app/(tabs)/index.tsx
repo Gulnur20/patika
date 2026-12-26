@@ -6,6 +6,7 @@ import { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAP_ATTRIBUTION_HEIGHT, OsmMap } from '@/components/OsmMap';
+import { PointMarkers } from '@/components/PointMarkers';
 import { SnapshotMarker } from '@/components/SnapshotMarker';
 import { TrailSearch } from '@/components/TrailSearch';
 import { TrailCard } from '@/components/trailCard/TrailCard';
@@ -13,6 +14,7 @@ import { openConditions } from '@/components/trailCard/TrailCardSummaries';
 import { useAuth } from '@/features/auth/store';
 import { offlineTrails, useOfflineTrails } from '@/features/offline/store';
 import { useTrailPhotos } from '@/features/photos/store';
+import { useTrailPoints } from '@/features/points/store';
 import { conditionEmoji, isSerious } from '@/features/conditions/conditionText';
 import { useConditions } from '@/features/conditions/store';
 import { distanceMeters } from '@/features/recording/metrics';
@@ -67,6 +69,7 @@ export default function ExploreScreen() {
   const offline = useOfflineTrails();
   const photos = useTrailPhotos(selected?.id ?? null);
   const trailConditions = useConditions(selected?.id ?? null);
+  const points = useTrailPoints(selected?.id ?? null);
   // Kendi rotasıysa fotoğraf ekleyip silebilir.
   const isMine = session.status === 'signedIn' && selected?.ownerUserName === session.user.userName;
 
@@ -294,6 +297,7 @@ export default function ExploreScreen() {
           ),
         )}
         {line.length > 1 && <Polyline coordinates={line} strokeColor={ROUTE_COLOR} strokeWidth={5} />}
+        <PointMarkers points={points} look={look} />
         {/* Fotoğrafın çekildiği yer (konumu bilinenler). Dokununca tam ekran açılır. */}
         {photos?.status === 'done' &&
           photos.photos.map((photo, index) =>
@@ -388,6 +392,7 @@ export default function ExploreScreen() {
           trail={selected}
           profile={profile}
           photos={photos}
+          points={points}
           isMine={isMine}
           signedIn={session.status === 'signedIn'}
           onOpenPhoto={openPhoto}

@@ -6,7 +6,10 @@ import { ElevationChart } from '@/components/ElevationChart';
 import { MAP_ATTRIBUTION_HEIGHT } from '@/components/OsmMap';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { TrailWeather } from '@/components/TrailWeather';
+import { cautiousMinutes, personalMinutes } from '@/features/pace/personalTime';
+import { usePaceFactor } from '@/features/pace/store';
 import type { PhotosState } from '@/features/photos/store';
+import type { MapPoint } from '@/features/points/pointText';
 import type { ElevationProfile, ProfilePoint } from '@/features/trails/elevationProfile';
 import type { TrailSummary } from '@/lib/api';
 import { difficultyColor, difficultyLabel } from '@/lib/difficulty';
@@ -16,7 +19,7 @@ import { openProfile } from '@/lib/navigation';
 import { colors, shadow, themed } from '@/lib/theme';
 
 import { FavoriteButton, ListButton, OfflineButton, ShareButton } from './TrailCardButtons';
-import { ConditionSummary, RecordLine, ReviewSummary } from './TrailCardSummaries';
+import { ConditionSummary, PointLine, RecordLine, ReviewSummary } from './TrailCardSummaries';
 
 /**
  * Haritada seçilen rotanın kartı. Kısa açılır: ad, ölçüler, ciddi yol uyarısı ve düğmeler; haritayı kapatmasın.
@@ -27,6 +30,7 @@ export function TrailCard({
   trail,
   profile,
   photos,
+  points,
   isMine,
   signedIn,
   onOpenPhoto,
@@ -36,6 +40,8 @@ export function TrailCard({
   trail: TrailSummary;
   profile: ElevationProfile | null;
   photos: PhotosState | null;
+  /** Rota çevresindeki su ve mola noktaları. */
+  points: MapPoint[];
   isMine: boolean;
   /** Giriş yapılmışsa rotaya fotoğraf eklenebilir (kendi rotası olmasa da). */
   signedIn: boolean;
@@ -45,6 +51,9 @@ export function TrailCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const { height } = useWindowDimensions();
+  const pace = usePaceFactor();
+  // Yokuşu bilinmeyen rotada tahmin zaten eksik: kişisel süre gibi göstermeyelim.
+  const personal = trail.hasElevation ? personalMinutes(trail.estimatedMinutes, pace) : null;
 
   return (
     <View style={styles.trailCard}>
@@ -80,10 +89,10 @@ export function TrailCard({
       <View style={styles.stats}>
         <Stat label={t.trail.length} value={formatDistance(trail.distanceMeters)} />
         <Stat label={t.trail.climb} value={formatElevation(trail)} />
-        {/* İrtifa bilinmiyorsa tahmin sadece mesafeden: yokuşlar hesaba katılmadı. */}
+        {/* Yeterli yürüyüşü varsa kendi hızına göre. İrtifa bilinmiyorsa tahmin sadece mesafeden. */}
         <Stat
-          label={trail.hasElevation ? t.trail.estimatedTime : t.trail.timeWithoutClimb}
-          value={formatMinutes(trail.estimatedMinutes)}
+          label={personal != null ? t.trail.personalTime : trail.hasElevation ? t.trail.estimatedTime : t.trail.timeWithoutClimb}
+          value={formatMinutes(personal ?? trail.estimatedMinutes)}
         />
       </View>
       <ConditionSummary trail={trail} onlySerious />
@@ -117,7 +126,8 @@ export function TrailCard({
           )}
           <ReviewSummary trail={trail} isMine={isMine} />
           <ConditionSummary trail={trail} />
-          <TrailWeather trailId={trail.id} estimatedMinutes={trail.estimatedMinutes} />
+          <PointLine points={points} />
+          <TrailWeather trailId={trail.id} estimatedMinutes={cautiousMinutes(trail.estimatedMinutes, pace)} />
           {profile && (
             <View style={styles.profile}>
               <ElevationChart profile={profile} onScrub={onScrub} />

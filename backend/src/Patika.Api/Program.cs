@@ -15,9 +15,9 @@ using Patika.Infrastructure;
 using Patika.Infrastructure.Auth;
 using Patika.Infrastructure.Persistence;
 
-// "import-osm ..." veya "enrich-elevation ..." ile çalıştırılırsa sunucu açılmaz:
+// "import-osm ...", "import-points ..." veya "enrich-elevation ..." ile çalıştırılırsa sunucu açılmaz:
 // komut işini yapar ve program kapanır (bkz. Commands klasörü).
-var command = args is [OsmImportCommand.Name or EnrichElevationCommand.Name, ..] ? args[0] : null;
+var command = args is [OsmImportCommand.Name or PointImportCommand.Name or EnrichElevationCommand.Name, ..] ? args[0] : null;
 
 var builder = WebApplication.CreateBuilder(command is null ? args : []);
 
@@ -124,9 +124,12 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
 
 if (command is not null)
 {
-    Environment.ExitCode = command == OsmImportCommand.Name
-        ? await OsmImportCommand.RunAsync(app.Services, args[1..])
-        : await EnrichElevationCommand.RunAsync(app.Services, args[1..]);
+    Environment.ExitCode = command switch
+    {
+        OsmImportCommand.Name => await OsmImportCommand.RunAsync(app.Services, args[1..]),
+        PointImportCommand.Name => await PointImportCommand.RunAsync(app.Services, args[1..]),
+        _ => await EnrichElevationCommand.RunAsync(app.Services, args[1..])
+    };
     return;
 }
 
@@ -162,6 +165,7 @@ app.MapTrailEndpoints();
 app.MapPhotoEndpoints();
 app.MapReviewEndpoints();
 app.MapConditionEndpoints();
+app.MapPointEndpoints();
 app.MapNotificationEndpoints();
 app.MapListEndpoints();
 app.MapUserEndpoints();

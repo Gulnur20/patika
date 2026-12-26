@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { api, type TrailDetails, type TrailFeature } from '@/lib/api';
+import type { MapPoint } from '@/features/points/pointText';
 import { t } from '@/lib/i18n';
 import { TILE_USER_AGENT, tileUrl } from '@/lib/mapTiles';
 
@@ -48,7 +49,12 @@ export type OfflineSnapshot = {
 };
 
 /** Telefondaki kopya: harita ve takip ekranı bununla internetsiz açılır. */
-export type SavedTrail = { details: TrailDetails; path: TrailFeature };
+export type SavedTrail = {
+  details: TrailDetails;
+  path: TrailFeature;
+  /** Su ve mola noktaları. Bu özellikten önce indirilmiş rotalarda yok. */
+  points?: MapPoint[];
+};
 
 let snapshot: OfflineSnapshot = { trails: [], downloads: {} };
 let loaded: Promise<void> | null = null;
@@ -182,12 +188,16 @@ export const offlineTrails = {
     if (snapshot.downloads[trailId]) throw new Error(t.offline.alreadyDownloading);
     setProgress(trailId, { done: 0, total: 0 });
     try {
-      const [details, path] = await Promise.all([api.getTrail(trailId), api.getTrailPath(trailId)]);
+      const [details, path, points] = await Promise.all([
+        api.getTrail(trailId),
+        api.getTrailPath(trailId),
+        api.listTrailPoints(trailId).catch(() => undefined), // gelmezse rota yine insin
+      ]);
       const plan = planTiles(path.geometry.coordinates);
 
       trailsDir().create({ idempotent: true, intermediates: true });
-      trailFile(trailId).write(JSON.stringify({ details, path } satisfies SavedTrail));
-      savedCache.set(trailId, { details, path });
+      trailFile(trailId).write(JSON.stringify({ details, path, points } satisfies SavedTrail));
+      savedCache.set(trailId, { details, path, points });
 
       setProgress(trailId, { done: 0, total: plan.tiles.length });
       let lastShown = 0;

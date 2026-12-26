@@ -37,6 +37,9 @@ public interface ITrailRepository
     Task<OwnerYearData> GetOwnerYearDataAsync(Guid userId, DateTime previousStartUtc, DateTime startUtc, DateTime endUtc,
         CancellationToken ct = default);
 
+    /// <summary>Kullanıcının süresi bilinen en son yürüyüşleri (kişisel hız için), en yeni önce.</summary>
+    Task<IReadOnlyList<PaceWalk>> ListRecentPacesAsync(Guid userId, int minEstimatedMinutes, int take, CancellationToken ct = default);
+
     /// <summary>
     /// "Aynı rotayı daha önce yürüdüm mü?" için adaylar: kullanıcının başlangıcı yakın, uzunluğu bu aralıkta,
     /// süresi bilinen yürüyüşleri (planlananlar ve verilen rota hariç). Asıl karşılaştırma RouteMatcher'da.
