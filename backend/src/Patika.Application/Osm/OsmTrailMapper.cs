@@ -52,7 +52,8 @@ public static class OsmTrailMapper
 
     public static Result Map(OsmRoute route, Guid ownerId, DateTime nowUtc)
     {
-        var name = Tag(route, "name:tr") ?? Tag(route, "name") ?? Tag(route, "name:en") ?? Tag(route, "ref");
+        var name = Tag(route, "name:tr") ?? Tag(route, "name") ?? Tag(route, "name:en") ?? Tag(route, "ref")
+            ?? NameFromEnds(route);
         if (name is null) return Skip(SkipReason.NoName);
 
         var sections = BuildSections(route.Ways);
@@ -252,6 +253,21 @@ public static class OsmTrailMapper
         if (count > 1) parts.Add($"Uzun parkurun {index + 1}. etabı (toplam {count} etap).");
         parts.Add("Kaynak: OpenStreetMap");
         return Truncate(string.Join("\n\n", parts), 2000);
+    }
+
+    /// <summary>
+    /// Adı yazılmamış ama ucu belli rotalar: "Kirme – Kabak". Efeler Yolu'nun 27 etabı OSM'de böyle; parkurun adı
+    /// sadece web adresinden anlaşılıyor, o yüzden bilinen adresler ada çevrilir:
+    /// "Efeler Yolu 1. etap: Kavaklıdere – Nazarköy".
+    /// </summary>
+    private static string? NameFromEnds(OsmRoute route)
+    {
+        if (Tag(route, "from") is not { } from || Tag(route, "to") is not { } to) return null;
+
+        var ends = $"{from} – {to}";
+        var isEfeler = Tag(route, "website")?.Contains("efeleryolu.com", StringComparison.OrdinalIgnoreCase) == true;
+        if (!isEfeler) return ends;
+        return Tag(route, "stage") is { } stage ? $"Efeler Yolu {stage}. etap: {ends}" : $"Efeler Yolu: {ends}";
     }
 
     private static string? Tag(OsmRoute route, string key) =>

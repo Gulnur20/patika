@@ -175,6 +175,20 @@ public class OsmTrailMapperTests
         Assert.Equal(OsmTrailMapper.SkipReason.NoGeometry,
             OsmTrailMapper.Map(OsmSamples.Route(1, [], ("name", "Boş")), Owner, Now).SkipReason);
     }
+
+    [Fact]
+    public void Map_NamesUnnamedRoutesFromTheirEnds()
+    {
+        static string Title(params (string, string)[] tags) =>
+            OsmTrailMapper.Map(OsmSamples.Route(1, OsmSamples.Good().Ways, tags), Owner, Now).Trails[0].Title;
+
+        Assert.StartsWith("Kirme – Kabak", Title(("from", "Kirme"), ("to", "Kabak")));
+        Assert.StartsWith("Efeler Yolu 1. etap: Kavaklıdere – Nazarköy", Title(
+            ("from", "Kavaklıdere"), ("to", "Nazarköy"), ("stage", "1"), ("website", "https://www.efeleryolu.com/")));
+        Assert.StartsWith("Efeler Yolu: Gölcük – Bozdağ", Title(
+            ("from", "Gölcük"), ("to", "Bozdağ"), ("website", "https://www.efeleryolu.com/")));
+        Assert.StartsWith("Kıyı Yolu", Title(("name", "Kıyı Yolu"), ("from", "A"), ("to", "B")));
+    }
 }
 
 public class OsmTrailImporterTests
